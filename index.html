@@ -93,6 +93,12 @@
     white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
   .linkrow .lr-arrow{flex:0 0 auto; color:var(--blue)}
   .linkrow .lr-arrow svg{width:20px; height:20px}
+  /* Top Picks: golden glow so it stands out from the plain tiles */
+  #tileTopPicks{background:linear-gradient(135deg,#fff3cc 0%,#ffe08a 55%,#f9cf63 100%);
+    box-shadow:0 0 0 1px rgba(242,177,52,.55), 0 0 22px 2px rgba(242,177,52,.50), 0 14px 26px -8px rgba(16,26,58,.42), 0 4px 8px -2px rgba(16,26,58,.22)}
+  #tileTopPicks .lr-icon{background:linear-gradient(180deg,#ffd45e,#f2b134); border-color:#c98a10; color:#fff}
+  #tileTopPicks .lr-icon svg{fill:currentColor}
+  #tileTopPicks .lr-sub{color:#5b4a1c}
 
   .tile{display:flex; flex-direction:column; text-decoration:none; position:relative; overflow:hidden;
     border-radius:18px; background:var(--card); border:1px solid #111; color:var(--ink);
