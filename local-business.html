@@ -173,6 +173,10 @@ a.bthBackLink{display:inline-flex;align-items:center;gap:7px;margin:14px 2px 2px
 .facility-wrap.topCard .facility{background:#fffdf5!important;box-shadow:inset 0 0 26px 2px rgba(242,177,52,.55),inset 0 0 6px rgba(242,177,52,.6),0 10px 18px -8px rgba(16,26,58,.4)!important}
 .facility-wrap.topCard .facility .icon{background:#fff8e1!important;border-color:#e0a21f!important}
 .facility-wrap.topCard .tierTop{background:#ffe6a3!important;color:#7a5200!important;border:1px solid #f2b134!important}
+/* Featured: white card, soft blue edge, filled blue pill. Ambassador: white pill, blue outline */
+.facility-wrap.featCard .facility{background:#fff!important;box-shadow:inset 0 0 22px 1px rgba(42,85,224,.20),inset 0 0 5px rgba(42,85,224,.35),0 10px 18px -8px rgba(16,26,58,.4)!important}
+.tierFeatured{background:#dbe6ff!important;color:#1c46b0!important;border:1px solid #1c46b0!important}
+.tierAmbassador{background:#fff!important;color:#1c46b0!important;border:1px solid #2a55e0!important}
 .adminPanel{background:#fff!important;border:1px solid #111!important;color:#101a3a!important;box-shadow:var(--sh)!important}
 .adminPanel h3{color:#101a3a!important}.adminPanel .note{color:#4d587a!important}
 .adminPanel input,.adminPanel textarea,.adminPanel select{background:#f1f5fe!important;border:1px solid #111!important;color:#101a3a!important}
@@ -524,7 +528,7 @@ function render(){
     const phoneBox = phone
       ? `<div class="detailBox"><div class="label">Phone</div><div class="value"><a class="btn" href="tel:${esc(phone.replace(/[^0-9+]/g,''))}">${esc(phone)}</a></div></div>` : '';
     const siteBtn = site ? `<a class="btn" data-track="website" target="_blank" rel="noopener" href="${esc(site)}">${esc(it.button||'Official / Source')} ↗</a>` : '';
-    return topHead(it,pos)+`<article class="facility-wrap${tier==='Spotlight'?' topCard':''}" data-category="${esc(cats(it).join(', '))}" data-track-title="${esc(it.title)}" data-track-tier="${esc(tier)}">
+    return topHead(it,pos)+`<article class="facility-wrap${tier==='Spotlight'?' topCard':''}${tier==='Featured'?' featCard':''}" data-category="${esc(cats(it).join(', '))}" data-track-title="${esc(it.title)}" data-track-tier="${esc(tier)}">
       <div class="facility" role="button" tabindex="0" aria-expanded="false">
         <span class="icon">${ic}</span>
         <div class="facility-main">
