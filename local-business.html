@@ -601,6 +601,7 @@ $('adminToggle').onclick=toggleAdmin;
 $('adminClose').onclick=()=>{$('adminPanel').classList.remove('open'); editMode=false; render();};
 $('newItem').onclick=clearForm;
 $('saveItem').onclick=async()=>{const idx=$('editingIndex').value;
+  if(!$('fTitle').value.trim()){alert('Type the place name first.'); return;}
   let selectedCats=Array.from($('fCategory').selectedOptions).map(o=>o.value);
   if(selectedCats.includes('__new__')){const nc=$('fNewCategory').value.trim(); selectedCats=selectedCats.filter(c=>c!=='__new__'); if(nc) selectedCats.push(nc);}
   if(!selectedCats.length) selectedCats=['Other'];
