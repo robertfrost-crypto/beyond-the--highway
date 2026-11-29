@@ -182,6 +182,13 @@ a.bthBackLink{display:inline-flex;align-items:center;gap:7px;margin:14px 2px 2px
 .adminPanel input,.adminPanel textarea,.adminPanel select{background:#f1f5fe!important;border:1px solid #111!important;color:#101a3a!important}
 .foot{border-top:1px solid rgba(16,26,58,.18)!important;color:#4d587a!important}
 .clearBtn{min-height:40px;padding:10px 16px!important}
+.syncBar{margin:2px 0 8px;padding:9px 12px;border-radius:12px;font-size:13px;font-weight:700;border:1px solid #111;background:#eef3fe;color:#1c46b0}
+.syncBar.ok{background:#e4f6e4;color:#14631c;border-color:#14631c}
+.syncBar.saving{background:#fff4d6;color:#7a5200;border-color:#c98a10}
+.syncBar.bad{background:#fde7e7;color:#9a1b1b;border-color:#9a1b1b}
+.syncBar button{margin-left:6px;font:inherit;font-weight:800;padding:4px 10px;border-radius:999px;border:1px solid #9a1b1b;background:#fff;color:#9a1b1b;cursor:pointer}
+.editBanner{margin:0 0 10px;padding:9px 12px;border-radius:12px;font-size:14px;font-weight:800;background:#fff;border:1.5px dashed #2a55e0;color:#1c46b0}
+.editBanner.editing{background:#dbe6ff;border-style:solid}
 .quickTop{display:inline-flex;align-items:center;gap:6px;font-family:inherit;font-size:13px;font-weight:800;letter-spacing:.04em;color:#2a55e0;background:#fff;border:1px solid #111;border-radius:999px;padding:9px 16px;cursor:pointer;box-shadow:0 6px 12px -6px rgba(16,26,58,.4)}
 /* gold Top Picks / Spotlight button */
 .quickTop{color:#5b3d00;background:linear-gradient(135deg,#fff3cc,#ffe08a 55%,#f9cf63);border:1px solid #111;box-shadow:0 0 16px 1px rgba(242,177,52,.55),0 6px 12px -6px rgba(16,26,58,.4)}
@@ -275,8 +282,8 @@ a.hubStrip{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-we
 
   <div class="adminPanel" id="adminPanel" aria-label="Admin panel">
     <h3>Edit Places</h3>
-    <p class="note full" style="margin-top:-4px">PIN-protected — changes made here go live immediately.</p>
-    <p class="note">Edits are saved on this device. Add or change a place, then Export backup to move it to another computer or send it to your developer.</p>
+    <div id="syncBar" class="syncBar idle">Ready. Anything you save here goes live right away.</div>
+    <div id="editBanner" class="editBanner">Adding a new place</div>
     <div class="admin-grid">
       <input id="fTitle" placeholder="Place title">
       <select id="fCategory"></select>
@@ -433,11 +440,12 @@ const PLACES_ADMIN_PIN = '2005'; // must match the Supabase bth_save_content PIN
 
 async function placesCloudPull() {
   try {
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/bth_content?key=eq.${encodeURIComponent(PLACES_CLOUD_KEY)}&select=data`, {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/bth_content?key=eq.${encodeURIComponent(PLACES_CLOUD_KEY)}&select=data,updated_at`, {
       headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` }
     });
     if (!res.ok) return null;
     const rows = await res.json();
+    if (rows && rows[0]) PLACES_STAMP = rows[0].updated_at || null;
     return (rows && rows[0] && rows[0].data !== undefined) ? rows[0].data : null;
   } catch (err) {
     console.warn('[cloud] places pull failed, using local cache:', err);
@@ -445,8 +453,36 @@ async function placesCloudPull() {
   }
 }
 
+// Version of the list this page last loaded or saved. Before saving we check
+// nobody (another device, or a behind-the-scenes fix) changed the list since,
+// so an old open page can never wipe out newer changes.
+let PLACES_STAMP = null;
+function setSync(state, msg){
+  const el = document.getElementById('syncBar'); if(!el) return;
+  el.className = 'syncBar ' + state;
+  el.innerHTML = msg;
+}
+async function placesServerStamp(){
+  try{
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/bth_content?key=eq.${encodeURIComponent(PLACES_CLOUD_KEY)}&select=updated_at`, { headers:{ apikey:SUPABASE_ANON_KEY, Authorization:`Bearer ${SUPABASE_ANON_KEY}` }});
+    if(!r.ok) return undefined;
+    const rows = await r.json();
+    return rows && rows[0] ? rows[0].updated_at : null;
+  }catch(e){ return undefined; }
+}
 async function placesCloudPush(value) {
+  setSync('saving', 'Saving to the live site…');
   try {
+    const cur = await placesServerStamp();
+    if (!PLACES_STAMP) {
+      setSync('bad', '<b>Not saved.</b> This page has not loaded the latest list yet. Refresh the page and try again.');
+      return false;
+    }
+    if (cur && cur !== PLACES_STAMP) {
+      setSync('bad', '<b>Not saved.</b> The Places list was changed somewhere else since this page opened. Tap <button type="button" id="syncReload">Load the latest</button> and then make your change again.');
+      const b = document.getElementById('syncReload'); if(b) b.onclick = () => { try{localStorage.removeItem(STORE_KEY);}catch(e){} location.reload(); };
+      return false;
+    }
     const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/bth_save_content`, {
       method: 'POST',
       headers: {
@@ -456,10 +492,14 @@ async function placesCloudPush(value) {
       },
       body: JSON.stringify({ p_pin: PLACES_ADMIN_PIN, p_key: PLACES_CLOUD_KEY, p_data: value })
     });
-    if (!res.ok) console.warn('[cloud] places push failed:', res.status, await res.text().catch(() => ''));
-    return res.ok;
+    if (!res.ok) { console.warn('[cloud] places push failed:', res.status, await res.text().catch(() => '')); setSync('bad','<b>Not saved.</b> The live site did not accept that. Try again.'); return false; }
+    const after = await placesServerStamp(); if (after) PLACES_STAMP = after;
+    const t = new Date().toLocaleTimeString([], {hour:'numeric', minute:'2-digit'});
+    setSync('ok', '\u2713 Saved to the live site at ' + t);
+    return true;
   } catch (err) {
     console.warn('[cloud] places push failed, saved locally only:', err);
+    setSync('bad','<b>Not saved.</b> No connection. Try again when you are online.');
     return false;
   }
 }
@@ -860,6 +900,9 @@ if (topOnly) { const b=$('topPicksBanner'); if (b) b.classList.remove('hidden');
 $('adminToggle').onclick=toggleAdmin;
 $('adminClose').onclick=()=>{$('adminPanel').classList.remove('open'); editMode=false; render();};
 $('newItem').onclick=clearForm;
+// Clear banner showing exactly which place is being edited
+function updateEditBanner(){const el=document.getElementById('editBanner'); if(!el) return; const i=$('editingIndex').value; if(i!=='' && items[Number(i)]){el.className='editBanner editing'; el.textContent='Editing: '+(items[Number(i)].title||'this place')+' ('+(items[Number(i)].category||'')+')';} else {el.className='editBanner'; el.textContent='Adding a new place';}}
+(function(){const lf=loadForm, cf=clearForm; loadForm=function(i){lf(i); updateEditBanner();}; clearForm=function(){cf(); updateEditBanner();};})();
 $('saveItem').onclick=async()=>{const idx=$('editingIndex').value; let cat=$('fCategory').value||'Other'; if(cat==='__new__'){cat=$('fNewCategory').value.trim()||'Other';} const it={title:$('fTitle').value.trim()||'Untitled place',category:cat,tier:$('fTier').value||'Standard',onNow:$('fOnNow').checked,patio:$('fPatio').checked,notify:$('fNotify').checked,notifyLabel:$('fNotifyLabel').value.trim(),website:normalizeUrl($('fLink').value.trim()),summary:$('fSummary').value.trim(),details:$('fDetails').value.trim(),button:$('fButton').value.trim()||'Official / Source',map:$('fImageUrl').value.trim(),location:'Fort McMurray Wood Buffalo'};
   // Geocode the new/edited listing so it can be plotted on the map, without blocking the save if it fails.
   try {
