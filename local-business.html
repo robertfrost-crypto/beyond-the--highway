@@ -169,6 +169,11 @@ a.bthBackLink{display:inline-flex;align-items:center;gap:7px;margin:14px 2px 2px
 .detailBox .value,.detailBox strong,.about p{color:#101a3a!important}
 .tierBadge{background:#eef3fe!important;color:#1c46b0!important;border:1px solid #1c46b0!important}
 .tierTop{background:#2a55e0!important;color:#fff!important;border-color:#111!important}
+/* Top Pick / Spotlight: golden glow, matches the home tile and On Now */
+.facility-wrap.topCard .facility{background:linear-gradient(135deg,#fff3cc 0%,#ffe08a 55%,#f9cf63 100%)!important;box-shadow:0 0 0 1px rgba(242,177,52,.55),0 0 20px 2px rgba(242,177,52,.45),0 10px 18px -8px rgba(16,26,58,.4)!important}
+.facility-wrap.topCard .facility .icon{background:linear-gradient(180deg,#ffd45e,#f2b134)!important;border-color:#c98a10!important}
+.facility-wrap.topCard .summaryLine{color:#5b4a1c!important}
+.facility-wrap.topCard .tierTop{background:#ffe6a3!important;color:#7a5200!important;border:1px solid #f2b134!important}
 .adminPanel{background:#fff!important;border:1px solid #111!important;color:#101a3a!important;box-shadow:var(--sh)!important}
 .adminPanel h3{color:#101a3a!important}.adminPanel .note{color:#4d587a!important}
 .adminPanel input,.adminPanel textarea,.adminPanel select{background:#f1f5fe!important;border:1px solid #111!important;color:#101a3a!important}
@@ -518,7 +523,7 @@ function render(){
     const phoneBox = phone
       ? `<div class="detailBox"><div class="label">Phone</div><div class="value"><a class="btn" href="tel:${esc(phone.replace(/[^0-9+]/g,''))}">${esc(phone)}</a></div></div>` : '';
     const siteBtn = site ? `<a class="btn" data-track="website" target="_blank" rel="noopener" href="${esc(site)}">${esc(it.button||'Official / Source')} ↗</a>` : '';
-    return topHead(it,pos)+`<article class="facility-wrap" data-category="${esc(cats(it).join(', '))}" data-track-title="${esc(it.title)}" data-track-tier="${esc(tier)}">
+    return topHead(it,pos)+`<article class="facility-wrap${tier==='Spotlight'?' topCard':''}" data-category="${esc(cats(it).join(', '))}" data-track-title="${esc(it.title)}" data-track-tier="${esc(tier)}">
       <div class="facility" role="button" tabindex="0" aria-expanded="false">
         <span class="icon">${ic}</span>
         <div class="facility-main">
