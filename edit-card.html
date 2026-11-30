@@ -188,5 +188,6 @@ $('save').onclick=function(){var btn=this;btn.disabled=true;$('saveMsg').classNa
   .catch(function(){btn.disabled=false;$('saveMsg').className='msg err';$('saveMsg').textContent='Could not save. Check your signal and try again.';});};
 init();
 </script>
+<script>(function(){try{if(new URLSearchParams(location.search).get('from')==='sales'){document.addEventListener('DOMContentLoaded',function(){var a=document.getElementById('backTop');if(a){a.href='sales.html';a.innerHTML='&larr; Back to Sales kit';}document.querySelectorAll('a.done').forEach(function(x){x.href='sales.html';x.textContent='Done, back to Sales kit';});});}}catch(e){}})();</script>
 </body>
 </html>
