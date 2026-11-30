@@ -309,8 +309,8 @@ a.hubStrip{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-we
       <input id="fImageUrl" placeholder="Maps link (optional, blank = search Google Maps)">
       <input id="editingIndex" type="hidden" value="">
       <div class="cardLinkBox full">
-      <h3 style="font-size:14px">Business card page (Top Pick / Featured)</h3>
-      <p class="note" style="margin:2px 0 0">Open a Top Pick or Featured place with Edit, then get its private link. Send the link to the business so they can add their own photo, hours, Book Now button and menu.</p>
+      <h3 style="font-size:14px">Business card page</h3>
+      <p class="note" style="margin:2px 0 0">Open a place with Edit, then get its private link. A business can fill in its card before it pays. The card only goes live once the place is set to Top Pick or Featured. Send the link to the business so they can add their own photo, hours, Book Now button and menu.</p>
       <div class="rowA" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn gold" id="cardLinkOpen" type="button">Open card editor ↗</button><button class="btn" id="cardLinkGet" type="button">Get edit link</button><button class="btn" id="cardLinkNew" type="button">Make a new link (old one stops working)</button></div>
       <input id="cardLinkOut" readonly placeholder="The link shows here" onclick="this.select()">
       <span id="cardLinkMsg" class="note"></span>
@@ -659,7 +659,6 @@ cardsPull();
     const idx=document.getElementById('editingIndex').value;
     if(idx===''||!items[Number(idx)]){msg.textContent='Open a place with its Edit button first.';return;}
     const it=items[Number(idx)];
-    if(!(it.tier==='Top Pick'||it.tier==='Featured')){msg.textContent='Set the tier to Top Pick or Featured, tap Save place, then try again.';return;}
     if(rotate&&!confirm('The old link will stop working. Make a new one?')) return;
     msg.textContent='Working...';
     if(!it.cardId){it.cardId=slug(it.title)+'-'+Math.random().toString(36).slice(2,6); saveLocal();}
@@ -680,7 +679,6 @@ async function openCardEditor(idx,btn){
   const it=items[idx];
   const say=t=>{ const m=document.getElementById('cardLinkMsg'); if(m) m.textContent=t; if(btn){ btn.dataset.l=btn.dataset.l||btn.textContent; } };
   if(!it){ say('Open a place with its Edit button first.'); alert('Open a place with its Edit button first.'); return; }
-  if(!(it.tier==='Top Pick'||it.tier==='Featured')){ alert('Set the tier to Top Pick or Featured, tap Save place, then try again.'); return; }
   // Open the tab right away (inside the tap) so iOS Safari does not block it, then point it at the editor.
   let win=null; try{ win=window.open('', '_blank'); }catch(e){}
   if(win){ try{ win.document.write('<p style="font:16px -apple-system,sans-serif;padding:24px">Opening card editor...</p>'); }catch(e){} }
