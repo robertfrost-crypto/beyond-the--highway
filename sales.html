@@ -134,7 +134,6 @@ function showPay(){
 }
 
 // ---- Edit card ----
-function getPin(){ let p=localStorage.getItem('bthPin'); if(!p){ p=prompt('Admin PIN'); if(p) localStorage.setItem('bthPin',p); } return p; }
 const rpc=(fn,body)=>fetch(SB+'/rest/v1/rpc/'+fn,{method:'POST',headers:{...H,'Content-Type':'application/json'},body:JSON.stringify(body)});
 async function ensureCardId(item,pin){
   if(item.cardId) return item.cardId;
@@ -146,16 +145,27 @@ async function ensureCardId(item,pin){
 }
 function showEdit(){
   const g=cur, b=best(g);
-  if(g.dir!=='places'){ $('panel').innerHTML='<div class="panel"><div class="note">Business cards are set up for the Places directory. Local Business listings are edited from the admin page.</div></div>'; return; }
-  if(!(b.tier==='Top Pick'||b.tier==='Featured')){ $('panel').innerHTML='<div class="panel"><div class="note">The card editor is for Top Pick and Featured. After they pay, set their tier in Places admin, then come back here to hand over the edit link.</div></div>'; return; }
-  $('panel').innerHTML='<div class="panel"><div class="act"><button id="eMine">Edit on my phone</button><button id="eQr">Show QR for their phone</button></div><div id="eOut"></div><div id="eMsg" class="msg"></div></div>';
-  const issue=async()=>{ const pin=getPin(); if(!pin) throw new Error('nopin'); const id=await ensureCardId(b,pin);
-    const r=await rpc('bth_card_issue',{p_pin:pin,p_id:id,p_rotate:false}); if(!r.ok){ localStorage.removeItem('bthPin'); throw new Error('pin'); }
+  let html;
+  if(g.dir!=='places') html='<div class="note">Business cards are set up for the Places directory. Local Business listings are edited from the admin page.</div>';
+  else if(!(b.tier==='Top Pick'||b.tier==='Featured')) html='<div class="note"><b>'+esc(g.title)+'</b> is a '+esc(b.tier||'Standard')+' listing. The card editor is for Top Pick and Featured. After they pay, set their tier in Places admin, then come back here.</div>';
+  else html='<div class="act"><button id="eMine">Edit on my phone</button><button id="eQr">Show QR for their phone</button></div>'
+    +'<div id="pinBox" class="'+(localStorage.getItem('bthPin')?'hidden':'')+'"><input id="pin" class="em" type="password" inputmode="numeric" autocomplete="off" placeholder="Admin PIN (saved on this phone)"></div>'
+    +'<div id="eOut"></div>';
+  $('panel').innerHTML='<div class="panel" id="editPanel">'+html+'<div id="eMsg" class="msg"></div></div>';
+  $('editPanel').scrollIntoView({behavior:'smooth',block:'center'});
+  if(!$('eMine')) return;
+  const say=(t,ok)=>{ $('eMsg').style.color=ok?'#14631c':'#9a1b1b'; $('eMsg').textContent=t; };
+  const issue=async()=>{
+    let pin=localStorage.getItem('bthPin'); if(!pin){ pin=($('pin').value||'').trim(); if(!pin) throw new Error('nopin'); }
+    say('Getting the link…',true);
+    const id=await ensureCardId(b,pin);
+    const r=await rpc('bth_card_issue',{p_pin:pin,p_id:id,p_rotate:false}); if(!r.ok){ localStorage.removeItem('bthPin'); $('pinBox').classList.remove('hidden'); throw new Error('pin'); }
+    localStorage.setItem('bthPin',pin);
     const token=await r.json(); await rpc('bth_card_update',{p_id:id,p_token:token,p_updates:{placeTitle:b.title}});
-    return location.origin+'/edit-card.html?id='+encodeURIComponent(id)+'&t='+encodeURIComponent(token); };
-  const fail=e=>{ $('eMsg').textContent=(e.message==='nopin')?'Enter the PIN to continue.':(e.message==='pin')?'That PIN did not work.':'Could not do that. Check your connection and try again.'; };
-  $('eMine').onclick=async()=>{ $('eMsg').textContent=''; let w=null; try{ w=window.open('','_blank'); }catch(e){} try{ const u=await issue(); if(w&&!w.closed) w.location.href=u; else location.href=u; }catch(e){ if(w) try{w.close();}catch(_){} fail(e); } };
-  $('eQr').onclick=async()=>{ $('eMsg').textContent=''; try{ const u=await issue(); $('eOut').innerHTML='<div class="qr">'+qrSvg(u)+'</div><div class="cap">Their private edit link. Scan with the phone camera.</div><div class="act"><button id="ecp">Copy link</button></div>'; $('ecp').onclick=async()=>{ try{ await navigator.clipboard.writeText(u); $('ecp').textContent='Copied ✓'; }catch(e){ prompt('Copy this link',u);} }; }catch(e){ fail(e); } };
+    return location.origin+'/edit-card.html?id='+encodeURIComponent(id)+'&t='+encodeURIComponent(token)+'&from=sales'; };
+  const fail=e=>{ say((e.message==='nopin')?'Type the PIN above first.':(e.message==='pin')?'That PIN did not work. Try again.':'Could not do that. Check your connection and try again.'); };
+  $('eMine').onclick=async()=>{ try{ const u=await issue(); say('Opening…',true); location.href=u; }catch(e){ fail(e); } };
+  $('eQr').onclick=async()=>{ try{ const u=await issue(); say('',true); $('eOut').innerHTML='<div class="qr">'+qrSvg(u.replace('&from=sales',''))+'</div><div class="cap">Their private edit link. Scan with the phone camera.</div><div class="act"><button id="ecp">Copy link</button></div>'; $('ecp').onclick=async()=>{ try{ await navigator.clipboard.writeText(u.replace('&from=sales','')); $('ecp').textContent='Copied ✓'; }catch(e){ prompt('Copy this link',u.replace('&from=sales','')); } }; }catch(e){ fail(e); } };
 }
 </script>
 </body>
