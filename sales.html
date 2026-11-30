@@ -147,8 +147,8 @@ function showEdit(){
   const g=cur, b=best(g);
   let html;
   if(g.dir!=='places') html='<div class="note">Business cards are set up for the Places directory. Local Business listings are edited from the admin page.</div>';
-  else if(!(b.tier==='Top Pick'||b.tier==='Featured')) html='<div class="note"><b>'+esc(g.title)+'</b> is a '+esc(b.tier||'Standard')+' listing. The card editor is for Top Pick and Featured. After they pay, set their tier in Places admin, then come back here.</div>';
-  else html='<div class="act"><button id="eMine">Edit on my phone</button><button id="eQr">Show QR for their phone</button></div>'
+  else html='<div class="note" style="margin:0 0 8px">They can fill this in before they pay. It stays hidden until you set their tier to Top Pick or Featured in Places admin after payment.</div>'
+    +'<div class="act"><button id="eMine">Edit on my phone</button><button id="eQr">Show QR for their phone</button></div>'
     +'<div id="pinBox" class="'+(localStorage.getItem('bthPin')?'hidden':'')+'"><input id="pin" class="em" type="password" inputmode="numeric" autocomplete="off" placeholder="Admin PIN (saved on this phone)"></div>'
     +'<div id="eOut"></div>';
   $('panel').innerHTML='<div class="panel" id="editPanel">'+html+'<div id="eMsg" class="msg"></div></div>';
