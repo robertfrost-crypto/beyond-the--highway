@@ -5,7 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <title>Sales kit · Beyond the Highway</title>
-<link rel="icon" href="icon2-192.png">
+<link rel="icon" href="sales-icon-192.png">
+<link rel="manifest" href="manifest-sales.json">
+<link rel="apple-touch-icon" href="sales-icon-180.png">
+<meta name="theme-color" content="#d9e6fd">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="BTH Sales">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <style>
 :root{--blue:#2a55e0;--navy:#1c46b0;--gold:#f2b134;--ink:#101a3a;--soft:#4d587a;--paper:#d9e6fd;--tint:#f1f5fe;--serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif}
 *{box-sizing:border-box}
@@ -54,6 +60,7 @@ input.em{width:100%;font:inherit;font-size:15px;padding:10px 12px;border-radius:
   <input id="q" class="search" type="search" placeholder="Search a business…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" autofocus>
   <div id="results" class="results"></div>
   <div id="kit" class="card hidden"></div>
+  <p class="note" style="margin-top:22px;text-align:center">Tip: tap Share, then Add to Home Screen, to put this kit on your phone as its own button. It remembers your PIN on this phone.</p>
 </div>
 <script src="assets/qrcode.js"></script>
 <script>
@@ -127,7 +134,7 @@ function showPay(){
 }
 
 // ---- Edit card ----
-function getPin(){ let p=sessionStorage.getItem('bthPin'); if(!p){ p=prompt('Admin PIN'); if(p) sessionStorage.setItem('bthPin',p); } return p; }
+function getPin(){ let p=localStorage.getItem('bthPin'); if(!p){ p=prompt('Admin PIN'); if(p) localStorage.setItem('bthPin',p); } return p; }
 const rpc=(fn,body)=>fetch(SB+'/rest/v1/rpc/'+fn,{method:'POST',headers:{...H,'Content-Type':'application/json'},body:JSON.stringify(body)});
 async function ensureCardId(item,pin){
   if(item.cardId) return item.cardId;
@@ -143,7 +150,7 @@ function showEdit(){
   if(!(b.tier==='Top Pick'||b.tier==='Featured')){ $('panel').innerHTML='<div class="panel"><div class="note">The card editor is for Top Pick and Featured. After they pay, set their tier in Places admin, then come back here to hand over the edit link.</div></div>'; return; }
   $('panel').innerHTML='<div class="panel"><div class="act"><button id="eMine">Edit on my phone</button><button id="eQr">Show QR for their phone</button></div><div id="eOut"></div><div id="eMsg" class="msg"></div></div>';
   const issue=async()=>{ const pin=getPin(); if(!pin) throw new Error('nopin'); const id=await ensureCardId(b,pin);
-    const r=await rpc('bth_card_issue',{p_pin:pin,p_id:id,p_rotate:false}); if(!r.ok){ sessionStorage.removeItem('bthPin'); throw new Error('pin'); }
+    const r=await rpc('bth_card_issue',{p_pin:pin,p_id:id,p_rotate:false}); if(!r.ok){ localStorage.removeItem('bthPin'); throw new Error('pin'); }
     const token=await r.json(); await rpc('bth_card_update',{p_id:id,p_token:token,p_updates:{placeTitle:b.title}});
     return location.origin+'/edit-card.html?id='+encodeURIComponent(id)+'&t='+encodeURIComponent(token); };
   const fail=e=>{ $('eMsg').textContent=(e.message==='nopin')?'Enter the PIN to continue.':(e.message==='pin')?'That PIN did not work.':'Could not do that. Check your connection and try again.'; };
