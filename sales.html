@@ -68,14 +68,14 @@ const SB='https://ceipylnjdidjqidamkpw.supabase.co';
 const KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNlaXB5bG5qZGlkanFpZGFta3B3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODMyOTQ1MjAsImV4cCI6MjA5ODg3MDUyMH0.TGZYRcjscN3ysRfTT5iHSl2pTOIhvMF6dCd-elm7L7g';
 const H={apikey:KEY,Authorization:'Bearer '+KEY};
 const PAY={
-  'Top Pick':{monthly:['$25/mo','https://buy.stripe.com/fZu4gycfk4tAc4MccYcfK0D'],annual:['$250/yr','https://buy.stripe.com/4gM8wO5QWf8e9WE6SEcfK0C']},
-  'Featured':{monthly:['$15/mo','https://buy.stripe.com/aFa00i4MS2lsgl2gtecfK0F'],annual:['$150/yr','https://buy.stripe.com/3cI7sK2EK2lsb0I90McfK0E']},
+  'Top Pick':{annual:['$250/yr','https://buy.stripe.com/4gM8wO5QWf8e9WE6SEcfK0C'],monthly:['$25/mo','https://buy.stripe.com/fZu4gycfk4tAc4MccYcfK0D']},
+  'Featured':{annual:['$150/yr','https://buy.stripe.com/3cI7sK2EK2lsb0I90McfK0E'],monthly:['$15/mo','https://buy.stripe.com/aFa00i4MS2lsgl2gtecfK0F']},
   'Ambassador':{once:['$20 one-time','https://buy.stripe.com/7sYdR8ens1ho4Cka4QcfK0G']},
-  'Coupon Partner':{monthly:['$20/mo','https://buy.stripe.com/00w3cu2EK4tA9WE3GscfK0H'],annual:['$200/yr','https://buy.stripe.com/dRm8wO1AG0dk4Ck3GscfK0I']}
+  'Coupon Partner':{annual:['$200/yr','https://buy.stripe.com/dRm8wO1AG0dk4Ck3GscfK0I'],monthly:['$20/mo','https://buy.stripe.com/00w3cu2EK4tA9WE3GscfK0H']}
 };
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
-let places=[], locals=[], groups=[], cur=null, payTier='Top Pick', payPer='monthly', email='';
+let places=[], locals=[], groups=[], cur=null, payTier='Top Pick', payPer='annual', email='';
 
 async function pull(key){ try{ const r=await fetch(SB+'/rest/v1/bth_content?key=eq.'+key+'&select=data,updated_at',{headers:H}); const j=await r.json(); return j&&j[0]?j[0]:null; }catch(e){ return null; } }
 (async()=>{
@@ -112,7 +112,7 @@ function pick(g){
      :'<div class="meta">'+esc(b.summary||'')+'</div><div class="act"><a href="local-business.html" target="_blank">Open Local Business</a></div>')
    +'<div class="row"><button class="big gold" id="bPay">💳 Payment QR</button><button class="big" id="bEdit">✏️ Edit card</button></div>'
    +'<div id="panel"></div>';
-  $('bPay').onclick=()=>{ $('bPay').classList.add('on'); $('bEdit').classList.remove('on'); payTier=(b.tier==='Top Pick'||b.tier==='Spotlight')?'Top Pick':(b.tier==='Featured'?'Featured':'Top Pick'); payPer='monthly'; showPay(); };
+  $('bPay').onclick=()=>{ $('bPay').classList.add('on'); $('bEdit').classList.remove('on'); payTier=(b.tier==='Top Pick'||b.tier==='Spotlight')?'Top Pick':(b.tier==='Featured'?'Featured':'Top Pick'); payPer='annual'; showPay(); };
   $('bEdit').onclick=()=>{ $('bEdit').classList.add('on'); $('bPay').classList.remove('on'); showEdit(); };
   $('kit').scrollIntoView({behavior:'smooth',block:'start'});
 }
