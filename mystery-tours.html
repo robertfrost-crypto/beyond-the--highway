@@ -15,7 +15,8 @@
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,700;0,9..144,800;1,9..144,500&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,700;0,9..144,800;1,9..144,500&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,700;0,9..144,800;1,9..144,500&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet"></noscript>
 <style>
   :root {
     /* Fort McMurray tourism palette
@@ -1678,8 +1679,6 @@
 </style>
 
 
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style id="bth-blue-v36">
 /* ===== Blue look (v36): remap the slate theme variables, then polish ===== */
 :root{
@@ -6387,6 +6386,27 @@ let _mapPickerMarker = null;
 let _mapPickerTargetId = null;
 const BTH_DEFAULT_CENTER = [56.7267, -111.3790]; // Fort McMurray, used when a field is empty
 
+// Leaflet is only needed by the admin map picker, so load it on demand.
+// (It used to load on every page view, which stalled the page on weak cell signal.)
+let _leafletLoading = null;
+function loadLeaflet(cb) {
+  if (window.L) { cb(); return; }
+  if (!_leafletLoading) {
+    _leafletLoading = new Promise((resolve, reject) => {
+      const l = document.createElement('link');
+      l.rel = 'stylesheet';
+      l.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
+      document.head.appendChild(l);
+      const sc = document.createElement('script');
+      sc.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+      sc.onload = resolve;
+      sc.onerror = () => { _leafletLoading = null; reject(); };
+      document.head.appendChild(sc);
+    });
+  }
+  _leafletLoading.then(cb, () => alert('The map could not load. Check your signal and try again.'));
+}
+
 function openMapPicker(targetInputId) {
   _mapPickerTargetId = targetInputId;
   document.getElementById('mapPickerOverlay').style.display = 'flex';
@@ -6400,7 +6420,7 @@ function openMapPicker(targetInputId) {
 
   // Leaflet needs the container visible with real dimensions before it can
   // size itself correctly, so init on the next tick after display:flex applies.
-  setTimeout(() => {
+  loadLeaflet(() => setTimeout(() => {
     if (_mapPicker) { _mapPicker.remove(); _mapPicker = null; }
     _mapPicker = L.map('mapPickerMap').setView(center, 15);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -6410,7 +6430,7 @@ function openMapPicker(targetInputId) {
     _mapPickerMarker = L.marker(center, { draggable: true }).addTo(_mapPicker);
     _mapPicker.on('click', e => { _mapPickerMarker.setLatLng(e.latlng); });
     _mapPicker.invalidateSize();
-  }, 50);
+  }, 50));
 }
 
 function mapPickerUseMyLocation() {
