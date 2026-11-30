@@ -147,7 +147,7 @@ function showEdit(){
   const g=cur, b=best(g);
   let html;
   html='<div class="note" style="margin:0 0 8px">They can fill this in before they pay. It stays hidden until you set their tier to Top Pick or Featured in Places admin after payment.</div>'
-    +'<div class="act"><button id="eMine">Edit on my phone</button><button id="eQr">Show QR for their phone</button></div>'
+    +'<div class="act"><button id="eMine">Edit on my phone</button><button id="eQr">Show QR for their phone</button></div><div class="act"><button id="eCopy">Copy their edit link</button></div>'
     +'<div id="pinBox" class="'+(localStorage.getItem('bthPin')?'hidden':'')+'"><input id="pin" class="em" type="password" inputmode="numeric" autocomplete="off" placeholder="Admin PIN (saved on this phone)"></div>'
     +'<div id="eOut"></div>';
   $('panel').innerHTML='<div class="panel" id="editPanel">'+html+'<div id="eMsg" class="msg"></div></div>';
@@ -164,6 +164,8 @@ function showEdit(){
     return location.origin+'/edit-card.html?id='+encodeURIComponent(id)+'&t='+encodeURIComponent(token)+'&from=sales'; };
   const fail=e=>{ say((e.message==='nopin')?'Type the PIN above first.':(e.message==='pin')?'That PIN did not work. Try again.':'Could not do that. Check your connection and try again.'); };
   $('eMine').onclick=async()=>{ try{ const u=await issue(); say('Opening…',true); location.href=u; }catch(e){ fail(e); } };
+  $('eCopy').onclick=async()=>{ try{ const u=(await issue()).replace('&from=sales',''); let ok=false; try{ await navigator.clipboard.writeText(u); ok=true; }catch(e){}
+    if(ok){ say('Copied. Paste it into a text or email to them.',true); } else { say('Press and hold the link below, then Copy.',true); $('eOut').innerHTML='<input class="em" id="eLink" readonly value="'+esc(u)+'">'; const i=$('eLink'); i.focus(); i.select(); } }catch(e){ fail(e); } };
   $('eQr').onclick=async()=>{ try{ const u=await issue(); say('',true); $('eOut').innerHTML='<div class="qr">'+qrSvg(u.replace('&from=sales',''))+'</div><div class="cap">Their private edit link. Scan with the phone camera.</div><div class="act"><button id="ecp">Copy link</button></div>'; $('ecp').onclick=async()=>{ try{ await navigator.clipboard.writeText(u.replace('&from=sales','')); $('ecp').textContent='Copied ✓'; }catch(e){ prompt('Copy this link',u.replace('&from=sales','')); } }; }catch(e){ fail(e); } };
 }
 </script>
