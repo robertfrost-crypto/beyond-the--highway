@@ -141,12 +141,15 @@ function init(){
   if(!ID||!TOK){$('bad').hidden=false;return;}
   rpc('bth_card_check',{p_id:ID,p_token:TOK}).then(function(r){return r.json()}).then(function(ok){
     if(ok!==true){$('bad').hidden=false;return;}
-    return Promise.all([getKey('places_cards'),getKey('places_items')]).then(function(res){
-      var cards=res[0]||[],items=res[1]||[];
+    return Promise.all([getKey('places_cards'),getKey('places_items'),getKey('local_business_items')]).then(function(res){
+      var cards=res[0]||[],items=res[1]||[],locals=res[2]||[];
       card=cards.filter(function(c){return c.id===ID})[0]||{id:ID};
-      var place=items.filter(function(i){return i.cardId===ID})[0]||{};
+      var place=items.filter(function(i){return i.cardId===ID})[0]||locals.filter(function(i){return i.cardId===ID})[0]||{};
       $('ttl').textContent=place.title||card.placeTitle||'Your card';
-      $('tagline').value=card.tagline||'';$('hours').value=card.hours||'';$('phone').value=card.phone||place.phone||'';
+      var pre=false;
+      if(!card.tagline&&place.summary){pre=true;}
+      $('tagline').value=card.tagline||(place.summary||'').slice(0,140);$('hours').value=card.hours||'';$('phone').value=card.phone||place.phone||'';
+      if(pre){var sub=document.querySelector('.sub');if(sub)sub.textContent='This is the private page for '+(place.title||'your listing')+' on Beyond the Highway. We filled in the description and phone from your listing. Change anything, add a photo and your hours, then tap Save. Keep this link to yourself.';}
       $('bookUrl').value=card.bookUrl||'';if(card.bookLabel)$('bookLabel').value=card.bookLabel;
       var b=card.buttons||{};$('bBook').checked=b.book!==false;$('bMenu').checked=b.menu!==false;$('bCall').checked=b.call!==false;$('bDir').checked=b.directions!==false;$('bWeb').checked=b.website!==false;
       var pp=card.photoPos||{};pos={x:isFinite(+pp.x)?clamp(+pp.x):50,y:isFinite(+pp.y)?clamp(+pp.y):50};$('photoFull').checked=!!card.photoFull;
