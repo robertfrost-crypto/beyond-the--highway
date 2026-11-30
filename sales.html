@@ -108,8 +108,7 @@ function pick(g){
    +pillFor(b.tier)+g.items.map(x=>'<span class="pill plain">'+esc(x.category)+'</span>').join('')
    +'<div class="meta">'+(g.dir==='local'?'Local Business directory':'Places directory')+(b.website?' · <a href="'+esc(b.website)+'" target="_blank" rel="noopener">their website</a>':'')+'</div>'
    +'<div class="lbl">How it looks now</div>'
-   +(g.dir==='places'?'<iframe src="places.html?place='+encodeURIComponent(g.title)+'" title="Listing preview" loading="lazy"></iframe>'
-     :'<div class="meta">'+esc(b.summary||'')+'</div><div class="act"><a href="local-business.html" target="_blank">Open Local Business</a></div>')
+   +'<iframe src="'+(g.dir==='local'?'local-business.html':'places.html')+'?place='+encodeURIComponent(g.title)+'" title="Listing preview" loading="lazy"></iframe>'
    +'<div class="row"><button class="big gold" id="bPay">💳 Payment QR</button><button class="big" id="bEdit">✏️ Edit card</button></div>'
    +'<div id="panel"></div>';
   $('bPay').onclick=()=>{ $('bPay').classList.add('on'); $('bEdit').classList.remove('on'); payTier=(b.tier==='Top Pick'||b.tier==='Spotlight')?'Top Pick':(b.tier==='Featured'?'Featured':'Top Pick'); payPer='annual'; showPay(); };
@@ -135,19 +134,19 @@ function showPay(){
 
 // ---- Edit card ----
 const rpc=(fn,body)=>fetch(SB+'/rest/v1/rpc/'+fn,{method:'POST',headers:{...H,'Content-Type':'application/json'},body:JSON.stringify(body)});
-async function ensureCardId(item,pin){
+async function ensureCardId(item,pin,key){
+  key=key||'places_items';
   if(item.cardId) return item.cardId;
-  const cur=await pull('places_items'); if(!cur||!Array.isArray(cur.data)) throw new Error('load');
+  const cur=await pull(key); if(!cur||!Array.isArray(cur.data)) throw new Error('load');
   const list=cur.data; const t=list.find(x=>x.title===item.title&&x.category===item.category); if(!t) throw new Error('missing');
   if(!t.cardId){ const slug=String(t.title||'place').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40); t.cardId=slug+'-'+Math.random().toString(36).slice(2,6);
-    const r=await rpc('bth_save_content',{p_pin:pin,p_key:'places_items',p_data:list}); if(!r.ok) throw new Error('pin'); }
+    const r=await rpc('bth_save_content',{p_pin:pin,p_key:key,p_data:list}); if(!r.ok) throw new Error('pin'); }
   item.cardId=t.cardId; return t.cardId;
 }
 function showEdit(){
   const g=cur, b=best(g);
   let html;
-  if(g.dir!=='places') html='<div class="note">Business cards are set up for the Places directory. Local Business listings are edited from the admin page.</div>';
-  else html='<div class="note" style="margin:0 0 8px">They can fill this in before they pay. It stays hidden until you set their tier to Top Pick or Featured in Places admin after payment.</div>'
+  html='<div class="note" style="margin:0 0 8px">They can fill this in before they pay. It stays hidden until you set their tier to Top Pick or Featured in Places admin after payment.</div>'
     +'<div class="act"><button id="eMine">Edit on my phone</button><button id="eQr">Show QR for their phone</button></div>'
     +'<div id="pinBox" class="'+(localStorage.getItem('bthPin')?'hidden':'')+'"><input id="pin" class="em" type="password" inputmode="numeric" autocomplete="off" placeholder="Admin PIN (saved on this phone)"></div>'
     +'<div id="eOut"></div>';
@@ -158,7 +157,7 @@ function showEdit(){
   const issue=async()=>{
     let pin=localStorage.getItem('bthPin'); if(!pin){ pin=($('pin').value||'').trim(); if(!pin) throw new Error('nopin'); }
     say('Getting the link…',true);
-    const id=await ensureCardId(b,pin);
+    const id=await ensureCardId(b,pin,g.dir==='local'?'local_business_items':'places_items');
     const r=await rpc('bth_card_issue',{p_pin:pin,p_id:id,p_rotate:false}); if(!r.ok){ localStorage.removeItem('bthPin'); $('pinBox').classList.remove('hidden'); throw new Error('pin'); }
     localStorage.setItem('bthPin',pin);
     const token=await r.json(); await rpc('bth_card_update',{p_id:id,p_token:token,p_updates:{placeTitle:b.title}});
