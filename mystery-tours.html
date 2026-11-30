@@ -1827,10 +1827,10 @@ h1,h2,h3,.display,.brand-name,.story-card-body h3,.hero-tagline,.mystery-hero-ti
 <!-- PWA: "Going off-grid?" prompt shown when starting a trail -->
 <div id="pwaOffGridOverlay" class="pwa-overlay" style="display:none;">
   <div class="pwa-overlay-card">
-    <div style="font-size:3rem; text-align:center; margin-bottom:8px;">🏔</div>
-    <div class="pwa-overlay-title" style="text-align:center;">Heading into the mountains?</div>
+    <div style="font-size:3rem; text-align:center; margin-bottom:8px;">🌲</div>
+    <div class="pwa-overlay-title" style="text-align:center;">Heading out on the trails?</div>
     <p style="color:var(--ink-soft); text-align:center; line-height:1.5; font-size:0.95rem;">
-      Cellular signal can be spotty out on the trails. Download the app for offline access — all the stories, trails, and your scrapbook will work without a signal.
+      Cellular signal can be spotty out on the trails. Download the app for offline access. All the stories, trails, and your scrapbook will work without a signal.
     </p>
     <p style="color:var(--ink-muted); text-align:center; line-height:1.4; font-size:0.82rem; font-style:italic; margin-bottom:8px;">
       You can delete it from your home screen anytime.
@@ -3392,7 +3392,7 @@ function topbar(extra = '') {
   const count = scrapbookCount();
   const showDownloadBtn = !isAdmin && !_pwa.installed;
   return `
-    <div class="topbar"><span class="ver">v71 &middot; Nov 30</span>
+    <div class="topbar"><span class="ver">v72 &middot; Nov 30</span>
       <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
         <button class="iconbtn bth-backbtn" onclick="location.href='/'" title="Back to Beyond the Highway">&larr;&nbsp;Beyond the Highway</button>
         <div class="brand" onclick="nav('home')" style="cursor:pointer;">
@@ -3438,7 +3438,7 @@ function renderHome() {
           <div class="portal-logo"></div>
 
           <div class="portal-tagline">
-            <em>Stories of the mountains, the plains<br>and the lakes of our vast county.</em>
+            <em>Stories of the boreal forest, the river valleys<br>and the lakes of our vast region.</em>
           </div>
 
           <div class="portal-divider"></div>
@@ -4488,10 +4488,10 @@ function renderTrailComplete() {
 
   app.innerHTML = topbar() + `
     <div class="page" style="text-align:center;">
-      <div style="font-size:4rem; margin: 30px 0 14px;">🏔</div>
+      <div style="font-size:4rem; margin: 30px 0 14px;">🌲</div>
       <h1 style="font-family:'Fraunces',serif; font-style:italic;">Trail complete</h1>
       <p style="color:var(--ink-soft); font-size:1.05rem; line-height:1.6; margin: 14px auto 24px; max-width: 380px;">
-        You've walked <em>${escapeHtml(adv.title)}</em> from beginning to end. The mountains hold these stories whether anyone hears them or not — but you did, and now they live in you too.
+        You've walked <em>${escapeHtml(adv.title)}</em> from beginning to end. This land holds these stories whether anyone hears them or not, but you did, and now they live in you too.
       </p>
       ${trailMaxScore(adv) > 0 ? `
         <div class="score-chip" style="font-size:1rem; padding:8px 18px;">🏆 Final score: ${trailScore(adv)} / ${trailMaxScore(adv)}</div>
