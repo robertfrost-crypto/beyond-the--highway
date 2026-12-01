@@ -2,106 +2,115 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <title>Get Featured on Beyond the Highway</title>
+<meta name="theme-color" content="#d9e6fd">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Get Featured">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon2-180.png">
+<link rel="icon" href="icon2-192.png">
+<link rel="stylesheet" href="bth-blue.css">
 <style>
-  :root{--bg:#04140d;--green:#7CFF5C;--green-soft:#9bdc75;--soft:rgba(140,255,92,.28);--ink:#eafff0;--mut:#9fc4ad;--gold:#ffe5aa}
-  *{box-sizing:border-box}
-  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;background:
-    radial-gradient(1200px 600px at 50% -10%,#0a2b1c 0%,var(--bg) 55%) fixed;color:var(--ink);
-    -webkit-font-smoothing:antialiased;line-height:1.45}
-  .wrap{max-width:640px;margin:0 auto;padding:0 16px 60px}
-  .backBtn{display:inline-flex;align-items:center;gap:7px;margin:14px 0 0;padding:9px 14px;border:1px solid var(--soft);
-    border-radius:12px;background:rgba(4,17,11,.72);color:var(--green-soft);text-decoration:none;font-size:13px;font-weight:700}
-  header{margin:22px 2px 6px;text-align:center}
-  .kick{display:inline-block;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--green);
-    border:1px solid var(--soft);border-radius:999px;padding:4px 11px;margin-bottom:12px}
-  h1{margin:.1em 0 .3em;font-size:1.6rem;line-height:1.2}
-  .lede{color:var(--mut);font-size:.95rem;margin:0 auto;max-width:480px}
+  .lbl{display:block; font:800 11px/1 var(--sans); letter-spacing:.16em; text-transform:uppercase; color:var(--blue); margin:0 0 9px}
+  .bth .card{margin:0 0 16px}
+  .sub{margin:-2px 0 12px; font-size:13.5px; color:var(--ink-soft); line-height:1.4}
 
-  .card{border:1.5px solid #2f9e5e;border-radius:14px;background:rgba(4,17,11,.72);padding:16px;margin:16px 0}
-  label{display:block;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--green-soft);margin:0 0 8px}
-  select{width:100%;background:#04140d;color:var(--ink);border:1px solid var(--soft);border-radius:10px;
-    padding:12px 13px;font-size:15px;font-family:inherit}
+  select,input,textarea{width:100%; background:#fff; color:var(--ink); border:1px solid #b9cdf1; border-radius:12px;
+    padding:12px 13px; font-size:16px; font-family:inherit; margin:0}
+  select{appearance:none; -webkit-appearance:none; padding-right:38px;
+    background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%232a55e0' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 13px center}
+  select:focus,input:focus,textarea:focus{outline:2px solid var(--blue); outline-offset:1px; border-color:var(--blue)}
+  textarea{resize:vertical; min-height:68px}
 
-  .tiers{display:flex;flex-direction:column;gap:10px;margin-top:14px}
-  .tier{border:1.5px solid #2f9e5e;border-radius:12px;padding:13px 14px;cursor:pointer;position:relative;transition:border-color .15s,background .15s}
-  .tier.selected{border-color:var(--green);background:rgba(140,255,92,.08)}
-  .tier.unavailable{opacity:.45;cursor:not-allowed}
-  .tier .tname{font-weight:800;font-size:1rem;display:flex;align-items:center;justify-content:space-between}
-  .tier .tprice{color:var(--green-soft);font-weight:700;font-size:.92rem}
-  .tier .tdesc{color:var(--mut);font-size:.85rem;margin-top:4px}
-  .tier .tnote{color:#ffb199;font-size:.8rem;margin-top:6px;font-weight:700}
-  .period{display:flex;gap:8px;margin-top:10px}
-  .period button{flex:1;padding:8px;border-radius:8px;border:1px solid var(--soft);background:#04140d;color:var(--mut);
-    font-size:.83rem;font-weight:700;cursor:pointer}
-  .period button.active{border-color:var(--green);color:var(--ink);background:rgba(140,255,92,.12)}
+  .seg{display:flex; gap:8px}
+  .seg button{flex:1; padding:11px 8px; border-radius:12px; border:1px solid #111; background:#fff; color:var(--blue);
+    font:800 13.5px/1.2 var(--sans); cursor:pointer; box-shadow:var(--shadow-sm)}
+  .seg button.active{background:linear-gradient(160deg,var(--blue),var(--navy)); color:#fff}
 
-  .note{font-size:.82rem;color:var(--mut);margin-top:10px}
+  .tiers{display:flex; flex-direction:column; gap:12px}
+  .tier{border:1px solid #111; border-radius:16px; background:#fff; padding:14px 15px; cursor:pointer; position:relative;
+    box-shadow:var(--shadow-sm); transition:transform .12s ease, box-shadow .12s ease}
+  .tier:active{transform:scale(.99)}
+  .tier.selected{outline:3px solid var(--blue); outline-offset:2px}
+  .tier.t-topPick{background:linear-gradient(135deg,#fff3cc 0%,#ffe08a 55%,#f9cf63 100%);
+    box-shadow:0 0 0 1px rgba(242,177,52,.55), 0 0 20px 2px rgba(242,177,52,.45), var(--shadow-sm)}
+  .tier.t-featured{border-color:var(--blue); box-shadow:0 0 0 2px #dbe6ff, var(--shadow-sm)}
+  .tier.unavailable{opacity:.55; cursor:not-allowed}
+  .tier .tname{display:flex; align-items:baseline; justify-content:space-between; gap:10px; font-family:var(--serif); font-weight:800; font-size:20px; color:var(--ink)}
+  .tier .tprice{font-family:var(--sans); font-weight:800; font-size:15px; color:var(--navy); white-space:nowrap}
+  .tier.t-topPick .tprice{color:#7a5200}
+  .tier .tdesc{margin-top:5px; font-size:13.5px; color:var(--ink-soft); line-height:1.4}
+  .tier.t-topPick .tdesc{color:#5b4a1c}
+  .tier .tnote{margin-top:7px; font-size:13px; font-weight:800; color:#b3261e}
+  .period{display:flex; gap:8px; margin-top:12px}
+  .period button{flex:1; padding:10px 8px; border-radius:11px; border:1px solid #111; background:#fff; color:var(--blue);
+    font:800 14px/1 var(--sans); cursor:pointer}
+  .period button.active{background:var(--blue); color:#fff}
 
-  .cta{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:18px 0 4px;padding:14px;
-    border:none;border-radius:14px;background:linear-gradient(135deg,#7CFF5C,#39c46a);color:#04140d;font-weight:800;
-    font-size:1.02rem;cursor:pointer;box-shadow:0 6px 20px rgba(57,196,106,.25)}
-  .cta:disabled{opacity:.5;cursor:not-allowed;box-shadow:none}
-  .discount{text-align:center;font-size:.82rem;color:var(--mut);margin-top:10px}
+  .cta{width:100%; margin:4px 0 0; padding:15px; font-size:1.02rem}
+  .discount{text-align:center; font-size:13px; color:var(--ink-soft); margin:10px 0 0}
 
-  footer{margin-top:30px;color:var(--mut);font-size:.8rem;text-align:center}
+  .divider{display:flex; align-items:center; gap:10px; margin:26px 0 18px; color:var(--ink-soft); font:800 11px/1 var(--sans); text-transform:uppercase; letter-spacing:.16em}
+  .divider::before,.divider::after{content:''; flex:1; height:1px; background:#b9cdf1}
 
-  .divider{display:flex;align-items:center;gap:10px;margin:30px 0 18px;color:var(--mut);font-size:.8rem;text-transform:uppercase;letter-spacing:.1em}
-  .divider::before,.divider::after{content:'';flex:1;height:1px;background:var(--soft)}
-  .freeCard{border:1.5px dashed var(--soft);border-radius:14px;background:rgba(4,17,11,.5);padding:16px;margin:0 0 16px}
-  .freeCard h2{margin:0 0 6px;font-size:1.05rem}
-  .freeCard .sub{color:var(--mut);font-size:.85rem;margin:0 0 14px}
-  .freeCard input,.freeCard select,.freeCard textarea{width:100%;background:#04140d;color:var(--ink);
-    border:1px solid var(--soft);border-radius:10px;padding:11px 12px;font-size:14px;font-family:inherit;margin-bottom:10px}
-  .freeCard textarea{resize:vertical;min-height:64px}
-  .freeCta{width:100%;padding:13px;border:1px solid var(--soft);border-radius:12px;background:transparent;
-    color:var(--ink);font-weight:800;font-size:.95rem;cursor:pointer}
-  .freeCta:disabled{opacity:.5;cursor:not-allowed}
-  .formMsg{font-size:.85rem;margin-top:10px;text-align:center}
-  .formMsg.ok{color:var(--green-soft)}
-  .formMsg.err{color:#ffb199}
-
+  .freeCard{border:1px dashed var(--blue); background:#fff}
+  .freeCard h2{margin:0 0 4px; font-family:var(--serif); font-size:21px; color:var(--ink)}
+  .freeCard .sub{margin:0 0 14px}
+  .freeCard label{display:block; font:800 11px/1 var(--sans); letter-spacing:.12em; text-transform:uppercase; color:var(--ink-soft); margin:0 0 7px}
+  .freeCard input,.freeCard select,.freeCard textarea{margin-bottom:13px}
+  .freeCta{width:100%}
+  .formMsg{font-size:14px; margin:12px 0 0; text-align:center; font-weight:600}
+  .formMsg.ok{color:#1a7f37}
+  .formMsg.err{color:#b3261e}
   .hidden{display:none !important}
-  .dirToggle{display:flex;gap:8px;margin:0 0 16px}
-  .dirBtn{flex:1;padding:10px;border-radius:10px;border:1px solid var(--soft);background:#04140d;color:var(--mut);
-    font-size:.85rem;font-weight:700;cursor:pointer}
-  .dirBtn.active{border-color:var(--green);color:var(--ink);background:rgba(140,255,92,.12)}
 </style>
 </head>
-<body>
+<body class="bth">
 <div class="wrap">
-  <a class="backBtn" href="places.html">&larr;&nbsp;Back to Places</a>
-  <header>
-    <span class="kick">Beyond the Highway</span>
-    <h1>Get Featured</h1>
-    <p class="lede">Paid placement puts your business in front of every visitor browsing that category — pick your category and a spot below.</p>
-  </header>
+  <div class="ver">v73 &middot; Dec 1</div>
+
+  <div class="navrow">
+    <a class="backbtn" href="places.html">&larr;&nbsp;Back to Places</a>
+  </div>
+
+  <div class="topbar">
+    <img class="logo" src="icon2-192.png" alt="" width="52" height="52">
+    <div class="brandtext"><span class="b1">Get Featured</span><span class="b3">Beyond the Highway</span></div>
+  </div>
+
+  <p class="intro">Paid placement puts your business in front of every visitor browsing your category. Pick where you belong and a spot below.</p>
 
   <div class="card">
-    <label for="category">Your category</label>
+    <span class="lbl">Where should your business appear?</span>
+    <p class="sub">Places is what visitors browse. Local Business is the directory for people who live here.</p>
+    <div class="seg" id="dirToggle">
+      <button type="button" class="dirBtn active" data-dir="places">Places</button>
+      <button type="button" class="dirBtn" data-dir="local">Local Business</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <label class="lbl" for="category">Your category</label>
     <select id="category"></select>
   </div>
 
   <div class="card">
-    <label style="margin-bottom:12px">Choose a placement</label>
+    <span class="lbl">Choose a placement</span>
     <div class="tiers" id="tiers"></div>
   </div>
 
-  <button class="cta" id="ctaBtn" disabled>Select a placement to continue</button>
+  <button class="btn cta" id="ctaBtn" disabled>Select a placement to continue</button>
   <p class="discount">Have a discount code? You'll be able to enter it at checkout.</p>
 
   <div class="divider">or</div>
 
-  <div class="dirToggle" id="dirToggle">
-    <button type="button" class="dirBtn active" data-dir="places">Places</button>
-    <button type="button" class="dirBtn" data-dir="local">Local Business Directory</button>
-  </div>
-
-  <div class="freeCard">
+  <div class="card freeCard">
     <h2>Just want to be listed?</h2>
-    <p class="sub">Free — no placement boost, just a standard entry in the directory. We'll review and add it.</p>
+    <p class="sub">Free. No placement boost, just a standard entry in <strong class="dirName">Places</strong>. We'll review and add it.</p>
     <label for="reqName">Business name</label>
     <input id="reqName" placeholder="e.g. Riverside Farmers Market">
     <label for="reqCategory">Category</label>
@@ -112,28 +121,28 @@
     <textarea id="reqSummary" placeholder="One or two lines about the business"></textarea>
     <label for="reqContact">Your email (so we can follow up)</label>
     <input id="reqContact" type="email" placeholder="you@example.com">
-    <button class="freeCta" id="reqSubmit" type="button">Submit request</button>
+    <button class="btn ghost freeCta" id="reqSubmit" type="button">Submit request</button>
     <p class="formMsg" id="reqMsg"></p>
   </div>
 
-  <div class="freeCard">
+  <div class="card freeCard">
     <h2>Already listed? Edit your listing</h2>
-    <p class="sub">Update your info any time — changes are reviewed before they go live.</p>
+    <p class="sub">Update your info any time. Changes in <strong class="dirName">Places</strong> are reviewed before they go live.</p>
     <label for="editSelect">Your business</label>
     <select id="editSelect"><option value="">Select your listing…</option></select>
-    <div id="editFields" class="hidden">
+    <div id="editFields" class="hidden" style="margin-top:13px">
       <label for="editWebsite">Website or phone number</label>
       <input id="editWebsite" placeholder="https://... or 780-555-0100">
       <label for="editSummary">Short summary</label>
       <textarea id="editSummary" placeholder="One or two lines about the business"></textarea>
       <label for="editDetails">About (shown when expanded)</label>
       <textarea id="editDetails" placeholder="More detail about your business"></textarea>
-      <button class="freeCta" id="editSubmit" type="button">Submit changes for review</button>
+      <button class="btn ghost freeCta" id="editSubmit" type="button">Submit changes for review</button>
       <p class="formMsg" id="editMsg"></p>
     </div>
   </div>
 
-  <footer>Beyond the Highway &middot; Fort McMurray Wood Buffalo</footer>
+  <div class="foot"><p>Beyond the Highway &middot; Fort McMurray Wood Buffalo</p></div>
 </div>
 
 <script>
@@ -162,17 +171,17 @@ const LOCAL_CAT_ORDER=['HVAC','Plumbing','Electrical','Construction & Renovation
 
 const TIERS = [
   { key:'topPick', name:'Top Pick', badge:'★ Beyond the Highway Top Pick',
-    desc:'Shown first in your category — only 3 spots per category.',
+    desc:'Shown first in your category and in the rotating banner on the home page. Only 3 spots per category.',
     periods:{ monthly:{ price:'$25/mo', link:'topPickMonthly' }, annual:{ price:'$250/yr', link:'topPickAnnual' } },
     limitPerCategory:3 },
   { key:'featured', name:'Featured', badge:'Beyond the Highway Featured',
-    desc:'Featured badge and a boost up the list — annual membership.',
+    desc:'Featured badge and a boost up the list.',
     periods:{ monthly:{ price:'$15/mo', link:'featuredMonthly' }, annual:{ price:'$150/yr', link:'featuredAnnual' } } },
   { key:'ambassador', name:'Ambassador', badge:'Beyond the Highway Ambassador',
-    desc:'Window sticker / poster display for your storefront.',
+    desc:'Window sticker and poster display for your storefront.',
     periods:{ oneTime:{ price:'$20 one-time', link:'ambassador' } } },
   { key:'couponPartner', name:'Coupon Partner', badge:'Beyond the Highway Coupon Partner',
-    desc:'Run an ongoing coupon on the Coupons page, with a push notification to nearby subscribers when it goes live. No cap per category — and it stacks with Top Pick or Featured.',
+    desc:'Run an ongoing coupon on the Coupons page, with a push notification to nearby subscribers when it goes live. No cap per category, and it stacks with Top Pick, Spotlight or Featured.',
     periods:{ monthly:{ price:'$20/mo', link:'couponPartnerMonthly' }, annual:{ price:'$200/yr', link:'couponPartnerAnnual' } } }
 ];
 
@@ -182,12 +191,17 @@ let currentDir = 'places';
 let selectedTier = null;
 let selectedPeriod = {};
 
-function categoriesFromItems(list){
-  const present = Array.from(new Set(list.map(i=>i.category||'Other')));
-  const ordered = CAT_ORDER.filter(c=>present.includes(c));
-  const extras = present.filter(c=>!CAT_ORDER.includes(c)).sort();
-  return ordered.length ? [...ordered, ...extras] : CAT_ORDER.slice();
+function itemCats(it){ return Array.isArray(it.categories)&&it.categories.length ? it.categories : [it.category||'Other']; }
+// Categories offered for paid placement in the chosen directory
+function categoriesFromItems(list, order){
+  const present = Array.from(new Set(list.flatMap(itemCats)));
+  const ordered = order.filter(c=>present.includes(c));
+  const extras = present.filter(c=>!order.includes(c)).sort();
+  return ordered.length ? [...ordered, ...extras] : order.slice();
 }
+// The top paid tier is called Top Pick in Places and Spotlight in Local Business
+function topTierLabel(){ return currentDir === 'local' ? 'Spotlight' : 'Top Pick'; }
+function tierLabel(tier){ return tier.key === 'topPick' ? topTierLabel() : tier.name; }
 
 // ---- Directory-aware helpers (Places vs Local Business Directory) ----
 // Used by the "Just want to be listed?" and "Edit your listing" sections
@@ -240,12 +254,13 @@ function placesCloudPull(){
 }
 
 function topPickCount(category){
-  return items.filter(i => (i.category||'Other') === category && i.tier === 'Top Pick').length;
+  const label = topTierLabel();
+  return liveItemsFor(currentDir).filter(i => i.tier === label && itemCats(i).includes(category)).length;
 }
 
 function renderCategorySelect(){
   const sel = document.getElementById('category');
-  sel.innerHTML = categoriesFromItems(items).map(c => `<option value="${c}">${c}</option>`).join('');
+  sel.innerHTML = categoriesFromItems(liveItemsFor(currentDir), catOrderFor(currentDir)).map(c => `<option value="${escHtml(c)}">${escHtml(c)}</option>`).join('');
   sel.onchange = renderTiers;
 }
 
@@ -259,7 +274,7 @@ function renderTiers(){
     const full = isTopPick && taken >= tier.limitPerCategory;
 
     const el = document.createElement('div');
-    el.className = 'tier' + (full ? ' unavailable' : '') + (selectedTier === tier.key ? ' selected' : '');
+    el.className = 'tier t-' + tier.key + (full ? ' unavailable' : '') + (selectedTier === tier.key ? ' selected' : '');
     const periodKeys = Object.keys(tier.periods);
     const defaultPeriod = selectedPeriod[tier.key] || periodKeys[0];
 
@@ -272,9 +287,9 @@ function renderTiers(){
     }
 
     el.innerHTML = `
-      <div class="tname"><span>${tier.name}</span><span class="tprice">${priceHtml}</span></div>
+      <div class="tname"><span>${tierLabel(tier)}</span><span class="tprice">${priceHtml}</span></div>
       <div class="tdesc">${tier.desc}</div>
-      ${full ? `<div class="tnote">All 3 Top Pick spots in ${category} are taken</div>` : ''}
+      ${full ? `<div class="tnote">All 3 ${topTierLabel()} spots in ${category} are taken</div>` : ''}
       ${!full ? periodButtons : ''}
     `;
 
@@ -309,7 +324,7 @@ function updateCta(){
   const tier = TIERS.find(t => t.key === selectedTier);
   const period = selectedPeriod[selectedTier] || Object.keys(tier.periods)[0];
   btn.disabled = false;
-  btn.textContent = `Continue — ${tier.name} (${tier.periods[period].price})`;
+  btn.textContent = `Continue: ${tierLabel(tier)} (${tier.periods[period].price})`;
 }
 
 document.getElementById('ctaBtn').addEventListener('click', () => {
@@ -329,7 +344,8 @@ document.getElementById('ctaBtn').addEventListener('click', () => {
   const cat = document.getElementById('category').value || '';
   window.location.href = 'placement-signup.html?tier=' + encodeURIComponent(tier.key)
     + '&period=' + encodeURIComponent(period)
-    + '&category=' + encodeURIComponent(cat);
+    + '&category=' + encodeURIComponent(cat)
+    + (currentDir === 'local' ? '&dir=local' : '');
 });
 
 const LISTING_REQUESTS_KEY = 'listing_requests';
@@ -337,7 +353,7 @@ const LISTING_REQUESTS_KEY = 'listing_requests';
 function renderRequestCategorySelect(){
   const sel = document.getElementById('reqCategory');
   const opts = catsFor(currentDir);
-  sel.innerHTML = opts.map(c => `<option value="${c}">${c}</option>`).join('')
+  sel.innerHTML = opts.map(c => `<option value="${escHtml(c)}">${escHtml(c)}</option>`).join('')
     + `<option value="Other">Other / not sure</option>`;
 }
 
@@ -405,6 +421,9 @@ document.querySelectorAll('.dirBtn').forEach(btn => {
   btn.addEventListener('click', () => {
     currentDir = btn.dataset.dir;
     document.querySelectorAll('.dirBtn').forEach(b => b.classList.toggle('active', b === btn));
+    document.querySelectorAll('.dirName').forEach(n => n.textContent = currentDir === 'local' ? 'the Local Business directory' : 'Places');
+    renderCategorySelect();
+    renderTiers();
     renderRequestCategorySelect();
     renderEditSelect();
   });
@@ -466,6 +485,9 @@ document.getElementById('editSubmit').addEventListener('click', async () => {
 (async function init(){
   items = await placesCloudPull();
   localItems = await cloudPull(liveKeyFor('local'));
+  if (new URLSearchParams(location.search).get('dir') === 'local') {
+    const lb = document.querySelector('.dirBtn[data-dir="local"]'); if (lb) lb.click();
+  }
   renderCategorySelect();
   renderTiers();
   renderRequestCategorySelect();

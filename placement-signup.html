@@ -136,7 +136,7 @@ var mode = 'existing';
 var items = [];
 var newImageDataUrl = '';
 
-document.getElementById('psKick').textContent = 'Beyond the Highway \u2014 ' + TIER_NAMES[tier];
+document.getElementById('psKick').textContent = 'Beyond the Highway \u2014 ' + ((tier === 'topPick' && currentDir === 'local') ? 'Spotlight' : TIER_NAMES[tier]);
 
 function renderPeriodRow(){
   var row = document.getElementById('psPeriodRow');
