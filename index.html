@@ -100,6 +100,19 @@
   #tileTopPicks .lr-icon svg{fill:currentColor}
   #tileTopPicks .lr-sub{color:#5b4a1c}
 
+  /* Top Picks banner: rotating Top Pick + Spotlight businesses (name and kind only) */
+  #tileTopPicks .lr-text{overflow:hidden}
+  .tp-eyebrow{display:block; font:800 10.5px/1 var(--sans); letter-spacing:.18em; text-transform:uppercase; color:#8a5f0a; margin-bottom:5px}
+  .tp-stage{display:block; position:relative; height:44px; overflow:hidden}
+  .tp-slide{position:absolute; left:0; right:0; top:0; display:block; opacity:0; transform:translateY(100%);
+    transition:transform .55s cubic-bezier(.22,.8,.3,1), opacity .45s ease}
+  .tp-slide.on{opacity:1; transform:translateY(0)}
+  .tp-slide.out{opacity:0; transform:translateY(-100%)}
+  .tp-name{display:block; font-family:var(--serif); font-weight:800; font-size:18px; line-height:1.2; color:var(--ink);
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .tp-kind{display:block; margin-top:2px; font-size:12.5px; font-weight:600; color:#5b4a1c; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  @media (prefers-reduced-motion: reduce){ .tp-slide{transition:opacity .3s ease; transform:none!important} }
+
   .tile{display:flex; flex-direction:column; text-decoration:none; position:relative; overflow:hidden;
     border-radius:18px; background:var(--card); border:1px solid #111; color:var(--ink);
     box-shadow:0 14px 26px -8px rgba(16,26,58,.42), 0 4px 8px -2px rgba(16,26,58,.22);
@@ -165,7 +178,7 @@
 </head>
 <body>
 <div class="wrap">
-  <div class="ver" id="verTag">v72 &middot; Nov 30</div>
+  <div class="ver" id="verTag">v73 &middot; Dec 1</div>
 
   <header class="topbar">
     <div class="brandmark" aria-hidden="true">
@@ -197,7 +210,7 @@
   <nav class="menu" aria-label="Main sections">
 <a class="linkrow" href="places.html?top=1" id="tileTopPicks">
       <span class="lr-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></span>
-      <span class="lr-text"><span class="lr-title">Top Picks</span><span class="lr-sub">Featured local businesses on Beyond the Highway</span></span>
+      <span class="lr-text"><span class="tp-eyebrow">Top Picks &amp; Spotlights</span><span class="tp-stage" id="tpStage" aria-live="off"><span class="tp-slide on"><span class="tp-name">Featured local businesses</span><span class="tp-kind">on Beyond the Highway</span></span></span></span>
       <span class="lr-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></span>
     </a>
 <a class="tile wide" href="onnow.html"><span class="tile-img"><img src="assets/cards/onnow.webp" alt="" loading="lazy" decoding="async" width="900" height="380"></span>
@@ -305,6 +318,54 @@
         if (muts.some(function(m){ return m.attributeName === 'style'; })) balance();
       });
       nav.querySelectorAll('a.tile').forEach(function(t){ mo.observe(t, {attributes:true, attributeFilter:['style']}); });
+    });
+  })();
+</script>
+
+<script>
+  // ---- Top Picks banner: rotates Top Pick (Places) and Spotlight (Local Business) businesses every 2 seconds.
+  // Featured and lower tiers are left out on purpose. Falls back to the static text if the data can't load.
+  (function(){
+    var URL_='https://ceipylnjdidjqidamkpw.supabase.co';
+    var KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNlaXB5bG5qZGlkanFpZGFta3B3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODMyOTQ1MjAsImV4cCI6MjA5ODg3MDUyMH0.TGZYRcjscN3ysRfTT5iHSl2pTOIhvMF6dCd-elm7L7g';
+    var tile=document.getElementById('tileTopPicks'), stage=document.getElementById('tpStage');
+    if(!tile||!stage) return;
+    function pull(key){
+      return fetch(URL_+'/rest/v1/bth_content?key=eq.'+key+'&select=data',{headers:{apikey:KEY,Authorization:'Bearer '+KEY}})
+        .then(function(r){return r.ok?r.json():[];})
+        .then(function(rows){return (rows&&rows[0]&&Array.isArray(rows[0].data))?rows[0].data:[];})
+        .catch(function(){return [];});
+    }
+    function pick(list,tier,href){
+      return list.filter(function(it){return it&&it.title&&it.tier===tier;}).map(function(it){
+        var c=(Array.isArray(it.categories)&&it.categories.length)?it.categories[0]:(it.category||'');
+        return {name:String(it.title), kind:String(c), href:href};
+      });
+    }
+    Promise.all([pull('places_items'),pull('local_business_items')]).then(function(res){
+      var all=pick(res[0],'Top Pick','places.html?top=1').concat(pick(res[1],'Spotlight','local-business.html?top=1'));
+      var seen={}, items=all.filter(function(x){var k=x.name.toLowerCase(); if(seen[k]) return false; seen[k]=1; return true;});
+      if(!items.length) return;
+      // shuffle so no business always sits first
+      for(var i=items.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)); var t=items[i]; items[i]=items[j]; items[j]=t;}
+      function mk(it){
+        var s=document.createElement('span'); s.className='tp-slide';
+        var n=document.createElement('span'); n.className='tp-name'; n.textContent=it.name;
+        var k=document.createElement('span'); k.className='tp-kind'; k.textContent=it.kind;
+        s.appendChild(n); s.appendChild(k); return s;
+      }
+      var idx=0, cur=stage.querySelector('.tp-slide');
+      function show(i){
+        var next=mk(items[i]); stage.appendChild(next);
+        void next.offsetWidth;
+        if(cur){ var old=cur; old.classList.remove('on'); old.classList.add('out'); setTimeout(function(){ if(old.parentNode) old.parentNode.removeChild(old); },700); }
+        next.classList.add('on'); cur=next; tile.setAttribute('href',items[i].href);
+      }
+      // swap the static text for the first business straight away
+      if(cur&&cur.parentNode) cur.parentNode.removeChild(cur); cur=null;
+      show(0);
+      if(items.length<2) return;
+      setInterval(function(){ if(document.hidden) return; idx=(idx+1)%items.length; show(idx); },2000);
     });
   })();
 </script>
