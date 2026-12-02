@@ -473,7 +473,7 @@ function renderUpsell(it){
     + '&biz=' + encodeURIComponent(it.title) + (currentDir === 'local' ? '&dir=local' : '');
   const full = topPickCount(cat) >= 3 && it.tier !== topName;
   const cur = it.tier || 'Standard';
-  if (cur === topName){ box.innerHTML = ''; return; }
+  if (cur === topName){ box.innerHTML = '<h3>You are a ' + topName + ' business</h3><p style="margin:0">Thank you for backing Beyond the Highway. Your listing gets the top spot in its category and a place in the home page banner.</p>'; return; }
   box.innerHTML = '<h3>Want to stand out?</h3><p>Get a ' + topName + ' or Featured spot, with your own photo, description and menu.</p>'
     + '<a class="gold' + (full ? ' full' : '') + '" href="' + (full ? '#' : link('topPick')) + '">' + topName + (full ? ' (all 3 spots taken in ' + escHtml(cat) + ')' : '') + '<span>' + top.periods.annual.price + ' · first in your category and in the home page banner</span></a>'
     + (cur === 'Featured' ? '' : '<a href="' + link('featured') + '">Featured<span>' + feat.periods.annual.price + ' · badge and a boost up the list</span></a>');
