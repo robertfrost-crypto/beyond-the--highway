@@ -73,6 +73,13 @@
   .editResults .none{padding:13px 14px;color:#5a6a98;font-size:14px}
   .picked{margin:10px 0 0;font-weight:700;color:#1c46b0}
   .picked a{font-weight:600;margin-left:8px;cursor:pointer;text-decoration:underline}
+  .upsell{margin-top:16px;padding:16px;border:1px solid #111;border-radius:14px;background:linear-gradient(180deg,#fff8e6,#fff);box-shadow:0 6px 18px rgba(242,177,52,.25)}
+  .upsell h3{margin:0 0 6px;font-family:Georgia,serif;font-size:20px;color:#14214a}
+  .upsell p{margin:0 0 12px;font-size:14px;color:#44527f}
+  .upsell a{display:block;margin-top:8px;padding:13px 14px;border-radius:12px;border:1px solid #111;background:#fff;text-decoration:none;color:#1c46b0;font-weight:700;font-size:15px}
+  .upsell a.gold{background:#f2b134;color:#111}
+  .upsell a span{display:block;font-weight:500;font-size:12px;margin-top:2px;opacity:.85}
+  .upsell a.full{opacity:.55;pointer-events:none}
   .hidden{display:none !important}
 </style>
 </head>
@@ -150,6 +157,7 @@
       <textarea id="editDetails" placeholder="More detail about your business"></textarea>
       <button class="btn ghost freeCta" id="editSubmit" type="button">Submit changes for review</button>
       <p class="formMsg" id="editMsg"></p>
+      <div class="upsell" id="upsell"></div>
     </div>
   </div>
 
@@ -454,6 +462,21 @@ function renderEditSelect(){
   document.getElementById('editMsg').textContent = '';
   editResetSearch();
 }
+function renderUpsell(it){
+  const box = document.getElementById('upsell');
+  if (!it){ box.innerHTML = ''; return; }
+  const cats = itemCats(it); const cat = cats[0] || it.category || '';
+  const top = TIERS.find(t => t.key === 'topPick'), feat = TIERS.find(t => t.key === 'featured');
+  const topName = topTierLabel();
+  const link = k => 'placement-signup.html?tier=' + k + '&period=annual&category=' + encodeURIComponent(cat)
+    + '&biz=' + encodeURIComponent(it.title) + (currentDir === 'local' ? '&dir=local' : '');
+  const full = topPickCount(cat) >= 3 && it.tier !== topName;
+  const cur = it.tier || 'Standard';
+  if (cur === topName){ box.innerHTML = ''; return; }
+  box.innerHTML = '<h3>Want to stand out?</h3><p>Get a ' + topName + ' or Featured spot, with your own photo, description and menu.</p>'
+    + '<a class="gold' + (full ? ' full' : '') + '" href="' + (full ? '#' : link('topPick')) + '">' + topName + (full ? ' (all 3 spots taken in ' + escHtml(cat) + ')' : '') + '<span>' + top.periods.annual.price + ' · first in your category and in the home page banner</span></a>'
+    + (cur === 'Featured' ? '' : '<a href="' + link('featured') + '">Featured<span>' + feat.periods.annual.price + ' · badge and a boost up the list</span></a>');
+}
 function editResetSearch(){
   const q = document.getElementById('editSearch');
   q.value = ''; q.classList.remove('hidden');
@@ -492,8 +515,9 @@ document.getElementById('editResults').addEventListener('click', (e) => {
 document.getElementById('editSelect').addEventListener('change', () => {
   const idx = document.getElementById('editSelect').value;
   const fields = document.getElementById('editFields');
-  if (idx === '') { fields.classList.add('hidden'); return; }
+  if (idx === '') { fields.classList.add('hidden'); renderUpsell(null); return; }
   const it = liveItemsFor(currentDir)[Number(idx)];
+  renderUpsell(it);
   document.getElementById('editWebsite').value = it.website || '';
   document.getElementById('editSummary').value = it.summary || '';
   document.getElementById('editDetails').value = it.details || '';

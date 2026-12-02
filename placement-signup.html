@@ -214,6 +214,8 @@ function renderCategorySelect(){
   sel.innerHTML = opts.map(function(c){ return '<option value="' + esc(c) + '">' + esc(c) + '</option>'; }).join('');
   if (initialCategory && opts.indexOf(initialCategory) !== -1) sel.value = initialCategory;
   renderBusinessSelect();
+  var biz = qs('biz');
+  if (biz){ var bs = document.getElementById('psExistingBusiness'); bs.value = biz; if (bs.value === biz) bs.dispatchEvent(new Event('change')); }
 }
 
 function renderBusinessSelect(){
