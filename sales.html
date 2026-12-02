@@ -117,14 +117,15 @@ function pick(g){
 }
 
 function qrSvg(text){ const q=qrcode(0,'M'); q.addData(text); q.make(); return q.createSvgTag({cellSize:6,margin:0,scalable:true}); }
+function tl(t){ return (t==='Top Pick'&&cur&&cur.dir==='local')?'Spotlight':t; }
 function payUrl(){ const p=PAY[payTier]; const per=p[payPer]||Object.values(p)[0]; let u=per[1]; if(email.trim()) u+=(u.includes('?')?'&':'?')+'prefilled_email='+encodeURIComponent(email.trim()); return {url:u,price:per[0]}; }
 function showPay(){
   const p=PAY[payTier]; if(!p[payPer]) payPer=Object.keys(p)[0];
   const {url,price}=payUrl();
-  $('panel').innerHTML='<div class="panel"><div class="lbl" style="margin-top:0">Which plan</div><div class="seg" id="tiers">'+Object.keys(PAY).map(t=>'<button data-t="'+t+'" class="'+(t===payTier?'on':'')+'">'+t+'</button>').join('')+'</div>'
+  $('panel').innerHTML='<div class="panel"><div class="lbl" style="margin-top:0">Which plan</div><div class="seg" id="tiers">'+Object.keys(PAY).map(t=>'<button data-t="'+t+'" class="'+(t===payTier?'on':'')+'">'+tl(t)+'</button>').join('')+'</div>'
    +'<div class="seg" id="pers" style="margin-top:8px">'+Object.keys(p).map(k=>'<button data-p="'+k+'" class="'+(k===payPer?'on':'')+'">'+p[k][0]+'</button>').join('')+'</div>'
    +'<input id="em" class="em" type="email" inputmode="email" placeholder="Their email (optional, fills in at checkout)" value="'+esc(email)+'">'
-   +'<div class="qr">'+qrSvg(url)+'</div><div class="cap"><b>'+esc(payTier)+' · '+esc(price)+'</b><br>Scan with the phone camera to pay</div>'
+   +'<div class="qr">'+qrSvg(url)+'</div><div class="cap"><b>'+esc(tl(payTier))+' · '+esc(price)+'</b><br>Scan with the phone camera to pay</div>'
    +'<div class="act"><a href="'+esc(url)+'" target="_blank" rel="noopener">Pay on this phone</a><button id="cp">Copy link</button></div></div>';
   $('tiers').onclick=e=>{const b=e.target.closest('button'); if(!b) return; payTier=b.dataset.t; payPer=Object.keys(PAY[payTier])[0]; showPay();};
   $('pers').onclick=e=>{const b=e.target.closest('button'); if(!b) return; payPer=b.dataset.p; showPay();};
@@ -146,7 +147,7 @@ async function ensureCardId(item,pin,key){
 function showEdit(){
   const g=cur, b=best(g);
   let html;
-  html='<div class="note" style="margin:0 0 8px">They can fill this in before they pay. It stays hidden until you set their tier to Top Pick or Featured in Places admin after payment.</div>'
+  html='<div class="note" style="margin:0 0 8px">They build their card first: a photo, a short description and their menu. They can add photos of their menu and choose to show the originals to visitors. It stays hidden until you set their tier (Top Pick, or Spotlight for local businesses, or Featured) in admin after they pay.</div>'
     +'<div class="act"><button id="eMine">Edit on my phone</button><button id="eQr">Show QR for their phone</button></div><div class="act"><button id="eCopy">Copy their edit link</button></div>'
     +'<div id="pinBox" class="'+(localStorage.getItem('bthPin')?'hidden':'')+'"><input id="pin" class="em" type="password" inputmode="numeric" autocomplete="off" placeholder="Admin PIN (saved on this phone)"></div>'
     +'<div id="eOut"></div>';
