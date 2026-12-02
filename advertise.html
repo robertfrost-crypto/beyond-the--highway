@@ -110,7 +110,7 @@
 
   <div class="card freeCard">
     <h2>Just want to be listed?</h2>
-    <p class="sub">Free. No placement boost, just a standard entry in <strong class="dirName">Places</strong>. We'll review and add it.</p>
+    <p class="sub">Free. No placement boost, just a standard entry in <strong class="dirName">Places</strong>. It goes live right away.</p>
     <label for="reqName">Business name</label>
     <input id="reqName" placeholder="e.g. Riverside Farmers Market">
     <label for="reqCategory">Category</label>
@@ -119,9 +119,10 @@
     <input id="reqWebsite" placeholder="https://... or 780-555-0100">
     <label for="reqSummary">Short summary (optional)</label>
     <textarea id="reqSummary" placeholder="One or two lines about the business"></textarea>
-    <label for="reqContact">Your email (so we can follow up)</label>
+    <label for="reqContact">Your email (private, only we see it)</label>
     <input id="reqContact" type="email" placeholder="you@example.com">
-    <button class="btn ghost freeCta" id="reqSubmit" type="button">Submit request</button>
+    <input id="reqHp" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
+    <button class="btn ghost freeCta" id="reqSubmit" type="button">Add my listing</button>
     <p class="formMsg" id="reqMsg"></p>
   </div>
 
@@ -395,16 +396,18 @@ document.getElementById('reqSubmit').addEventListener('click', async () => {
     return;
   }
 
-  btn.disabled = true; btn.textContent = 'Submitting...';
+  btn.disabled = true; btn.textContent = 'Adding...';
   try{
-    // Read-append-write against the shared JSON blob — same pattern the rest of
-    // the site uses. Fine for the low submission volume this form expects;
-    // if two people submit in the same instant, one could overwrite the other.
-    const current = await fetchListingRequests();
-    current.push({ name, category, website, summary, contact, directory: currentDir, submittedAt: new Date().toISOString(), status: 'pending' });
-    const res = await saveListingRequests(current);
-    if (!res.ok) throw new Error('save failed');
-    msg.textContent = 'Thanks! We\u2019ll review it and get you listed.';
+    const res = await fetch('/.netlify/functions/add-listing', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, category, website, summary, contact, directory: currentDir, hp: document.getElementById('reqHp').value })
+    });
+    const out = await res.json().catch(() => ({}));
+    if (res.status === 409){ msg.textContent = 'That business is already listed. Use "Edit your listing" below to update it.'; msg.className = 'formMsg err'; return; }
+    if (res.status === 429){ msg.textContent = 'That is a lot of listings from one place today. Please try again tomorrow.'; msg.className = 'formMsg err'; return; }
+    if (res.status === 400){ msg.textContent = 'Please check your website or phone, and use a valid email.'; msg.className = 'formMsg err'; return; }
+    if (!res.ok || !out.ok) throw new Error('save failed');
+    msg.textContent = 'You are live! Your business is now listed in ' + (currentDir === 'local' ? 'Local Business' : 'Places') + '. Refresh that page in a moment to see it.';
     msg.className = 'formMsg ok';
     document.getElementById('reqName').value = '';
     document.getElementById('reqWebsite').value = '';
@@ -414,7 +417,7 @@ document.getElementById('reqSubmit').addEventListener('click', async () => {
     msg.textContent = 'Something went wrong \u2014 please try again in a moment.';
     msg.className = 'formMsg err';
   } finally {
-    btn.disabled = false; btn.textContent = 'Submit request';
+    btn.disabled = false; btn.textContent = 'Add my listing';
   }
 });
 

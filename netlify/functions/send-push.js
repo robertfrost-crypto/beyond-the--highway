@@ -7471,6 +7471,12 @@ var TOPIC_COPY = {
     body: "This week's lineup just got posted \u2014 see who's playing",
     url: "/onnow.html"
   }),
+  // Goes only to Bob's phone (subscribers with admin_alerts on). Only add-listing can trigger it.
+  admin_alerts: (record) => ({
+    title: "New listing on BTH",
+    body: `${record?.title || "A business"} just added itself to ${record?.directory === "local" ? "Local Business" : "Places"}. Tap to review.`,
+    url: "/admin.html"
+  }),
   coupon_offers: (record) => ({
     title: "New Coupon Offer",
     body: record?.business_name ? `${record.business_name} just added a new deal on BTH` : "A new coupon offer just went live on BTH",
@@ -7493,6 +7499,10 @@ exports.handler = async (event) => {
   }
   const record = payload.record || {};
   console.log("[Push v2] webhook payload table/type =", payload.table, payload.type, "| record.key =", record.key);
+  if (topic === "admin_alerts" && (!process.env.SUPABASE_SERVICE_ROLE_KEY || event.headers["x-internal-key"] !== process.env.SUPABASE_SERVICE_ROLE_KEY)) {
+    console.log("[Push v2] rejected: admin_alerts needs the internal key");
+    return { statusCode: 403, body: "Forbidden" };
+  }
   if (!TOPIC_COPY[topic]) {
     console.log("[Push v2] rejected: unknown or missing topic", topic);
     return { statusCode: 400, body: `Unknown or missing topic: ${topic}` };
