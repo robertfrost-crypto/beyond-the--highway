@@ -66,6 +66,13 @@
   .formMsg{font-size:14px; margin:12px 0 0; text-align:center; font-weight:600}
   .formMsg.ok{color:#1a7f37}
   .formMsg.err{color:#b3261e}
+  .editResults{margin-top:8px;border:1px solid #111;border-radius:12px;background:#fff;overflow:hidden;box-shadow:0 6px 18px rgba(28,70,176,.15)}
+  .editResults button{display:block;width:100%;text-align:left;padding:13px 14px;border:0;border-bottom:1px solid #e3ebfb;background:#fff;font:inherit;font-size:16px;color:#14214a;cursor:pointer}
+  .editResults button:last-child{border-bottom:0}
+  .editResults button span{display:block;font-size:12px;color:#5a6a98;margin-top:2px}
+  .editResults .none{padding:13px 14px;color:#5a6a98;font-size:14px}
+  .picked{margin:10px 0 0;font-weight:700;color:#1c46b0}
+  .picked a{font-weight:600;margin-left:8px;cursor:pointer;text-decoration:underline}
   .hidden{display:none !important}
 </style>
 </head>
@@ -130,7 +137,10 @@
     <h2>Already listed? Edit your listing</h2>
     <p class="sub">Update your info any time. Changes in <strong class="dirName">Places</strong> are reviewed before they go live.</p>
     <label for="editSelect">Your business</label>
-    <select id="editSelect"><option value="">Select your listing…</option></select>
+    <input id="editSearch" type="search" autocomplete="off" autocapitalize="none" placeholder="Start typing your business name…">
+    <div id="editResults" class="editResults hidden"></div>
+    <p class="picked hidden" id="editPicked"></p>
+    <select id="editSelect" class="hidden"><option value="">Select your listing…</option></select>
     <div id="editFields" class="hidden" style="margin-top:13px">
       <label for="editWebsite">Website or phone number</label>
       <input id="editWebsite" placeholder="https://... or 780-555-0100">
@@ -442,7 +452,39 @@ function renderEditSelect(){
     + list.map((it, i) => `<option value="${i}">${escHtml(it.title)}</option>`).join('');
   document.getElementById('editFields').classList.add('hidden');
   document.getElementById('editMsg').textContent = '';
+  editResetSearch();
 }
+function editResetSearch(){
+  const q = document.getElementById('editSearch');
+  q.value = ''; q.classList.remove('hidden');
+  document.getElementById('editResults').classList.add('hidden');
+  document.getElementById('editPicked').classList.add('hidden');
+}
+function editShowResults(){
+  const q = document.getElementById('editSearch').value.trim().toLowerCase();
+  const box = document.getElementById('editResults');
+  if (q.length < 1){ box.classList.add('hidden'); return; }
+  const hits = [];
+  liveItemsFor(currentDir).forEach((it, i) => { if (String(it.title||'').toLowerCase().includes(q)) hits.push([it, i]); });
+  hits.sort((x, y) => (String(x[0].title).toLowerCase().startsWith(q) ? 0 : 1) - (String(y[0].title).toLowerCase().startsWith(q) ? 0 : 1));
+  box.innerHTML = hits.length
+    ? hits.slice(0, 8).map(([it, i]) => `<button type="button" data-i="${i}">${escHtml(it.title)}<span>${escHtml(it.category || '')}</span></button>`).join('')
+    : '<div class="none">No match. Add your business with the free form above.</div>';
+  box.classList.remove('hidden');
+}
+document.getElementById('editSearch').addEventListener('input', editShowResults);
+document.getElementById('editResults').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-i]'); if (!b) return;
+  const sel = document.getElementById('editSelect');
+  sel.value = b.dataset.i;
+  sel.dispatchEvent(new Event('change'));
+  document.getElementById('editResults').classList.add('hidden');
+  document.getElementById('editSearch').classList.add('hidden');
+  const pk = document.getElementById('editPicked');
+  pk.innerHTML = escHtml(liveItemsFor(currentDir)[Number(b.dataset.i)].title) + ' <a id="editChange">Change</a>';
+  pk.classList.remove('hidden');
+  document.getElementById('editChange').onclick = () => { sel.value = ''; sel.dispatchEvent(new Event('change')); editResetSearch(); document.getElementById('editSearch').focus(); };
+});
 document.getElementById('editSelect').addEventListener('change', () => {
   const idx = document.getElementById('editSelect').value;
   const fields = document.getElementById('editFields');
