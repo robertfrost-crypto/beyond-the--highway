@@ -465,16 +465,19 @@ function editShowResults(){
   const box = document.getElementById('editResults');
   if (q.length < 1){ box.classList.add('hidden'); return; }
   const hits = [];
-  liveItemsFor(currentDir).forEach((it, i) => { if (String(it.title||'').toLowerCase().includes(q)) hits.push([it, i]); });
-  hits.sort((x, y) => (String(x[0].title).toLowerCase().startsWith(q) ? 0 : 1) - (String(y[0].title).toLowerCase().startsWith(q) ? 0 : 1));
+  ['places', 'local'].forEach(dir => liveItemsFor(dir).forEach((it, i) => {
+    if (String(it.title||'').toLowerCase().includes(q)) hits.push({ it, i, dir, first: String(it.title).toLowerCase().startsWith(q) ? 0 : 1 });
+  }));
+  hits.sort((x, y) => x.first - y.first);
   box.innerHTML = hits.length
-    ? hits.slice(0, 8).map(([it, i]) => `<button type="button" data-i="${i}">${escHtml(it.title)}<span>${escHtml(it.category || '')}</span></button>`).join('')
+    ? hits.slice(0, 8).map(h => `<button type="button" data-i="${h.i}" data-dir="${h.dir}">${escHtml(h.it.title)}<span>${h.dir === 'local' ? 'Local Business' : 'Tourism'}${h.it.category ? ' · ' + escHtml(h.it.category) : ''}</span></button>`).join('')
     : '<div class="none">No match. Add your business with the free form above.</div>';
   box.classList.remove('hidden');
 }
 document.getElementById('editSearch').addEventListener('input', editShowResults);
 document.getElementById('editResults').addEventListener('click', (e) => {
   const b = e.target.closest('button[data-i]'); if (!b) return;
+  if (b.dataset.dir !== currentDir){ const db = document.querySelector('.dirBtn[data-dir="' + b.dataset.dir + '"]'); if (db) db.click(); }
   const sel = document.getElementById('editSelect');
   sel.value = b.dataset.i;
   sel.dispatchEvent(new Event('change'));
