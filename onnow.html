@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script>try{sessionStorage.removeItem('bth_home')}catch(e){}</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>YMM On Now — This Weekend | Beyond the Highway</title>
@@ -98,7 +99,7 @@
 <div class="wrap">
   <div class="ver">v72 &middot; Nov 30</div>
   <div class="topnav">
-    <a class="back" href="index.html">&larr;&nbsp;Beyond the Highway</a>
+    <a class="back" href="index.html?home=1" onclick="try{sessionStorage.setItem('bth_home','1')}catch(e){}">&larr;&nbsp;Beyond the Highway</a>
     <a class="back" href="map.html">Map&nbsp;&rarr;</a>
   </div>
 

@@ -5,13 +5,16 @@
   // onnowymm.com should land straight on the On Now page, but ONLY when
   // someone arrives at the bare domain (no path yet) — never when they
   // navigate here on purpose (e.g. tapping "Beyond the Highway" from
-  // onnow.html, which requests /index.html directly). Handled here in JS
+  // onnow.html, which sends ?home=1 and also leaves a flag for this tab, because
+  // Netlify can turn /index.html into / and lose the path). Handled here in JS
   // instead of a Netlify redirect rule, since a server-side rewrite scoped
   // to this domain was incorrectly also catching /index.html and other
   // real pages, causing "Beyond the Highway" to silently bounce back.
   (function () {
     var host = location.hostname.replace(/^www\./, '');
-    if (host === 'onnowymm.com' && location.pathname === '/') {
+    var wantsHome = /[?&]home=1\b/.test(location.search);
+    try { if (wantsHome) sessionStorage.setItem('bth_home', '1'); if (sessionStorage.getItem('bth_home')) wantsHome = true; } catch (e) {}
+    if (host === 'onnowymm.com' && location.pathname === '/' && !wantsHome) {
       location.replace('/onnow.html');
     }
   })();
