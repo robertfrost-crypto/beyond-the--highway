@@ -84,7 +84,7 @@
   <header>
     <span class="kick" id="psKick">Get Featured</span>
     <h1>Set up your placement</h1>
-    <p class="lede">Tell us who you are, hit Activate, and you're on your way to checkout &mdash; nothing goes live until we confirm your payment.</p>
+    <p class="lede">Tell us who you are, hit Activate, and you're on your way to checkout &mdash; nothing goes live until we confirm your payment. After that you'll get a private link to add your hours, booking buttons and menu any time.</p>
   </header>
 
   <div class="modeRow">
@@ -199,9 +199,10 @@ function cloudPullItems(key){
     .catch(function(){ return []; });
 }
 
+function itemCats(it){ return Array.isArray(it.categories) && it.categories.length ? it.categories : [it.category || 'Other']; }
 function categoriesFromItems(list){
   var order = catOrderFor(currentDir);
-  var present = Array.from(new Set(list.map(function(i){ return i.category || 'Other'; })));
+  var present = Array.from(new Set([].concat.apply([], list.map(itemCats))));
   var ordered = order.filter(function(c){ return present.indexOf(c) !== -1; });
   var extra = present.filter(function(c){ return order.indexOf(c) === -1; }).sort();
   return ordered.concat(extra);
@@ -218,7 +219,7 @@ function renderCategorySelect(){
 function renderBusinessSelect(){
   var sel = document.getElementById('psExistingBusiness');
   var cat = document.getElementById('psCategory').value;
-  var names = items.filter(function(i){ return (i.category || 'Other') === cat; })
+  var names = items.filter(function(i){ return itemCats(i).indexOf(cat) !== -1; })
     .map(function(i){ return i.title; }).filter(Boolean).sort(function(a,b){ return a.localeCompare(b); });
   sel.innerHTML = '<option value="">Choose your listing&hellip;</option>' + names.map(function(n){ return '<option value="' + esc(n) + '">' + esc(n) + '</option>'; }).join('');
 }
@@ -230,11 +231,8 @@ document.getElementById('psExistingBusiness').addEventListener('change', functio
   var match = items.find(function(i){ return i.title === this.value; }, this);
   document.getElementById('psDescription').value = (match && (match.details || match.summary)) || '';
   document.getElementById('psWebsite').value = (match && match.website) || '';
-  if (match && match.map){
-    document.getElementById('psImgZone').innerHTML = '<img src="' + esc(match.map) + '"><div>Tap to change photo</div>';
-  } else {
-    document.getElementById('psImgZone').textContent = 'Tap to upload a photo for your featured listing';
-  }
+  newImageDataUrl = '';
+  document.getElementById('psImgZone').textContent = 'Tap to upload a photo for your featured listing';
 });
 
 // ---- Image upload (new-business path only) ----

@@ -3017,52 +3017,83 @@
         var idx = parseInt(btn.getAttribute('data-approve'), 10);
         var r = placementSignupsList[idx];
         var nextPending = placementSignupsList.slice(0, idx).concat(placementSignupsList.slice(idx + 1));
-        note(document.getElementById('placementSignupNote'), 'Publishing...', true);
-        couponPlacesPull().then(function(live){
-          var next;
-          var ad = r.adContent || {};
-          if (r.mode === 'existing'){
-            var pos = live.findIndex(function(p){ return p.title === r.businessName; });
-            if (pos === -1){
-              note(document.getElementById('placementSignupNote'), 'Couldn\u2019t find that business in Places anymore \u2014 check the name and update it manually.', false);
-              return;
+        var noteEl = document.getElementById('placementSignupNote');
+        var isLocal = r.directory === 'local';
+        var dirName = isLocal ? 'Local Business' : 'Places';
+        var liveKey = isLocal ? 'local_business_items' : PLACES_CLOUD_KEY;
+        var tierName = (r.tier === 'topPick' && isLocal) ? 'Spotlight' : (TIER_LABELS[r.tier] || 'Standard');
+        var ad = r.adContent || {};
+        var title = r.mode === 'existing' ? r.businessName : ((r.newListing && r.newListing.title) || '');
+        var hdrs = { apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + SUPABASE_ANON_KEY, 'Content-Type': 'application/json' };
+        function rpcCall(fn, body){ return fetch(SUPABASE_URL + '/rest/v1/rpc/' + fn, { method: 'POST', headers: hdrs, body: JSON.stringify(body) }); }
+        note(noteEl, 'Publishing...', true);
+        fetch(SUPABASE_URL + '/rest/v1/bth_content?key=eq.' + encodeURIComponent(liveKey) + '&select=data', { headers: hdrs })
+          .then(function(res){ return res.ok ? res.json() : null; })
+          .then(function(rows){ return (rows && rows[0] && Array.isArray(rows[0].data)) ? rows[0].data : null; })
+          .then(function(live){
+            if (!live){ note(noteEl, 'Couldn’t load ' + dirName + ' — check your connection and try again.', false); return; }
+            var next = live.slice(), item;
+            if (r.mode === 'existing'){
+              var pos = next.findIndex(function(p){ return p.title === r.businessName; });
+              if (pos === -1){
+                note(noteEl, 'Couldn’t find that business in ' + dirName + ' anymore — check the name and update it manually.', false);
+                return;
+              }
+              item = Object.assign({}, next[pos], { tier: tierName });
+              if (ad.description){ item.details = ad.description; item.summary = ad.summary || item.summary || ad.description; }
+              if (ad.website) item.website = ad.website;
+              next[pos] = item;
+            } else {
+              item = {
+                title: title || '(untitled)',
+                category: r.category || 'Other',
+                tier: tierName,
+                onNow: false, notify: false, notifyLabel: '',
+                website: ad.website || '',
+                summary: ad.description || '',
+                details: ad.description || '',
+                button: 'Official / Source',
+                map: '',
+                location: 'Fort McMurray Wood Buffalo',
+                phone: ''
+              };
+              if (isLocal) item.categories = [r.category || 'Other'];
+              next.push(item);
             }
-            next = live.slice();
-            var updated = Object.assign({}, next[pos], { tier: TIER_LABELS[r.tier] || 'Standard' });
-            if (ad.description) { updated.details = ad.description; updated.summary = ad.summary || updated.summary || ad.description; }
-            if (ad.website) updated.website = ad.website;
-            if (ad.image) updated.map = ad.image;
-            next[pos] = updated;
-          } else {
-            var nl = r.newListing || {};
-            var entry = {
-              title: nl.title || '(untitled)',
-              category: r.category || 'Other',
-              tier: TIER_LABELS[r.tier] || 'Standard',
-              onNow: false, notify: false, notifyLabel: '',
-              website: ad.website || '',
-              summary: ad.description || '',
-              details: ad.description || '',
-              button: 'Official / Source',
-              map: ad.image || '',
-              location: 'Fort McMurray Wood Buffalo',
-              phone: ''
-            };
-            next = live.concat([entry]);
-          }
-          fetch(SUPABASE_URL + '/rest/v1/rpc/bth_save_content', {
-            method: 'POST',
-            headers: { apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + SUPABASE_ANON_KEY, 'Content-Type': 'application/json' },
-            body: JSON.stringify({ p_pin: PLACES_ADMIN_PIN, p_key: PLACES_CLOUD_KEY, p_data: next })
-          }).then(function(okLiveRes){
-            if (!okLiveRes.ok){ note(document.getElementById('placementSignupNote'), 'Couldn\u2019t publish \u2014 check your connection and try again.', false); return; }
-            couponPlacesList = next;
-            placementSignupsCloudPush(nextPending).then(function(okPending){
-              note(document.getElementById('placementSignupNote'), okPending ? 'Published \u2014 live in Places now.' : 'Published, but couldn\u2019t clear it from the queue \u2014 refresh to check.', true);
-              if (okPending){ placementSignupsList = nextPending; placementSignupsRender(); }
+            // Every paid business gets a card, so they can edit their own photo, hours and buttons.
+            // The photo goes on the card. The listing's own map field is the Directions link, so it is left alone.
+            if (!item.cardId){
+              var slug = String(item.title || 'place').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
+              item.cardId = slug + '-' + Math.random().toString(36).slice(2, 6);
+            }
+            return rpcCall('bth_save_content', { p_pin: PLACES_ADMIN_PIN, p_key: liveKey, p_data: next }).then(function(okLiveRes){
+              if (!okLiveRes.ok){ note(noteEl, 'Couldn’t publish — check your connection and try again.', false); return; }
+              if (!isLocal) couponPlacesList = next;
+              return rpcCall('bth_card_issue', { p_pin: PLACES_ADMIN_PIN, p_id: item.cardId, p_rotate: false })
+                .then(function(res){ return res.ok ? res.json() : null; })
+                .then(function(token){
+                  if (!token) return null;
+                  var upd = { placeTitle: item.title };
+                  if (ad.image) upd.photo = ad.image;
+                  if (ad.description) upd.tagline = String(ad.description).slice(0, 140);
+                  return rpcCall('bth_card_update', { p_id: item.cardId, p_token: token, p_updates: upd }).then(function(){ return token; }, function(){ return token; });
+                }, function(){ return null; })
+                .then(function(token){
+                  var link = token ? (location.origin + '/edit-card.html?id=' + encodeURIComponent(item.cardId) + '&t=' + encodeURIComponent(token)) : '';
+                  return placementSignupsCloudPush(nextPending).then(function(okPending){
+                    var msg = 'Published — live in ' + dirName + ' now.' + (link ? ' Send the owner their private edit link below.' : ' Couldn’t create the edit link — use Get edit link on the listing.');
+                    if (!okPending) msg = 'Published, but couldn’t clear it from the queue — refresh to check.' + (link ? ' Edit link below.' : '');
+                    note(noteEl, msg, true);
+                    var box = document.getElementById('placementEditLinkBox');
+                    if (!box){ box = document.createElement('div'); box.id = 'placementEditLinkBox'; noteEl.parentNode.insertBefore(box, noteEl.nextSibling); }
+                    box.innerHTML = link ? ('<p class="note" style="margin:8px 0 4px">Private edit link for <b>' + esc(item.title) + '</b>. Keep it to the owner only.</p>'
+                      + '<input readonly style="width:100%" value="' + esc(link) + '" onclick="this.select()">') : '';
+                    if (okPending){ placementSignupsList = nextPending; placementSignupsRender(); }
+                  });
+                });
             });
-          });
-        });
+          })
+          .catch(function(){ note(noteEl, 'Something went wrong — check your connection and try again.', false); });
       };
     });
     wrap.querySelectorAll('[data-reject]').forEach(function(btn){
