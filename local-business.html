@@ -220,6 +220,11 @@ a.hubStrip{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-we
 .mItem b{font-size:14px}.mItem .mp{font-weight:800;white-space:nowrap;color:#101a3a}
 .mItem .md{font-size:12.5px;color:#4d587a;margin-top:2px;line-height:1.35}
 .menuPhotos img{display:block;width:100%;border:1px solid #111;border-radius:12px;margin-top:12px}
+.menuPics{margin-top:18px;border:1px solid rgba(16,26,58,.2);border-radius:12px;padding:0 12px 12px;background:#f1f5fe}
+.menuPics summary{cursor:pointer;list-style:none;padding:12px 0 0;font-weight:800;font-size:14px;color:#2a55e0}
+.menuPics summary::-webkit-details-marker{display:none}
+.menuPics summary::after{content:' +'}
+.menuPics[open] summary::after{content:' \2212'}
 .cardLinkBox{margin-top:12px;padding-top:12px;border-top:1px solid rgba(16,26,58,.14)}
 .cardLinkBox input{width:100%;margin-top:8px}
 </style>
@@ -543,7 +548,10 @@ function hasMenu(c){return !!(c&&c.menu&&((c.menu.sections&&c.menu.sections.leng
 function openMenu(title,c){
   const m=c.menu||{}; const hp=!!m.hidePrices; let h=`<h3>${esc(title)} menu</h3>`;
   (m.sections||[]).forEach(s=>{h+=`<div class="mSec"><h4>${esc(s.name)}</h4>`+(s.items||[]).map(i=>`<div class="mItem"><div><b>${esc(i.name)}</b>${i.desc?`<div class="md">${esc(i.desc)}</div>`:''}</div>${i.price&&!hp?`<div class="mp">$${esc(i.price)}</div>`:''}</div>`).join('')+'</div>';});
-  if(!(m.sections||[]).length && (m.photos||[]).length) h+='<div class="menuPhotos">'+m.photos.map(p=>`<img src="${esc(p)}" alt="Menu" loading="lazy">`).join('')+'</div>';
+  const _ph=(m.photos||[]);
+  if(_ph.length){ const _imgs=_ph.map(p=>`<img src="${esc(p)}" alt="Menu" loading="lazy" decoding="async">`).join('');
+    if(!(m.sections||[]).length) h+=`<div class="menuPhotos">${_imgs}</div>`;
+    else if(m.showPhotos!==false) h+=`<details class="menuPics"><summary>See the original menu</summary><div class="menuPhotos">${_imgs}</div></details>`; }
   document.getElementById('menuBody').innerHTML=h; document.getElementById('menuSheet').classList.add('show');
 }
 document.getElementById('menuX').onclick=()=>document.getElementById('menuSheet').classList.remove('show');
