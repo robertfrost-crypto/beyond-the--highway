@@ -461,12 +461,13 @@ function editResetSearch(){
   document.getElementById('editPicked').classList.add('hidden');
 }
 function editShowResults(){
-  const q = document.getElementById('editSearch').value.trim().toLowerCase();
+  const norm = v => String(v||'').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const q = norm(document.getElementById('editSearch').value);
   const box = document.getElementById('editResults');
   if (q.length < 1){ box.classList.add('hidden'); return; }
   const hits = [];
   ['places', 'local'].forEach(dir => liveItemsFor(dir).forEach((it, i) => {
-    if (String(it.title||'').toLowerCase().includes(q)) hits.push({ it, i, dir, first: String(it.title).toLowerCase().startsWith(q) ? 0 : 1 });
+    if (norm(it.title).includes(q)) hits.push({ it, i, dir, first: norm(it.title).startsWith(q) ? 0 : 1 });
   }));
   hits.sort((x, y) => x.first - y.first);
   box.innerHTML = hits.length
