@@ -265,6 +265,7 @@ function cloudUploadMedia(dataUrl, fileNameHint){
   });
 }
 
+function notifyAdmin(kind, title, detail){ try{ fetch('/.netlify/functions/notify-admin', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ kind: kind, title: title, detail: detail || '' }), keepalive: true }).catch(function(){}); }catch(e){} }
 function signupsPull(){
   return fetch(SUPABASE_URL + '/rest/v1/bth_content?key=eq.' + encodeURIComponent(SIGNUPS_KEY) + '&select=data', {
     headers: { apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + SUPABASE_ANON_KEY }
@@ -353,6 +354,7 @@ document.getElementById('psActivate').addEventListener('click', function(){
         btn.disabled = false; btn.textContent = 'Activate & continue to payment';
         return;
       }
+      notifyAdmin('placement', entry.businessName || (entry.newListing && entry.newListing.title) || 'A business', ({ topPick: 'Top Pick or Spotlight', featured: 'Featured', ambassador: 'Ambassador' }[entry.tier] || 'a paid placement') + (entry.billingPeriod ? ' (' + entry.billingPeriod + ')' : ''));
       var links = PAYMENT_LINKS[tier] || {};
       var paymentLink = links[selectedPeriod];
       if (!paymentLink){

@@ -232,6 +232,7 @@ function tierLabel(tier){ return tier.key === 'topPick' ? topTierLabel() : tier.
 function liveItemsFor(dir){ return dir === 'local' ? localItems : items; }
 function catOrderFor(dir){ return dir === 'local' ? LOCAL_CAT_ORDER : CAT_ORDER; }
 function liveKeyFor(dir){ return dir === 'local' ? 'local_business_items' : 'places_items'; }
+function notifyAdmin(kind, title, detail){ try{ fetch('/.netlify/functions/notify-admin', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ kind: kind, title: title, detail: detail || '' }), keepalive: true }).catch(function(){}); }catch(e){} }
 function pendingKeyFor(dir){ return dir === 'local' ? 'local_business_pending_edits' : 'places_pending_edits'; }
 function catsFor(dir){
   const list = liveItemsFor(dir);
@@ -556,6 +557,7 @@ document.getElementById('editSubmit').addEventListener('click', async () => {
     });
     const res = await cloudPush(pendingKey, pending);
     if (!res.ok) throw new Error('save failed');
+    notifyAdmin('edit', original.title);
     msg.textContent = 'Thanks! Your changes are pending admin approval.';
     msg.className = 'formMsg ok';
     const eu = document.getElementById('upsell'); if (eu && eu.innerHTML && eu.scrollIntoView) setTimeout(() => eu.scrollIntoView({ behavior: 'smooth', block: 'center' }), 150);

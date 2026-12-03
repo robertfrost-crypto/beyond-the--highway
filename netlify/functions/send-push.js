@@ -7471,10 +7471,10 @@ var TOPIC_COPY = {
     body: "This week's lineup just got posted \u2014 see who's playing",
     url: "/onnow.html"
   }),
-  // Goes only to Bob's phone (subscribers with admin_alerts on). Only add-listing can trigger it.
+  // Goes only to Bob's phone (subscribers with admin_alerts on). Only add-listing and notify-admin can trigger it.
   admin_alerts: (record) => ({
-    title: "New listing on BTH",
-    body: `${record?.title || "A business"} just added itself to ${record?.directory === "local" ? "Local Business" : "Places"}. Tap to review.`,
+    title: record?.headline || "New listing on BTH",
+    body: record?.message || `${record?.title || "A business"} just added itself to ${record?.directory === "local" ? "Local Business" : "Places"}. Tap to review.`,
     url: "/admin.html"
   }),
   coupon_offers: (record) => ({

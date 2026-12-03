@@ -188,6 +188,7 @@ function cloudPullKey(key){
     .catch(function(){ return []; });
 }
 
+function notifyAdmin(kind, title, detail){ try{ fetch('/.netlify/functions/notify-admin', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ kind: kind, title: title, detail: detail || '' }), keepalive: true }).catch(function(){}); }catch(e){} }
 function signupsPush(list){
   return fetch(SUPABASE_URL + '/rest/v1/rpc/bth_save_content', {
     method: 'POST',
@@ -279,6 +280,8 @@ document.getElementById('csActivate').addEventListener('click', function(){
       btn.disabled = false; btn.textContent = 'Activate & continue to payment';
       return;
     }
+
+    notifyAdmin('coupon', businessName);
 
     var editUrl = window.location.origin + '/coupon-edit.html?id=' + encodeURIComponent(entryId) + '&token=' + encodeURIComponent(editToken);
     document.getElementById('editLinkInput').value = editUrl;
