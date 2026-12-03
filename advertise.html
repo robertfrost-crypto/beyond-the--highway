@@ -97,7 +97,27 @@
     <div class="brandtext"><span class="b1">Get Featured</span><span class="b3">Beyond the Highway</span></div>
   </div>
 
-  <p class="intro">Paid placement puts your business in front of every visitor browsing your category. Pick where you belong and a spot below.</p>
+  <p class="intro">Find your business to update it, or add it free. Then upgrade for a top spot in your category.</p>
+
+  <div class="card freeCard">
+    <h2>Find your business</h2>
+    <p class="sub">Already listed? Search for your business to update your info or upgrade. Not listed yet? <a href="#reqName" id="notListed">Add it free below.</a></p>
+        <input id="editSearch" type="search" autocomplete="off" autocapitalize="none" placeholder="Start typing your business name…">
+    <div id="editResults" class="editResults hidden"></div>
+    <p class="picked hidden" id="editPicked"></p>
+    <select id="editSelect" class="hidden"><option value="">Select your listing…</option></select>
+    <div id="editFields" class="hidden" style="margin-top:13px">
+      <label for="editWebsite">Website or phone number</label>
+      <input id="editWebsite" placeholder="https://... or 780-555-0100">
+      <label for="editSummary">Short summary</label>
+      <textarea id="editSummary" placeholder="One or two lines about the business"></textarea>
+      <label for="editDetails">About (shown when expanded)</label>
+      <textarea id="editDetails" placeholder="More detail about your business"></textarea>
+      <button class="btn ghost freeCta" id="editSubmit" type="button">Submit changes for review</button>
+      <p class="formMsg" id="editMsg"></p>
+      <div class="upsell" id="upsell"></div>
+    </div>
+  </div>
 
   <div class="card">
     <span class="lbl">Where should your business appear?</span>
@@ -111,6 +131,7 @@
   <div class="card">
     <label class="lbl" for="category">Your category</label>
     <select id="category"></select>
+    <p class="sub" id="spotsLeft" style="margin:10px 0 0"></p>
   </div>
 
   <div class="card">
@@ -139,27 +160,7 @@
     <input id="reqHp" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
     <button class="btn ghost freeCta" id="reqSubmit" type="button">Add my listing</button>
     <p class="formMsg" id="reqMsg"></p>
-  </div>
-
-  <div class="card freeCard">
-    <h2>Already listed? Edit your listing</h2>
-    <p class="sub">Update your info any time. Changes in <strong class="dirName">Places</strong> are reviewed before they go live.</p>
-    <label for="editSelect">Your business</label>
-    <input id="editSearch" type="search" autocomplete="off" autocapitalize="none" placeholder="Start typing your business name…">
-    <div id="editResults" class="editResults hidden"></div>
-    <p class="picked hidden" id="editPicked"></p>
-    <select id="editSelect" class="hidden"><option value="">Select your listing…</option></select>
-    <div id="editFields" class="hidden" style="margin-top:13px">
-      <label for="editWebsite">Website or phone number</label>
-      <input id="editWebsite" placeholder="https://... or 780-555-0100">
-      <label for="editSummary">Short summary</label>
-      <textarea id="editSummary" placeholder="One or two lines about the business"></textarea>
-      <label for="editDetails">About (shown when expanded)</label>
-      <textarea id="editDetails" placeholder="More detail about your business"></textarea>
-      <button class="btn ghost freeCta" id="editSubmit" type="button">Submit changes for review</button>
-      <p class="formMsg" id="editMsg"></p>
-      <div class="upsell" id="upsell"></div>
-    </div>
+    <div class="upsell" id="reqUpsell"></div>
   </div>
 
   <div class="foot"><p>Beyond the Highway &middot; Fort McMurray Wood Buffalo</p></div>
@@ -288,6 +289,11 @@ function renderCategorySelect(){
 
 function renderTiers(){
   const category = document.getElementById('category').value;
+  const spots = document.getElementById('spotsLeft');
+  if (spots){
+    const left = Math.max(0, 3 - topPickCount(category));
+    spots.textContent = category ? (left === 0 ? 'All 3 ' + topTierLabel() + ' spots in ' + category + ' are taken.' : left + ' of 3 ' + topTierLabel() + ' spots left in ' + category + '.') : '';
+  }
   const wrap = document.getElementById('tiers');
   wrap.innerHTML = '';
   TIERS.forEach(tier => {
@@ -422,7 +428,7 @@ document.getElementById('reqSubmit').addEventListener('click', async () => {
       body: JSON.stringify({ name, category, website, summary, contact, directory: currentDir, hp: document.getElementById('reqHp').value })
     });
     const out = await res.json().catch(() => ({}));
-    if (res.status === 409){ msg.textContent = 'That business is already listed. Use "Edit your listing" below to update it.'; msg.className = 'formMsg err'; return; }
+    if (res.status === 409){ msg.textContent = 'That business is already listed. Search for it at the top of the page to update it.'; msg.className = 'formMsg err'; return; }
     if (res.status === 429){ msg.textContent = 'That is a lot of listings from one place today. Please try again tomorrow.'; msg.className = 'formMsg err'; return; }
     if (res.status === 400){ msg.textContent = 'Please check your website or phone, and use a valid email.'; msg.className = 'formMsg err'; return; }
     if (!res.ok || !out.ok) throw new Error('save failed');
@@ -432,8 +438,10 @@ document.getElementById('reqSubmit').addEventListener('click', async () => {
     document.getElementById('reqWebsite').value = '';
     document.getElementById('reqSummary').value = '';
     document.getElementById('reqContact').value = '';
+    renderUpsell({ title: name, category: category, tier: 'Standard', categories: [category] }, 'reqUpsell');
+    const ru = document.getElementById('reqUpsell'); if (ru && ru.scrollIntoView) setTimeout(() => ru.scrollIntoView({ behavior: 'smooth', block: 'center' }), 150);
   } catch(e){
-    msg.textContent = 'Something went wrong \u2014 please try again in a moment.';
+    msg.textContent = 'Something went wrong. Please try again in a moment.';
     msg.className = 'formMsg err';
   } finally {
     btn.disabled = false; btn.textContent = 'Add my listing';
@@ -463,8 +471,8 @@ function renderEditSelect(){
   document.getElementById('editMsg').textContent = '';
   editResetSearch();
 }
-function renderUpsell(it){
-  const box = document.getElementById('upsell');
+function renderUpsell(it, boxId){
+  const box = document.getElementById(boxId || 'upsell');
   if (!it){ box.innerHTML = ''; return; }
   const cats = itemCats(it); const cat = cats[0] || it.category || '';
   const top = TIERS.find(t => t.key === 'topPick'), feat = TIERS.find(t => t.key === 'featured');
@@ -496,7 +504,7 @@ function editShowResults(){
   hits.sort((x, y) => x.first - y.first);
   box.innerHTML = hits.length
     ? hits.slice(0, 8).map(h => `<button type="button" data-i="${h.i}" data-dir="${h.dir}">${escHtml(h.it.title)}<span>${h.dir === 'local' ? 'Local Business' : 'Tourism'}${h.it.category ? ' · ' + escHtml(h.it.category) : ''}</span></button>`).join('')
-    : '<div class="none">No match. Add your business with the free form above.</div>';
+    : '<div class="none">No match. <a href="#reqName">Add your business free below.</a></div>';
   box.classList.remove('hidden');
 }
 document.getElementById('editSearch').addEventListener('input', editShowResults);
@@ -550,8 +558,9 @@ document.getElementById('editSubmit').addEventListener('click', async () => {
     if (!res.ok) throw new Error('save failed');
     msg.textContent = 'Thanks! Your changes are pending admin approval.';
     msg.className = 'formMsg ok';
+    const eu = document.getElementById('upsell'); if (eu && eu.innerHTML && eu.scrollIntoView) setTimeout(() => eu.scrollIntoView({ behavior: 'smooth', block: 'center' }), 150);
   } catch (e) {
-    msg.textContent = 'Something went wrong \u2014 please try again in a moment.';
+    msg.textContent = 'Something went wrong. Please try again in a moment.';
     msg.className = 'formMsg err';
   } finally {
     btn.disabled = false; btn.textContent = 'Submit changes for review';
