@@ -44,6 +44,9 @@
   .note{font-size:13px; margin:11px 0 0; min-height:18px}
   .note.ok{color:var(--green-1)} .note.err{color:#f3a98c}
   .hide{display:none}
+  .needs{border-left:5px solid #f5c542 !important}
+  .needsHead{border-left:5px solid #f5c542}
+  #reviewSummary{font-size:1.05rem;margin:4px 0 0}
   .row{display:flex; gap:10px} .row .btn{flex:1}
   details{margin-top:6px} summary{cursor:pointer; color:var(--gold); font-size:13px; padding:6px 0}
   .toggle{display:flex; align-items:center; gap:12px; margin:4px 0 2px; cursor:pointer; -webkit-tap-highlight-color:transparent}
@@ -192,6 +195,13 @@
   </div>
 
   <!-- Settings -->
+  <div id="reviewTop" class="hide">
+    <div class="card needsHead">
+      <h2>Needs your review</h2>
+      <p class="muted" id="reviewSummary"></p>
+    </div>
+  </div>
+
   <div class="card hide" id="panel">
     <h2>Edit a directory</h2>
     <p class="muted">Open a section's editor. Each directory is edited and published on its own, so changes here never touch the rest of the site.</p>
@@ -3247,5 +3257,62 @@
   }
 </script>
 <script src="visitor-tracker.js" defer></script>
+
+<script>
+/* Pulls every panel that has something waiting to the top of admin, so a tapped alert lands on it. */
+(function(){
+  var MAP = [
+    ['panel18','placeEditsList','Places edits'],
+    ['panel19','lbizEditsList','Local Business edits'],
+    ['panel14','placementSignupList','Paid placement signups'],
+    ['panel12','couponSignupList','Coupon signups'],
+    ['panel23','newListingList','New free listings'],
+    ['panel7','reqList','Listing requests'],
+    ['panel8','recList','Locals\u2019 Picks']
+  ];
+  var holders = {};
+  function run(){
+    var top = document.getElementById('reviewTop'), sum = document.getElementById('reviewSummary');
+    if(!top || !sum) return;
+    var p23 = document.getElementById('panel23');
+    if(!p23 || p23.classList.contains('hide')) return;
+    var parts = [], changed = false;
+    MAP.forEach(function(m){
+      var panel = document.getElementById(m[0]), list = document.getElementById(m[1]);
+      if(!panel || !list) return;
+      var n = list.querySelectorAll(':scope > :not(p.muted)').length, moved = !!holders[m[0]];
+      if(n > 0){
+        parts.push(m[2] + ' (' + n + ')');
+        if(!moved){
+          var ph = document.createComment(m[0]);
+          panel.parentNode.insertBefore(ph, panel);
+          holders[m[0]] = ph;
+          top.appendChild(panel);
+          panel.classList.add('needs');
+          changed = true;
+        }
+      } else if(moved){
+        var h = holders[m[0]];
+        h.parentNode.insertBefore(panel, h);
+        h.parentNode.removeChild(h);
+        delete holders[m[0]];
+        panel.classList.remove('needs');
+        changed = true;
+      }
+    });
+    if(parts.length){
+      sum.textContent = parts.join(', ');
+      top.classList.remove('hide');
+    } else {
+      top.classList.add('hide');
+    }
+    if(changed && parts.length && !window.__reviewScrolled){
+      window.__reviewScrolled = true;
+      window.scrollTo(0, 0);
+    }
+  }
+  setInterval(run, 1500);
+})();
+</script>
 </body>
 </html>
