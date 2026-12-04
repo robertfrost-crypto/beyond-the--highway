@@ -16,13 +16,35 @@
 .gem .gd{margin:8px 0 0;font-size:15px;line-height:1.4;color:var(--ink-soft)}
 .gem .gby{margin:8px 0 0;font-size:13px;color:var(--ink-soft);font-style:italic}
 .gem .grow{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
-.gem .gbtn{display:inline-flex;align-items:center;justify-content:center;padding:11px 16px;border-radius:12px;border:1px solid var(--blue);background:#fff;color:var(--blue);font-weight:700;font-size:14px;text-decoration:none;cursor:pointer;font-family:inherit}
-.gem .gbtn.solid{background:var(--blue);color:#fff}
+.gbtn{display:inline-flex;align-items:center;justify-content:center;padding:11px 16px;border-radius:12px;border:1px solid var(--blue);background:#fff;color:var(--blue);font-weight:700;font-size:14px;text-decoration:none;cursor:pointer;font-family:inherit}
+.gbtn.solid{background:var(--blue);color:#fff}
 .gem .gstory{display:none;margin-top:14px;font-size:16px;line-height:1.55;color:var(--ink)}
 .gem.open .gstory{display:block}
 .gem .gstory p{margin:0 0 12px}
 .gem .gaudio{width:100%;margin-top:12px}
 .gem .gnote{margin-top:12px;padding:10px 12px;border-radius:12px;background:#fff7e0;border:1px solid #f0d58a;font-size:14px;line-height:1.4;color:var(--ink)}
+.gchips{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 10px;margin:0 -2px}
+.gchip{flex:0 0 auto;border:1px solid var(--blue);background:#fff;color:var(--blue);border-radius:999px;padding:9px 14px;font-weight:700;font-size:14px;font-family:inherit;cursor:pointer;white-space:nowrap}
+.gchip.on{background:var(--blue);color:#fff}
+.gscore{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;box-shadow:var(--shadow-sm);margin-bottom:12px}
+.gscore-top{display:flex;justify-content:space-between;gap:8px;font-size:15px;color:var(--ink)}
+.gscore-top span{color:var(--ink-soft);font-size:13px}
+.gbar{height:10px;border-radius:8px;background:var(--tint);margin-top:8px;overflow:hidden;border:1px solid var(--line)}
+.gbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold),#e2972a);transition:width .4s}
+.gmapwrap{position:relative;border-radius:18px;overflow:hidden;border:1px solid var(--line);box-shadow:var(--shadow)}
+#gmap{width:100%;height:52vh;min-height:300px;background:var(--tint)}
+.gmapmsg{position:absolute;left:10px;right:10px;bottom:10px;background:rgba(255,255,255,.95);border-radius:12px;padding:8px 12px;font-size:13px;color:var(--ink);display:none;box-shadow:var(--shadow-sm)}
+.gtools{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0 4px}
+.gtrackinfo{margin:4px 2px 0;font-size:13px;color:var(--ink-soft);min-height:1em}
+.gfine{margin:18px 2px 8px;font-size:12px;color:var(--ink-soft);line-height:1.4}
+.gpin{width:30px;height:30px;border-radius:50%;background:var(--blue);color:#fff;font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:center;border:3px solid #fff;box-shadow:0 3px 8px rgba(16,26,58,.5);cursor:pointer;font-family:var(--sans)}
+.gpin.found{background:#1f9d55}
+.gem.sel{outline:3px solid var(--gold)}
+.gem .gfound{display:none;margin-top:10px;font-weight:700;color:#1f9d55;font-size:14px}
+.gem.isfound .gfound{display:block}
+.gem .gdist{font-size:13px;color:var(--ink-soft);margin-top:6px}
+.gem .gcheck{margin-top:12px;font-size:14px;color:var(--ink);line-height:1.35;min-height:1em}
+.gbtn[disabled]{opacity:.55}
 .gprev{margin:12px 0;padding:10px 12px;border-radius:12px;background:#fff7e0;border:1px dashed #d4a72c;font-size:13px;color:var(--ink)}
 </style>
 </head>
@@ -41,64 +63,273 @@
     </span>
   </div>
 
-  <div id="gemsList"></div>
-</div>
+  <div id="gemsApp" style="display:none">
+    <div id="gemsChips" class="gchips"></div>
+    <div class="gscore"><div class="gscore-top"><b id="gsText">0 of 0 found</b><span id="gsArea"></span></div><div class="gbar"><i id="gsBar"></i></div></div>
+    <div class="gmapwrap"><div id="gmap"></div><div id="gmapMsg" class="gmapmsg"></div></div>
+    <div class="gtools">
+      <button type="button" class="gbtn" id="btnRoute" style="display:none">Show the route</button>
+      <button type="button" class="gbtn" id="btnTrack">Record my walk</button>
+      <button type="button" class="gbtn" id="btnClear" style="display:none">Clear my track</button>
+    </div>
+    <p class="gtrackinfo" id="gTrackInfo"></p>
+    <div id="gemsList"></div>
+    <p class="gfine">Your location is only read when you tap a button here. It is never sent to us. Your found gems and walk are saved on this phone only.</p>
+  </div>
 <script>
-/* Hidden Gems. To add one, copy a block in GEMS and fill it in.
+/* ---------- Hidden Gems data. Add a gem by copying a block. ----------
    live:true shows it to everyone. live:false only shows on hidden-gems.html?preview=1.
-   audio is optional: put an mp3 URL and a player appears. by is optional: "Suggested by ...". */
-var GEMS = [
-  {
-    live: false,
-    id: 'birchwood-lookout',
-    title: 'Birchwood Trails Lookout',
-    desc: 'A quiet viewpoint on the north end of the Birchwood Trails, and a local favourite for watching fireworks.',
-    img: 'assets/cards/hidden-gems.webp',
-    lat: 56.7492214, lng: -111.4146828,
-    audio: '',
-    by: '',
-    story: [
-      'Most people know the Birchwood Trails for walking, running and skiing. Fewer know there is a lookout on the north side.',
-      'Locals head up for the view, and on July 1 and New Year\u2019s Eve it is a favourite spot to watch the fireworks.',
-      'The path in is city maintained, but the lookout itself has no safety barriers and the hillside can be loose. Keep kids close and stay back from the edge.'
-    ],
-    note: 'Take care at the edge. There are no railings.'
-  }
+   radius = how close (metres) a phone must be to check in. audio and by are optional. */
+var AREAS = [
+  { id: 'birchwood', name: 'Birchwood Trails' }
 ];
+var GEMS = [
+  { live:false, id:'thickwood-skywalk', area:'birchwood', title:'Thickwood Skywalk',
+    desc:'A lookout on the Thickwood side of the Birchwood Trails.',
+    img:'assets/cards/hidden-gems.webp', lat:56.7377148, lng:-111.4554102, radius:90,
+    story:['The Thickwood Skywalk sits on the edge of the Birchwood Trails in Thickwood Heights, a short walk from the FireSmart garden.','Story coming soon.'] },
+  { live:false, id:'firesmart-garden', area:'birchwood', title:'FireSmart Demonstration Garden',
+    desc:'A demonstration garden and interpretive trail off Cornwall Drive, with an observation deck over the trails.',
+    img:'assets/cards/hidden-gems.webp', lat:56.7369704, lng:-111.4535854, radius:90,
+    story:['Signs and displays here show how homes and landscaping can be made safer in a wildfire. The trail also explains how the boreal forest works, and the observation deck looks out over the Birchwood Trails.'] },
+  { live:false, id:'raven-bridge', area:'birchwood', title:'Raven Bridge',
+    desc:'A footbridge on Beaver Trail where Bear Trail and Fox Trail meet.',
+    img:'assets/cards/hidden-gems.webp', lat:56.7367837, lng:-111.4467026, radius:90,
+    story:['Raven Bridge crosses a deep ravine on Beaver Trail. Visitors say it is a good spot for birdwatching.','Story coming soon.'] },
+  { live:false, id:'grouse-bridge', area:'birchwood', title:'Grouse Bridge',
+    desc:'A footbridge on Bear Trail, a short walk north of Raven Bridge.',
+    img:'assets/cards/hidden-gems.webp', lat:56.7423206, lng:-111.4493472, radius:90,
+    story:['Story coming soon.'] },
+  { live:false, id:'birchwood-lookout', area:'birchwood', title:'Birchwood Trails Lookout',
+    desc:'A quiet viewpoint on the north end of the Birchwood Trails, and a local favourite for watching fireworks.',
+    img:'assets/cards/hidden-gems.webp', lat:56.7492214, lng:-111.4146828, radius:90,
+    story:['Most people know the Birchwood Trails for walking, running and skiing. Fewer know there is a lookout on the north side.','Locals head up for the view, and on July 1 and New Year’s Eve it is a favourite spot to watch the fireworks.','The path in is city maintained, but the lookout itself has no safety barriers and the hillside can be loose. Keep kids close and stay back from the edge.'],
+    note:'Take care at the edge. There are no railings.' }
+];
+/* A suggested route is just an ordered list of gem ids. */
+var ROUTES = [
+  { id:'birchwood-west', area:'birchwood', name:'Birchwood west loop', stops:['thickwood-skywalk','firesmart-garden','raven-bridge','grouse-bridge'] }
+];
+
 (function(){
+  var TOKEN = 'pk.eyJ1IjoiYmV5b25kdGhlaHd5IiwiYSI6ImNtczkwOXh0azBqbmsyeHB4NHNqanA1dG8ifQ.-kQIDXdfDz9OYH-J-nhvIA';
   var preview = /[?&]preview=1/.test(location.search);
-  var list = document.getElementById('gemsList');
   var shown = GEMS.filter(function(g){ return g.live || preview; });
   if(!shown.length) return;
+
+  /* ---- tiny safe storage ---- */
+  var mem = {};
+  function sget(k, d){ try{ var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return mem[k] !== undefined ? mem[k] : d; } }
+  function sset(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){ mem[k] = v; } }
+  var found = sget('bth_gems_found', {});
+  var track = sget('bth_gems_track', []);
+  function esc(t){ return String(t).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  function $(id){ return document.getElementById(id); }
+  function dist(a, b){
+    var R = 6371000, r = Math.PI / 180;
+    var dLat = (b.lat - a.lat) * r, dLng = (b.lng - a.lng) * r;
+    var x = Math.sin(dLat/2)*Math.sin(dLat/2) + Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dLng/2)*Math.sin(dLng/2);
+    return 2 * R * Math.asin(Math.sqrt(x));
+  }
+  function fmt(m){ return m < 1000 ? Math.round(m / 10) * 10 + ' m' : (m / 1000).toFixed(1) + ' km'; }
+  var preAreas = AREAS.filter(function(a){ return shown.some(function(g){ return g.area === a.id; }); });
+
+  /* ---- page chrome ---- */
   if(preview && GEMS.some(function(g){ return !g.live; })){
     var pv = document.createElement('div'); pv.className = 'gprev';
     pv.textContent = 'Preview mode. Gems not marked live are only showing because of ?preview=1.';
-    list.appendChild(pv);
+    $('gemsIntro').parentNode.insertBefore(pv, $('gemsApp'));
   }
-  document.getElementById('gemsKick').textContent = 'Local Secrets';
-  document.getElementById('gemsSub').textContent = 'The quiet spots only residents know about. Tap one to read the story.';
-  function esc(t){ return String(t).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
-  shown.forEach(function(g){
-    var el = document.createElement('article'); el.className = 'gem'; el.id = g.id;
-    var dir = (g.lat && g.lng) ? 'https://www.google.com/maps/dir/?api=1&destination=' + g.lat + ',' + g.lng : '';
-    el.innerHTML =
-      '<img src="' + esc(g.img) + '" alt="" loading="lazy" decoding="async">' +
-      '<div class="gb"><h2>' + esc(g.title) + '</h2>' +
-      '<p class="gd">' + esc(g.desc) + '</p>' +
-      (g.by ? '<p class="gby">Suggested by ' + esc(g.by) + '</p>' : '') +
-      '<div class="grow"><button type="button" class="gbtn solid gtoggle">Read the story</button>' +
-      (dir ? '<a class="gbtn" href="' + dir + '" target="_blank" rel="noopener">Directions</a>' : '') + '</div>' +
-      '<div class="gstory">' +
-        (g.audio ? '<audio class="gaudio" controls preload="none" src="' + esc(g.audio) + '"></audio>' : '') +
-        g.story.map(function(p){ return '<p>' + esc(p) + '</p>'; }).join('') +
-        (g.note ? '<div class="gnote">' + esc(g.note) + '</div>' : '') +
-      '</div></div>';
-    el.querySelector('.gtoggle').addEventListener('click', function(){
-      var open = el.classList.toggle('open');
-      this.textContent = open ? 'Hide the story' : 'Read the story';
+  $('gemsKick').textContent = 'Local Secrets';
+  $('gemsSub').textContent = 'Find the quiet spots only residents know about. Walk to a gem, tap I’m here, and watch your score grow.';
+  $('gemsApp').style.display = 'block';
+
+  /* ---- state ---- */
+  var curArea = 'all', here = null, map = null, markers = {}, routeOn = false, routeCache = {}, watchId = null;
+
+  function inScope(g){ return curArea === 'all' || g.area === curArea; }
+  function renderScore(){
+    var list = shown.filter(inScope), n = list.filter(function(g){ return found[g.id]; }).length;
+    $('gsText').textContent = n + ' of ' + list.length + ' found';
+    $('gsArea').textContent = curArea === 'all' ? 'All of Fort McMurray' : (AREAS.filter(function(a){ return a.id === curArea; })[0] || {}).name;
+    $('gsBar').style.width = list.length ? Math.round(n / list.length * 100) + '%' : '0%';
+    Object.keys(markers).forEach(function(id){ markers[id].classList.toggle('found', !!found[id]); });
+    renderChips();
+  }
+  function renderChips(){
+    var h = '<button type="button" class="gchip' + (curArea === 'all' ? ' on' : '') + '" data-a="all">All</button>';
+    preAreas.forEach(function(a){
+      var l = shown.filter(function(g){ return g.area === a.id; }), n = l.filter(function(g){ return found[g.id]; }).length;
+      h += '<button type="button" class="gchip' + (curArea === a.id ? ' on' : '') + '" data-a="' + a.id + '">' + esc(a.name) + ' ' + n + '/' + l.length + '</button>';
     });
-    list.appendChild(el);
-  });
+    $('gemsChips').innerHTML = h;
+    Array.prototype.forEach.call($('gemsChips').querySelectorAll('.gchip'), function(b){
+      b.onclick = function(){ setArea(b.getAttribute('data-a')); };
+    });
+  }
+  function setArea(id){
+    curArea = id; renderList(); renderScore(); fitArea();
+    var hasRoute = ROUTES.some(function(r){ return r.area === id; });
+    $('btnRoute').style.display = hasRoute ? '' : 'none';
+    if(routeOn && !hasRoute) toggleRoute(false);
+  }
+
+  /* ---- cards ---- */
+  function renderList(){
+    var list = shown.filter(inScope).slice();
+    if(here) list.sort(function(a, b){ return dist(here, a) - dist(here, b); });
+    var root = $('gemsList'); root.innerHTML = '';
+    list.forEach(function(g){
+      var el = document.createElement('article'); el.className = 'gem' + (found[g.id] ? ' isfound' : ''); el.id = 'gem-' + g.id;
+      var dir = 'https://www.google.com/maps/dir/?api=1&destination=' + g.lat + ',' + g.lng;
+      el.innerHTML =
+        '<img src="' + esc(g.img) + '" alt="" loading="lazy" decoding="async">' +
+        '<div class="gb"><h2>' + esc(g.title) + '</h2>' +
+        '<p class="gd">' + esc(g.desc) + '</p>' +
+        (g.by ? '<p class="gby">Suggested by ' + esc(g.by) + '</p>' : '') +
+        '<div class="gdist">' + (here ? fmt(dist(here, g)) + ' away' : '') + '</div>' +
+        '<div class="gfound">✓ You found this gem</div>' +
+        '<div class="grow"><button type="button" class="gbtn solid gcheckin">I’m here</button>' +
+        '<button type="button" class="gbtn gtoggle">Read the story</button>' +
+        '<a class="gbtn" href="' + dir + '" target="_blank" rel="noopener">Directions</a></div>' +
+        '<div class="gcheck"></div>' +
+        '<div class="gstory">' +
+          (g.audio ? '<audio class="gaudio" controls preload="none" src="' + esc(g.audio) + '"></audio>' : '') +
+          g.story.map(function(p){ return '<p>' + esc(p) + '</p>'; }).join('') +
+          (g.note ? '<div class="gnote">' + esc(g.note) + '</div>' : '') +
+        '</div></div>';
+      el.querySelector('.gtoggle').onclick = function(){
+        var open = el.classList.toggle('open'); this.textContent = open ? 'Hide the story' : 'Read the story';
+      };
+      el.querySelector('.gcheckin').onclick = function(){ checkIn(g, el); };
+      root.appendChild(el);
+    });
+  }
+  function selectGem(id){
+    var el = $('gem-' + id); if(!el) return;
+    Array.prototype.forEach.call(document.querySelectorAll('.gem.sel'), function(x){ x.classList.remove('sel'); });
+    el.classList.add('sel'); el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  /* ---- check in ---- */
+  function geoErr(e){
+    if(e && e.code === 1) return 'Location is turned off for this page. Turn it on in your phone settings and try again.';
+    if(e && e.code === 3) return 'Could not get a GPS fix in time. Step into the open and try again.';
+    return 'Could not get your location. Try again in a moment.';
+  }
+  function checkIn(g, el){
+    var msg = el.querySelector('.gcheck'), btn = el.querySelector('.gcheckin');
+    if(found[g.id]){ msg.textContent = 'Already found. Nice.'; return; }
+    if(!navigator.geolocation){ msg.textContent = 'This browser cannot read your location.'; return; }
+    btn.disabled = true; msg.textContent = 'Finding you...';
+    navigator.geolocation.getCurrentPosition(function(pos){
+      btn.disabled = false;
+      var me = { lat: pos.coords.latitude, lng: pos.coords.longitude }, acc = Math.min(pos.coords.accuracy || 0, 100);
+      here = me;
+      var d = dist(me, g), need = (g.radius || 90);
+      if(d - acc <= need){
+        found[g.id] = new Date().toISOString(); sset('bth_gems_found', found);
+        el.classList.add('isfound'); msg.textContent = 'You found it!';
+        renderScore();
+      } else {
+        msg.textContent = 'You are about ' + fmt(d) + ' away. Get within about ' + fmt(need) + ' and try again.' + (acc > 40 ? ' Your GPS is rough right now (about ' + Math.round(acc) + ' m).' : '');
+      }
+    }, function(e){ btn.disabled = false; msg.textContent = geoErr(e); }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 5000 });
+  }
+
+  /* ---- map ---- */
+  function loadMapbox(cb){
+    if(window.mapboxgl) return cb();
+    var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://api.mapbox.com/mapbox-gl-js/v3.7.0/mapbox-gl.css'; document.head.appendChild(l);
+    var sc = document.createElement('script'); sc.src = 'https://api.mapbox.com/mapbox-gl-js/v3.7.0/mapbox-gl.js';
+    sc.onload = cb; sc.onerror = function(){ $('gmapMsg').style.display = 'block'; $('gmapMsg').textContent = 'The map could not load. The list below still works.'; };
+    document.head.appendChild(sc);
+  }
+  function emptyLine(){ return { type: 'FeatureCollection', features: [] }; }
+  function lineFeature(coords){ return { type: 'FeatureCollection', features: coords.length > 1 ? [{ type: 'Feature', geometry: { type: 'LineString', coordinates: coords }, properties: {} }] : [] }; }
+  function initMap(){
+    mapboxgl.accessToken = TOKEN;
+    var c = shown[0];
+    map = new mapboxgl.Map({ container: 'gmap', style: 'mapbox://styles/mapbox/outdoors-v12', center: [c.lng, c.lat], zoom: 14 });
+    map.addControl(new mapboxgl.NavigationControl({ showCompass: false }), 'top-right');
+    map.addControl(new mapboxgl.GeolocateControl({ positionOptions: { enableHighAccuracy: true }, trackUserLocation: true, showUserHeading: true }), 'top-right');
+    shown.forEach(function(g, i){
+      var el = document.createElement('div'); el.className = 'gpin' + (found[g.id] ? ' found' : ''); el.textContent = String(i + 1);
+      el.onclick = function(){ selectGem(g.id); };
+      markers[g.id] = el;
+      new mapboxgl.Marker({ element: el, anchor: 'center' }).setLngLat([g.lng, g.lat]).addTo(map);
+    });
+    map.on('load', function(){
+      map.addSource('route', { type: 'geojson', data: emptyLine() });
+      map.addLayer({ id: 'route-line', type: 'line', source: 'route', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#f2b134', 'line-width': 6, 'line-opacity': 0.95 } });
+      map.addSource('track', { type: 'geojson', data: lineFeature(track) });
+      map.addLayer({ id: 'track-line', type: 'line', source: 'track', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#e8412c', 'line-width': 4, 'line-opacity': 0.9 } });
+      fitArea();
+    });
+    renderScore();
+  }
+  function fitArea(){
+    if(!map || !window.mapboxgl) return;
+    var list = shown.filter(inScope); if(!list.length) return;
+    var b = new mapboxgl.LngLatBounds([list[0].lng, list[0].lat], [list[0].lng, list[0].lat]);
+    list.forEach(function(g){ b.extend([g.lng, g.lat]); });
+    try{ map.fitBounds(b, { padding: 50, maxZoom: 16, duration: 700 }); }catch(e){}
+  }
+
+  /* ---- suggested route (follows real trails using walking directions) ---- */
+  function currentRoute(){ return ROUTES.filter(function(r){ return curArea === 'all' ? false : r.area === curArea; })[0]; }
+  function toggleRoute(on){
+    routeOn = on; $('btnRoute').textContent = on ? 'Hide the route' : 'Show the route';
+    if(!map || !map.getSource('route')) return;
+    if(!on){ map.getSource('route').setData(emptyLine()); return; }
+    var r = currentRoute(); if(!r) return;
+    var pts = r.stops.map(function(id){ return shown.filter(function(g){ return g.id === id; })[0]; }).filter(Boolean);
+    var straight = pts.map(function(g){ return [g.lng, g.lat]; });
+    if(routeCache[r.id]){ map.getSource('route').setData(lineFeature(routeCache[r.id])); return; }
+    map.getSource('route').setData(lineFeature(straight));
+    var url = 'https://api.mapbox.com/directions/v5/mapbox/walking/' + straight.map(function(c){ return c[0] + ',' + c[1]; }).join(';') + '?geometries=geojson&overview=full&access_token=' + TOKEN;
+    fetch(url).then(function(x){ return x.json(); }).then(function(j){
+      if(j && j.routes && j.routes[0]){ routeCache[r.id] = j.routes[0].geometry.coordinates; if(routeOn) map.getSource('route').setData(lineFeature(routeCache[r.id])); }
+    }).catch(function(){});
+    $('gTrackInfo').textContent = r.name + ': ' + pts.map(function(g){ return g.title; }).join(', then ') + '.';
+  }
+  $('btnRoute').onclick = function(){ toggleRoute(!routeOn); };
+
+  /* ---- record my walk ---- */
+  var lastPt = null;
+  function trackKm(){ var m = 0; for(var i = 1; i < track.length; i++) m += dist({ lat: track[i-1][1], lng: track[i-1][0] }, { lat: track[i][1], lng: track[i][0] }); return m; }
+  function showTrack(){
+    if(map && map.getSource && map.getSource('track')) map.getSource('track').setData(lineFeature(track));
+    $('btnClear').style.display = track.length ? '' : 'none';
+    if(track.length > 1 && watchId === null) $('gTrackInfo').textContent = 'Your walk: ' + fmt(trackKm()) + '.';
+  }
+  function startTrack(){
+    if(!navigator.geolocation){ $('gTrackInfo').textContent = 'This browser cannot read your location.'; return; }
+    $('btnTrack').textContent = 'Stop recording';
+    $('gTrackInfo').textContent = 'Recording. Keep this page open and your screen on while you walk.';
+    watchId = navigator.geolocation.watchPosition(function(pos){
+      var p = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+      here = p;
+      if((pos.coords.accuracy || 0) > 50) return;
+      if(lastPt && dist(lastPt, p) < 10) return;
+      lastPt = p; track.push([p.lng, p.lat]);
+      if(track.length > 3000) track = track.slice(-3000);
+      sset('bth_gems_track', track); showTrack();
+      $('gTrackInfo').textContent = 'Recording: ' + fmt(trackKm()) + ' so far. Keep this page open.';
+    }, function(e){ if(e && e.code === 1){ $('gTrackInfo').textContent = geoErr(e); stopTrack(); } }, { enableHighAccuracy: true, maximumAge: 2000, timeout: 60000 });
+  }
+  function stopTrack(){
+    if(watchId !== null){ navigator.geolocation.clearWatch(watchId); watchId = null; }
+    $('btnTrack').textContent = 'Record my walk'; lastPt = null; showTrack();
+    if(!track.length) $('gTrackInfo').textContent = '';
+  }
+  $('btnTrack').onclick = function(){ if(watchId === null) startTrack(); else stopTrack(); };
+  $('btnClear').onclick = function(){ track = []; sset('bth_gems_track', track); showTrack(); $('gTrackInfo').textContent = 'Track cleared.'; };
+
+  /* ---- go ---- */
+  renderList(); renderScore(); showTrack();
+  setArea(preAreas.length === 1 ? preAreas[0].id : 'all');
+  loadMapbox(initMap);
 })();
 </script>
 <script src="visitor-tracker.js" defer></script>
