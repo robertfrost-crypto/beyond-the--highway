@@ -81,7 +81,8 @@
    live:true shows it to everyone. live:false only shows on hidden-gems.html?preview=1.
    radius = how close (metres) a phone must be to check in. audio and by are optional. */
 var AREAS = [
-  { id: 'birchwood', name: 'Birchwood Trails' }
+  { id: 'birchwood', name: 'Birchwood Trails' },
+  { id: 'downtown', name: 'Downtown' }
 ];
 var GEMS = [
   { live:false, id:'thickwood-skywalk', area:'birchwood', title:'Thickwood Skywalk',
@@ -104,7 +105,15 @@ var GEMS = [
     desc:'A quiet viewpoint on the north end of the Birchwood Trails, and a local favourite for watching fireworks.',
     img:'assets/cards/hidden-gems.webp', lat:56.7492214, lng:-111.4146828, radius:90,
     story:['Most people know the Birchwood Trails for walking, running and skiing. Fewer know there is a lookout on the north side.','Locals head up for the view, and on July 1 and New Year’s Eve it is a favourite spot to watch the fireworks.','The path in is city maintained, but the lookout itself has no safety barriers and the hillside can be loose. Keep kids close and stay back from the edge.'],
-    note:'Take care at the edge. There are no railings.' }
+    note:'Take care at the edge. There are no railings.' },
+  /* TEMP PIN: lat/lng below is a placeholder near downtown, NOT the real spot.
+     Replace with the exact pin when visiting. Directions use addr, so they are already right.
+     Before going live: confirm hours, the owner's okay to feature her, and the soup photo. */
+  { live:false, id:'pocket-heart', area:'downtown', title:'Pocket Heart Cafe',
+    desc:'A tiny soup and cookie stop with a couple of tables and an owner who loves to talk.',
+    img:'assets/cards/hidden-gems.webp', lat:56.7264, lng:-111.3803, radius:60,
+    addr:'Bay 3, 10015 Centennial Drive, Fort McMurray, AB',
+    story:['Tucked into Bay 3 on Centennial Drive, right across from the Food Bank, Pocket Heart is easy to miss and hard to forget. She calls herself a Soup and Cookie Connoisseur, and you will taste why. Think vegetable beef with barley, creamy chicken soup, and baked goods like oatmeal cranberry pumpkin seed cookies and mini cherry tarts. There are only a couple of tables, so you end up chatting. Come hungry, stay a while, and ask her about the name and the Anzac cookie. She tells it better than we could.','Ask her: Where did the name Pocket Heart come from? What is the story behind the Anzac cookie? What is in the pot today?','Pocket Heart is one of many stories tucked away on the side streets of Fort McMurray. Every one of these hidden gems is run by someone with a passion, a story, and a reason they started. Our hope is to connect you with these incredible local entrepreneurs, because they are a big part of what makes this city special. Keep exploring, and keep asking questions. There is always another unforgettable stop waiting just around the corner.'] }
 ];
 /* A suggested route is just an ordered list of gem ids. */
 var ROUTES = [
@@ -181,7 +190,7 @@ var ROUTES = [
     var root = $('gemsList'); root.innerHTML = '';
     list.forEach(function(g){
       var el = document.createElement('article'); el.className = 'gem' + (found[g.id] ? ' isfound' : ''); el.id = 'gem-' + g.id;
-      var dir = 'https://www.google.com/maps/dir/?api=1&destination=' + g.lat + ',' + g.lng;
+      var dir = 'https://www.google.com/maps/dir/?api=1&destination=' + (g.addr ? encodeURIComponent(g.addr) : g.lat + ',' + g.lng);
       el.innerHTML =
         '<img src="' + esc(g.img) + '" alt="" loading="lazy" decoding="async">' +
         '<div class="gb"><h2>' + esc(g.title) + '</h2>' +
