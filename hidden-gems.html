@@ -7,6 +7,24 @@
 <meta name="theme-color" content="#d9e6fd">
 <link rel="stylesheet" href="bth-blue.css">
 <link rel="stylesheet" href="bth-desktop.css" media="(min-width:1000px)">
+<style>
+.gem{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);overflow:hidden;margin:16px 0}
+.gem img{display:block;width:100%;height:170px;object-fit:cover}
+.gem .gb{padding:14px 16px 16px}
+.gem h2{font-family:var(--serif);font-size:clamp(21px,5.6vw,25px);line-height:1.1;margin:0;color:var(--ink)}
+.gem h2::after{content:"";display:block;width:26px;height:3px;border-radius:3px;margin-top:7px;background:var(--gold)}
+.gem .gd{margin:8px 0 0;font-size:15px;line-height:1.4;color:var(--ink-soft)}
+.gem .gby{margin:8px 0 0;font-size:13px;color:var(--ink-soft);font-style:italic}
+.gem .grow{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.gem .gbtn{display:inline-flex;align-items:center;justify-content:center;padding:11px 16px;border-radius:12px;border:1px solid var(--blue);background:#fff;color:var(--blue);font-weight:700;font-size:14px;text-decoration:none;cursor:pointer;font-family:inherit}
+.gem .gbtn.solid{background:var(--blue);color:#fff}
+.gem .gstory{display:none;margin-top:14px;font-size:16px;line-height:1.55;color:var(--ink)}
+.gem.open .gstory{display:block}
+.gem .gstory p{margin:0 0 12px}
+.gem .gaudio{width:100%;margin-top:12px}
+.gem .gnote{margin-top:12px;padding:10px 12px;border-radius:12px;background:#fff7e0;border:1px solid #f0d58a;font-size:14px;line-height:1.4;color:var(--ink)}
+.gprev{margin:12px 0;padding:10px 12px;border-radius:12px;background:#fff7e0;border:1px dashed #d4a72c;font-size:13px;color:var(--ink)}
+</style>
 </head>
 <body class="bth">
 <div class="wrap">
@@ -14,15 +32,75 @@
     <a class="backbtn" href="index.html">&larr;&nbsp;Beyond the Highway</a>
   </div>
 
-  <div class="pcard">
+  <div class="pcard" id="gemsIntro">
     <span class="pcard-img" style="height:190px"><img src="assets/cards/hidden-gems.webp" alt="" width="900" height="380" decoding="async"></span>
     <span class="pcard-text">
-      <span class="kick" style="margin-bottom:10px">Coming Soon</span>
+      <span class="kick" id="gemsKick" style="margin-bottom:10px">Coming Soon</span>
       <span class="pcard-title">Hidden Gems</span>
-      <span class="pcard-sub">The quiet spots and local secrets that only residents know about. We are putting this together now. Check back soon.</span>
+      <span class="pcard-sub" id="gemsSub">The quiet spots and local secrets that only residents know about. We are putting this together now. Check back soon.</span>
     </span>
   </div>
+
+  <div id="gemsList"></div>
 </div>
+<script>
+/* Hidden Gems. To add one, copy a block in GEMS and fill it in.
+   live:true shows it to everyone. live:false only shows on hidden-gems.html?preview=1.
+   audio is optional: put an mp3 URL and a player appears. by is optional: "Suggested by ...". */
+var GEMS = [
+  {
+    live: false,
+    id: 'birchwood-lookout',
+    title: 'Birchwood Trails Lookout',
+    desc: 'A quiet viewpoint on the north end of the Birchwood Trails, and a local favourite for watching fireworks.',
+    img: 'assets/cards/hidden-gems.webp',
+    lat: 56.7492214, lng: -111.4146828,
+    audio: '',
+    by: '',
+    story: [
+      'Most people know the Birchwood Trails for walking, running and skiing. Fewer know there is a lookout on the north side.',
+      'Locals head up for the view, and on July 1 and New Year\u2019s Eve it is a favourite spot to watch the fireworks.',
+      'The path in is city maintained, but the lookout itself has no safety barriers and the hillside can be loose. Keep kids close and stay back from the edge.'
+    ],
+    note: 'Take care at the edge. There are no railings.'
+  }
+];
+(function(){
+  var preview = /[?&]preview=1/.test(location.search);
+  var list = document.getElementById('gemsList');
+  var shown = GEMS.filter(function(g){ return g.live || preview; });
+  if(!shown.length) return;
+  if(preview && GEMS.some(function(g){ return !g.live; })){
+    var pv = document.createElement('div'); pv.className = 'gprev';
+    pv.textContent = 'Preview mode. Gems not marked live are only showing because of ?preview=1.';
+    list.appendChild(pv);
+  }
+  document.getElementById('gemsKick').textContent = 'Local Secrets';
+  document.getElementById('gemsSub').textContent = 'The quiet spots only residents know about. Tap one to read the story.';
+  function esc(t){ return String(t).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  shown.forEach(function(g){
+    var el = document.createElement('article'); el.className = 'gem'; el.id = g.id;
+    var dir = (g.lat && g.lng) ? 'https://www.google.com/maps/dir/?api=1&destination=' + g.lat + ',' + g.lng : '';
+    el.innerHTML =
+      '<img src="' + esc(g.img) + '" alt="" loading="lazy" decoding="async">' +
+      '<div class="gb"><h2>' + esc(g.title) + '</h2>' +
+      '<p class="gd">' + esc(g.desc) + '</p>' +
+      (g.by ? '<p class="gby">Suggested by ' + esc(g.by) + '</p>' : '') +
+      '<div class="grow"><button type="button" class="gbtn solid gtoggle">Read the story</button>' +
+      (dir ? '<a class="gbtn" href="' + dir + '" target="_blank" rel="noopener">Directions</a>' : '') + '</div>' +
+      '<div class="gstory">' +
+        (g.audio ? '<audio class="gaudio" controls preload="none" src="' + esc(g.audio) + '"></audio>' : '') +
+        g.story.map(function(p){ return '<p>' + esc(p) + '</p>'; }).join('') +
+        (g.note ? '<div class="gnote">' + esc(g.note) + '</div>' : '') +
+      '</div></div>';
+    el.querySelector('.gtoggle').addEventListener('click', function(){
+      var open = el.classList.toggle('open');
+      this.textContent = open ? 'Hide the story' : 'Read the story';
+    });
+    list.appendChild(el);
+  });
+})();
+</script>
 <script src="visitor-tracker.js" defer></script>
 <script src="install-guide.js" defer></script>
 </body>
