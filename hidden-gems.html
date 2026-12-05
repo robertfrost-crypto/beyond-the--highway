@@ -85,7 +85,6 @@
    radius = how close (metres) a phone must be to check in. audio and by are optional. */
 var AREAS = [
   { id: 'birchwood', name: 'Birchwood Trails' },
-  { id: 'downtown', name: 'Downtown' },
   { id: 'thickwood', name: 'Thickwood' }
 ];
 var GEMS = [
@@ -125,15 +124,7 @@ var GEMS = [
       { src:'assets/gems/monahan-rope.webp', cap:'The rope near the creek. It may help, but do not trust it.' },
       { src:'assets/gems/monahan-falls.webp', cap:'Monahan Falls.' }
     ],
-    note:'Washed out edge near the creek and a 25 foot drop at the end. For experienced hikers.' },
-  /* TEMP PIN: lat/lng below is a placeholder near downtown, NOT the real spot.
-     Replace with the exact pin when visiting. Directions use addr, so they are already right.
-     Before going live: confirm hours, the owner's okay to feature her, and the soup photo. */
-  { live:false, id:'pocket-heart', area:'downtown', title:'Pocket Heart Cafe',
-    desc:'A tiny soup and cookie stop with a couple of tables and an owner who loves to talk.',
-    img:'assets/cards/hidden-gems.webp', lat:56.7264, lng:-111.3803, radius:60,
-    addr:'Bay 3, 10015 Centennial Drive, Fort McMurray, AB',
-    story:['Tucked into Bay 3 on Centennial Drive, right across from the Food Bank, Pocket Heart is easy to miss and hard to forget. She calls herself a Soup and Cookie Connoisseur, and you will taste why. Think vegetable beef with barley, creamy chicken soup, and baked goods like oatmeal cranberry pumpkin seed cookies and mini cherry tarts. There are only a couple of tables, so you end up chatting. Come hungry, stay a while, and ask her about the name and the Anzac cookie. She tells it better than we could.','Ask her: Where did the name Pocket Heart come from? What is the story behind the Anzac cookie? What is in the pot today?','Pocket Heart is one of many stories tucked away on the side streets of Fort McMurray. Every one of these hidden gems is run by someone with a passion, a story, and a reason they started. Our hope is to connect you with these incredible local entrepreneurs, because they are a big part of what makes this city special. Keep exploring, and keep asking questions. There is always another unforgettable stop waiting just around the corner.'] }
+    note:'Washed out edge near the creek and a 25 foot drop at the end. For experienced hikers.' }
 ];
 /* A suggested route is just an ordered list of gem ids. */
 var ROUTES = [
