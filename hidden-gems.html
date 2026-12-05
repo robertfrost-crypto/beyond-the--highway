@@ -21,6 +21,9 @@
 .gem .gstory{display:none;margin-top:14px;font-size:16px;line-height:1.55;color:var(--ink)}
 .gem.open .gstory{display:block}
 .gem .gstory p{margin:0 0 12px}
+.gem .gstory figure{margin:0 0 14px}
+.gem .gstory img.gph{height:auto;border-radius:12px;background:#e8efe6}
+.gem .gstory figcaption{font-size:13px;line-height:1.4;color:#5b6b60;margin-top:6px}
 .gem .gaudio{width:100%;margin-top:12px}
 .gem .gnote{margin-top:12px;padding:10px 12px;border-radius:12px;background:#fff7e0;border:1px solid #f0d58a;font-size:14px;line-height:1.4;color:var(--ink)}
 .gchips{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 10px;margin:0 -2px}
@@ -110,8 +113,14 @@ var GEMS = [
   /* Pin is the trailhead, so check-in does not require the steep route down to the falls. */
   { live:false, id:'monahan-falls', area:'thickwood', title:'Monahan Falls',
     desc:'A tiny, one of a kind waterfall in the Conn Creek valley, for careful and experienced hikers.',
-    img:'assets/cards/hidden-gems.webp', lat:56.74629, lng:-111.41190, radius:90,
+    img:'assets/gems/monahan-card.webp', lat:56.74629, lng:-111.41190, radius:90,
     story:['Monahan Falls is small, but it is a rare find for this area, and getting there is part of the adventure.','From Timberline Drive, follow the pipeline clearing down the hill. The hill is fairly steep, but not dangerously so. At the bottom you will reach a flat area. Watch for a trail that turns to your left. It is usually easy to see, and that is the one to follow.','You will come to a couple of forks along the way, and that part is a bit of a guessing game. If you stay on the most travelled trail, you will most likely reach the creek.','As you get closer to the creek, a washed out area sits very close to the trail on your left, so keep an eye on it. At the edge there is a rope that can help you down, but do not trust it. It is about a 25 foot drop into the creek basin, so take your time going down, and know that it is a long climb back up.','This one is for skilled backcountry hikers who are sure on their feet. Take your time, watch your step, and enjoy something quite unique to the area.'],
+    photos:[
+      { src:'assets/gems/monahan-aspen-path.webp', cap:'The trail winds through the aspens.' },
+      { src:'assets/gems/monahan-trail-fork.webp', cap:'One of the forks along the way. Stay on the most travelled trail.' },
+      { src:'assets/gems/monahan-rope.webp', cap:'The rope near the creek. It may help, but do not trust it.' },
+      { src:'assets/gems/monahan-falls.webp', cap:'Monahan Falls.' }
+    ],
     note:'Washed out edge near the creek and a 25 foot drop at the end. For experienced hikers.' },
   /* TEMP PIN: lat/lng below is a placeholder near downtown, NOT the real spot.
      Replace with the exact pin when visiting. Directions use addr, so they are already right.
@@ -212,6 +221,7 @@ var ROUTES = [
         '<div class="gstory">' +
           (g.audio ? '<audio class="gaudio" controls preload="none" src="' + esc(g.audio) + '"></audio>' : '') +
           g.story.map(function(p){ return '<p>' + esc(p) + '</p>'; }).join('') +
+          (g.photos ? g.photos.map(function(ph){ return '<figure><img class="gph" src="' + esc(ph.src) + '" alt="' + esc(ph.cap) + '" loading="lazy" decoding="async"><figcaption>' + esc(ph.cap) + '</figcaption></figure>'; }).join('') : '') +
           (g.note ? '<div class="gnote">' + esc(g.note) + '</div>' : '') +
         '</div></div>';
       el.querySelector('.gtoggle').onclick = function(){
