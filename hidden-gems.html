@@ -82,7 +82,8 @@
    radius = how close (metres) a phone must be to check in. audio and by are optional. */
 var AREAS = [
   { id: 'birchwood', name: 'Birchwood Trails' },
-  { id: 'downtown', name: 'Downtown' }
+  { id: 'downtown', name: 'Downtown' },
+  { id: 'thickwood', name: 'Thickwood' }
 ];
 var GEMS = [
   { live:false, id:'thickwood-skywalk', area:'birchwood', title:'Thickwood Skywalk',
@@ -106,6 +107,12 @@ var GEMS = [
     img:'assets/cards/hidden-gems.webp', lat:56.7492214, lng:-111.4146828, radius:90,
     story:['This lookout is one of the lesser known stops in the Birchwood Trails, and the view is the reason to come. From here you can see downtown Fort McMurray spread out below, and it is a spot where you can watch the fireworks.','It is also a place that asks for your respect. The hillside looks unstable in places, and it is not recommended for kids.','Like any hiking adventure, keep your wits about you and make careful decisions. The view is worth the trip, but it does come with some risk, so watch your step.'],
     note:'Very steep drop off. No safety barriers.' },
+  /* Pin is the trailhead, so check-in does not require the steep route down to the falls. */
+  { live:false, id:'monahan-falls', area:'thickwood', title:'Monahan Falls',
+    desc:'A tiny, one of a kind waterfall in the Conn Creek valley, for careful and experienced hikers.',
+    img:'assets/cards/hidden-gems.webp', lat:56.74629, lng:-111.41190, radius:90,
+    story:['Monahan Falls is small, but it is a rare find for this area, and getting there is part of the adventure.','Flooding has damaged the area, and the way down is steep. It takes real caution, and it is not on a charted trail, so this one is for skilled backcountry hikers who are sure on their feet.','Take your time, watch your step, and enjoy something quite unique to the area.'],
+    note:'Steep and rough in places. For experienced hikers.' },
   /* TEMP PIN: lat/lng below is a placeholder near downtown, NOT the real spot.
      Replace with the exact pin when visiting. Directions use addr, so they are already right.
      Before going live: confirm hours, the owner's okay to feature her, and the soup photo. */
