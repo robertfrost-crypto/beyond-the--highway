@@ -322,7 +322,8 @@ a.hubStrip{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-we
     </div>
     <div id="listHome"></div>
     <div id="listWrap">
-    <div id="topPicksBanner" class="hidden" style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 0 10px;padding:9px 12px;border-radius:12px;background:linear-gradient(160deg,rgba(255,211,106,.14),rgba(255,211,106,.05));border:1px solid rgba(255,211,106,.4);">
+    <div id="topPicksBanner" class="hidden" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:2px 0 10px;padding:9px 12px;border-radius:12px;background:linear-gradient(160deg,rgba(255,211,106,.14),rgba(255,211,106,.05));border:1px solid rgba(255,211,106,.4);">
+      <div class="tpSwitch" role="tablist" aria-label="Top Picks or Spotlights" style="width:100%;display:flex;gap:8px;"><a role="tab" aria-selected="false" href="places.html?top=1" style="display:inline-block;padding:7px 14px;border-radius:999px;background:transparent;color:inherit;font-weight:600;font-size:12.5px;text-decoration:none;border:1px solid rgba(255,211,106,.55);">★ Top Picks</a><a role="tab" aria-selected="true" href="local-business.html?top=1" style="display:inline-block;padding:7px 14px;border-radius:999px;background:linear-gradient(135deg,#ffe08a,#f2b134);color:#3a2a00;font-weight:700;font-size:12.5px;text-decoration:none;border:1px solid #c98a10;">✦ Spotlights</a></div>
       <span style="font-size:13px;">★ Showing <strong>Spotlight &amp; Featured</strong> businesses only</span>
       <button class="btn" id="clearTopPicks" type="button" style="font-size:11.5px;padding:6px 10px;">Show all businesses</button>
     </div>
