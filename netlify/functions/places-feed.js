@@ -13,6 +13,7 @@
 // GET /.netlify/functions/places-feed                 whole feed
 // GET /.netlify/functions/places-feed?q=breakfast     search, best matches first
 //   optional: &category=Cafes  &open=1 (open right now)  &favourites=1  &tag=Patio  &limit=10
+//   near me:  &lat=56.73&lng=-111.38  (or &nearPlace=The Keg)  &radiusKm=3   adds distanceKm and favours close matches
 //
 // Uses the Supabase env vars that already exist. It never writes anything.
 
@@ -188,6 +189,17 @@ function buildFeed(data, now) {
   return { generatedAt: (now || new Date()).toISOString(), count: places.length, categories: cats, places };
 }
 
+// ---------- distance ----------
+function km(aLat, aLng, bLat, bLng) {
+  const R = 6371, rad = d => d * Math.PI / 180;
+  const dLat = rad(bLat - aLat), dLng = rad(bLng - aLng);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(aLat)) * Math.cos(rad(bLat)) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+function validPoint(lat, lng) {
+  return Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 && !(lat === 0 && lng === 0);
+}
+
 // ---------- searching ----------
 const SYNONYMS = {
   breakfast: ['brunch', 'eggs', 'pancakes', 'morning', 'waffles'],
@@ -254,6 +266,18 @@ function scorePlace(p, tk, now) {
 function search(feed, params, now) {
   params = params || {};
   let list = feed.places.slice();
+  // "Near me": from a phone's location (lat, lng) or from a named place (nearPlace, e.g. "The Keg").
+  let origin = null, originName = '';
+  if (validPoint(+params.lat, +params.lng)) origin = { lat: +params.lat, lng: +params.lng };
+  else if (params.nearPlace) {
+    const ref = list.find(p => p.lat !== null && sameName(p.name, params.nearPlace));
+    if (ref) { origin = { lat: ref.lat, lng: ref.lng }; originName = ref.name; }
+  }
+  if (origin) {
+    list = list.filter(p => p.lat !== null && p.name !== originName).map(p => Object.assign({}, p, { distanceKm: Math.round(km(origin.lat, origin.lng, p.lat, p.lng) * 10) / 10 }));
+    const radius = parseFloat(params.radiusKm);
+    if (radius > 0) list = list.filter(p => p.distanceKm <= radius);
+  }
   if (params.category) { const c = norm(params.category); list = list.filter(p => p.categories.some(x => norm(x) === c || norm(x).indexOf(c) > -1)); }
   if (params.tag) { const t = String(params.tag).toLowerCase(); list = list.filter(p => p.tags.some(x => x.toLowerCase() === t)); }
   if (params.favourites) list = list.filter(p => p.localFavourite);
@@ -261,9 +285,16 @@ function search(feed, params, now) {
   const limit = Math.max(1, Math.min(30, parseInt(params.limit, 10) || 10));
   if (params.q) {
     const tk = tokens(params.q);
-    list = list.map(p => ({ p, s: scorePlace(p, tk, now) })).filter(x => x.s > 0).sort((a, b) => b.s - a.s || a.p.name.localeCompare(b.p.name)).map(x => x.p);
+    // With a location, a close match gets a bonus that fades out over about 5 km.
+    const near = p => origin ? Math.max(0, 3 - p.distanceKm * 0.6) : 0;
+    list = list.map(p => ({ p, s: scorePlace(p, tk, now) })).filter(x => x.s > 0).map(x => ({ p: x.p, s: x.s + near(x.p) })).sort((a, b) => b.s - a.s || a.p.name.localeCompare(b.p.name)).map(x => x.p);
+  } else if (origin) {
+    list.sort((a, b) => a.distanceKm - b.distanceKm);
   }
-  return { count: list.length, places: list.slice(0, limit) };
+  const out = { count: list.length, places: list.slice(0, limit) };
+  if (origin && originName) out.nearPlace = originName;
+  if ((params.lat || params.nearPlace) && !origin) out.note = 'Could not work out a starting point, so distances are not included.';
+  return out;
 }
 
 // ---------- fetching ----------
@@ -291,8 +322,8 @@ exports.handler = async function (event) {
     const now = new Date();
     const feed = buildFeed(raw, now);   // rebuilt each call so open-now is always current
     const q = event.queryStringParameters || {};
-    const hasSearch = q.q || q.category || q.tag || q.open || q.favourites;
-    const body = hasSearch ? search(feed, { q: q.q, category: q.category, tag: q.tag, open: q.open === '1', favourites: q.favourites === '1', limit: q.limit }, now) : feed;
+    const hasSearch = q.q || q.category || q.tag || q.open || q.favourites || q.lat || q.nearPlace;
+    const body = hasSearch ? search(feed, { q: q.q, category: q.category, tag: q.tag, open: q.open === '1', favourites: q.favourites === '1', limit: q.limit, lat: q.lat, lng: q.lng, radiusKm: q.radiusKm, nearPlace: q.nearPlace }, now) : feed;
     return reply(200, body, { 'Cache-Control': 'public, max-age=30' });
   } catch (err) {
     return reply(500, { error: 'Could not read the directory right now' });
@@ -303,3 +334,4 @@ exports.buildFeed = buildFeed;
 exports.search = search;
 exports.openStatus = openStatus;
 exports.tokens = tokens;
+exports.km = km;
