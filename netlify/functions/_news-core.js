@@ -69,7 +69,7 @@ function searchNews(news, tk, maxHits) {
       for (let k = 1; k <= 2 && h.i + k < n.lines.length; k++) {   // the line after a headline is usually its description
         const nx = n.lines[h.i + k];
         if (used.has(h.i + k)) break;
-        if (nx.length < 80 && !/[.!?]$/.test(nx)) break;   // that looks like the next headline
+        if (nx.length < 90 && !/[.]$/.test(nx)) break;   // that looks like the next headline
         parts.push(nx); used.add(h.i + k);
       }
       used.add(h.i);
