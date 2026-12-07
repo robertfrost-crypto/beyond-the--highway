@@ -123,7 +123,7 @@ async function runSearch(input, ctx) {
   const places = res.places.map(compact);
   places.forEach(p => ctx.seen.set(p.name, p));
   const term = String(input.q || input.category || '').trim().slice(0, 60);
-  if (term && !input.open_now && !input.near_me && !input.near_place) {
+  if (places.length) {
     // The category most of the shown results share, so "See all" can open that category page.
     const tally = {};
     places.forEach(p => p.categories.forEach(c => { tally[c] = (tally[c] || 0) + 1; }));

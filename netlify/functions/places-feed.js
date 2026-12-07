@@ -233,7 +233,7 @@ const SYNONYMS = {
   skate: ['skating', 'rinks', 'skate parks'],
   music: ['live music', 'band', 'karaoke']
 };
-const STOP = new Set(['a', 'an', 'the', 'in', 'on', 'at', 'for', 'to', 'of', 'and', 'or', 'me', 'my', 'i', 'is', 'are', 'near', 'best', 'good', 'great', 'where', 'what', 'find', 'any', 'some', 'there', 'town', 'fort', 'mcmurray', 'around', 'looking', 'need', 'want', 'with', 'that', 'can', 'get']);
+const STOP = new Set(['small', 'big', 'nice', 'a', 'an', 'the', 'in', 'on', 'at', 'for', 'to', 'of', 'and', 'or', 'me', 'my', 'i', 'is', 'are', 'near', 'best', 'good', 'great', 'where', 'what', 'find', 'any', 'some', 'there', 'town', 'fort', 'mcmurray', 'around', 'looking', 'need', 'want', 'with', 'that', 'can', 'get']);
 
 function tokens(q) {
   const base = norm(q).split(' ').filter(t => t && !STOP.has(t));
