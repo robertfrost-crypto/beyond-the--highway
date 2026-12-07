@@ -231,6 +231,12 @@ const SYNONYMS = {
   fishing: ['lakes', 'outfitters', 'fish'],
   hiking: ['trails', 'walking'],
   skate: ['skating', 'rinks', 'skate parks'],
+  tire: ['tires', 'tyre', 'auto repair', 'mechanic', 'automotive'],
+  tires: ['tire', 'auto repair', 'mechanic'],
+  flat: ['tire', 'auto repair'],
+  mechanic: ['auto repair', 'garage', 'automotive'],
+  car: ['auto repair', 'automotive', 'mechanic'],
+  oil: ['auto repair', 'mechanic', 'automotive'],
   music: ['live music', 'band', 'karaoke']
 };
 const STOP = new Set(['small', 'big', 'nice', 'a', 'an', 'the', 'in', 'on', 'at', 'for', 'to', 'of', 'and', 'or', 'me', 'my', 'i', 'is', 'are', 'near', 'best', 'good', 'great', 'where', 'what', 'find', 'any', 'some', 'there', 'town', 'fort', 'mcmurray', 'around', 'looking', 'need', 'want', 'with', 'that', 'can', 'get']);
@@ -293,7 +299,10 @@ function search(feed, params, now) {
     // nearest band first. Inside a band the best match wins (so a Local Favourite or Top Pick
     // still leads among places in the same neighbourhood).
     const band = p => origin ? Math.floor(p.distanceKm / 1.5) : 0;
-    list = list.map(p => ({ p, s: scorePlace(p, tk, now) })).filter(x => x.s > 0)
+    list = list.map(p => ({ p, s: scorePlace(p, tk, now) })).filter(x => x.s > 0);
+    // Near me: drop weak matches (a stray word in a description) so they cannot win just by being close.
+    if (origin && list.length) { const top = Math.max.apply(null, list.map(x => x.s)); list = list.filter(x => x.s >= top * 0.3); }
+    list = list
       .sort((a, b) => band(a.p) - band(b.p) || b.s - a.s || (a.p.distanceKm || 0) - (b.p.distanceKm || 0) || a.p.name.localeCompare(b.p.name)).map(x => x.p);
   } else if (origin) {
     list.sort((a, b) => a.distanceKm - b.distanceKm);

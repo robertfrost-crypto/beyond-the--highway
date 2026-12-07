@@ -53,6 +53,7 @@ function system(now, hasLocation) {
     '- If nothing in the directory fits, say so in a sentence and offer to search something related. Never send people to Google, Google Maps or other websites to search, and never suggest businesses that are not in the results.',
     '- Only paid listings have hours. If a result has no hours, do not guess. Say you do not have their hours and suggest calling.',
     '- Use the Locals\' Picks quotes if there are any. Paraphrase them and say locals recommend it.',
+    '- If nothing matches exactly, search once more for the closest related kind of business (for tire help: auto repair or mechanic shops; for a plumber with no match: construction or renovation) and offer those, saying plainly that you are not sure they do that exact job and to call to confirm. Do not name businesses that are not in the results.',
     '- Search once or twice at most, then answer. Pick the best 2 to 4 places, not a long list.',
     '- Keep it short and easy to read on a phone: a sentence or two per place, plain language, friendly and local. No em dashes. No headings or tables. Names in bold are fine.',
     '- Stay on Fort McMurray places, businesses, events and local tips. For anything else, politely steer back.',
@@ -123,16 +124,10 @@ async function runSearch(input, ctx) {
   const places = res.places.map(compact);
   places.forEach(p => ctx.seen.set(p.name, p));
   const term = String(input.q || input.category || '').trim().slice(0, 60);
-  if (places.length) {
-    // The category most of the shown results share, so "See all" can open that category page.
-    const tally = {};
-    places.forEach(p => p.categories.forEach(c => { tally[c] = (tally[c] || 0) + 1; }));
-    let best = '', n = 0;
-    Object.keys(tally).forEach(c => { if (tally[c] > n) { best = c; n = tally[c]; } });
-    const inCat = best && n >= Math.ceil(places.length / 2) && feed.categories[best] >= 2 ? feed.categories[best] : 0;
-    const tk = feedLib.tokens(term);
-    ctx.last = { q: term, count: res.count, cat: inCat ? best : '', catCount: inCat, page: (feed.categoryPages && feed.categoryPages[best]) || 'places.html', boost: tk.main.concat(tk.extra).slice(0, 5) };
-  }
+  // Remember which search found each place, so the "See all" button matches what the answer actually mentions.
+  const tk = feedLib.tokens(String(input.q || input.category || ''));
+  places.forEach(p => { ctx.seenTerm.set(p.name, { q: String(input.q || input.category || '').slice(0, 60), boost: tk.main.concat(tk.extra).slice(0, 5) }); });
+  ctx.categories = feed.categories; ctx.categoryPages = feed.categoryPages || {};
   return { count: res.count, shown: places.length, note, places, tip: res.count === 0 ? 'No matches. Try simpler words or a broader category.' : undefined };
 }
 
@@ -168,7 +163,7 @@ exports.handler = async function (event) {
 
   const lat = Number(body.lat), lng = Number(body.lng);
   const hasLoc = Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
-  const ctx = { now, lat: hasLoc ? lat : null, lng: hasLoc ? lng : null, seen: new Map(), last: null };
+  const ctx = { now, lat: hasLoc ? lat : null, lng: hasLoc ? lng : null, seen: new Map(), seenTerm: new Map(), categories: {}, categoryPages: {} };
 
   try {
     const convo = msgs.map(m => ({ role: m.role, content: m.content }));
@@ -189,11 +184,22 @@ exports.handler = async function (event) {
     const text = ((resp && resp.content) || []).filter(b => b.type === 'text').map(b => b.text).join('\n').trim();
     if (!text) return reply(200, { reply: 'Sorry, I could not come up with an answer. Try asking another way?', places: [] });
     const lower = text.toLowerCase();
-    const mentioned = Array.from(ctx.seen.values()).filter(p => lower.indexOf(p.name.toLowerCase()) > -1).slice(0, 5).map(p => ({
+    const mentionedFull = Array.from(ctx.seen.values()).filter(p => lower.indexOf(p.name.toLowerCase()) > -1).slice(0, 5);
+    const mentioned = mentionedFull.map(p => ({
       name: p.name, page: p.page, localFavourite: p.localFavourite, tier: p.tier, phone: p.phone || '', website: p.website || '',
       distanceKm: p.distanceKm !== undefined ? p.distanceKm : null, open: p.openNow ? !!p.openNow.open : null
     }));
-    const seeAll = ctx.last && ctx.last.count >= 2 && mentioned.length ? { q: ctx.last.q, count: ctx.last.count, cat: ctx.last.cat, catCount: ctx.last.catCount, page: ctx.last.page, boost: ctx.last.boost } : null;
+    let seeAll = null;
+    if (mentionedFull.length >= 2) {
+      const tally = {};
+      mentionedFull.forEach(p => p.categories.forEach(c => { tally[c] = (tally[c] || 0) + 1; }));
+      let best = '', n = 0;
+      Object.keys(tally).forEach(c => { if (tally[c] > n) { best = c; n = tally[c]; } });
+      if (best && n >= 2 && ctx.categories[best] >= 2) {
+        const t = ctx.seenTerm.get(mentionedFull[0].name) || { q: '', boost: [] };
+        seeAll = { q: t.q, count: ctx.categories[best], cat: best, catCount: ctx.categories[best], page: ctx.categoryPages[best] || 'places.html', boost: t.boost };
+      }
+    }
     return reply(200, { reply: text.replace(/\s*[—–]\s*/g, ', '), places: mentioned, seeAll });
   } catch (err) {
     return reply(502, { error: 'Nomad could not reach its brain just now. Please try again in a moment.' });
