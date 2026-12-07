@@ -42,6 +42,11 @@
     '<div id="nmLog"></div><div id="nmChips"></div><div id="nmNote">Nomad can make mistakes. Check hours with the business.</div>' +
     '<div id="nmBar"><button id="nmMic" type="button" aria-label="Speak your question">&#127908;</button><textarea id="nmIn" rows="1" placeholder="Ask Nomad anything" maxlength="500"></textarea><button id="nmSend" type="button" aria-label="Send">&#10148;</button></div>';
   document.body.appendChild(btn); document.body.appendChild(sheet);
+  // Keep clear of other round buttons in the same corner (for example the Trails admin button).
+  if (document.getElementById('trailAdminBtn')) btn.style.bottom = 'calc(70px + env(safe-area-inset-bottom))';
+  // On Stories, lift the button above the Add to Home Screen bar while that bar is showing.
+  var ib = document.getElementById('installBanner');
+  if (ib) setInterval(function () { btn.style.bottom = ib.style.display !== 'none' && ib.offsetHeight ? 'calc(' + (ib.offsetHeight + 26) + 'px + env(safe-area-inset-bottom))' : ''; }, 800);
   var $ = function (id) { return document.getElementById(id); };
   var log = $('nmLog'), inp = $('nmIn'), send = $('nmSend'), mic = $('nmMic');
 
