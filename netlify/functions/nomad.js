@@ -101,6 +101,7 @@ function system(now, hasLocation) {
     'RULES',
     '- For live music, entertainment, tonight, the weekend or what is on this week, call whats_on first (it is the On Now schedule). You can also call search_places for the venue details. Say which night and time each event is on, exactly as the schedule gives it.',
     '- For community news, events, announcements, openings, parades, games, contests and "what is happening", also call search_local_news (the weekly Local News emails). Mention which issue and date the information is from, and remember it may be a few days old. If the email says something is on a day that has passed, say so. Do not copy long passages: summarize in your own words.',
+    '- A place with distanceNote has no distance on file. You may still offer it as another option, but say its distance is not known and never call it close or nearby.',
     '- TEMPORARILY CLOSED: a place with temporarilyClosed true is closed right now. Do not recommend it as somewhere to go. If the visitor asks about it by name, say it is temporarily closed and suggest checking before going. Otherwise offer open alternatives.',
     '- DATES: never recommend an event, show or special that has already happened. Compare every date with today\'s date above. If something has passed, say it already happened (or leave it out) and offer what is still ahead. Treat the newsletters as snapshots from the day they were sent. If nothing current matches, say so. Seasonal items in the directory (festivals, winter activities, rinks, ski hills) may be out of season, so check their text for dates and months before suggesting them.',
     '- Never estimate drive times or compass directions. Only state distances that appear in the results.',
@@ -162,6 +163,7 @@ function compact(p) {
   if (p.phone) o.phone = p.phone;
   if (p.website) o.website = p.website;
   if (p.distanceKm !== undefined) o.distanceKm = p.distanceKm;
+  if (p.distanceUnknown) o.distanceNote = 'exact location not on file, so distance is unknown';
   if (p.hours && (p.hours.text || p.openNow)) o.hours = p.hours.text;
   if (p.openNow) o.openNow = p.openNow;
   if (p.lineup) o.lineup = p.lineup;

@@ -274,6 +274,8 @@ function scorePlace(p, tk, now) {
   return s;
 }
 
+function p0(p, cat) { const c = norm(cat); return p.categories.some(x => norm(x) === c || norm(x).indexOf(c) > -1); }
+
 function search(feed, params, now) {
   params = params || {};
   let list = feed.places.slice();
@@ -284,7 +286,9 @@ function search(feed, params, now) {
     const ref = list.find(p => p.lat !== null && sameName(p.name, params.nearPlace));
     if (ref) { origin = { lat: ref.lat, lng: ref.lng }; originName = ref.name; }
   }
+  let noGeo = [];
   if (origin) {
+    noGeo = list.filter(p => p.lat === null && p.name !== originName);   // no coordinates yet: kept as a last-place fallback for text searches
     list = list.filter(p => p.lat !== null && p.name !== originName).map(p => Object.assign({}, p, { distanceKm: Math.round(km(origin.lat, origin.lng, p.lat, p.lng) * 10) / 10 }));
     const radius = parseFloat(params.radiusKm);
     if (radius > 0) list = list.filter(p => p.distanceKm <= radius);
@@ -305,6 +309,11 @@ function search(feed, params, now) {
     if (origin) { const strong = list.filter(x => x.s >= 3.5); if (strong.length) list = strong; }
     list = list
       .sort((a, b) => band(a.p) - band(b.p) || b.s - a.s || (a.p.distanceKm || 0) - (b.p.distanceKm || 0) || a.p.name.localeCompare(b.p.name)).map(x => x.p);
+    if (origin && noGeo.length && !params.tag && !params.favourites && !params.open) {
+      // Strong matches with no coordinates go after the located ones, so more than one option shows. Distance is unknown.
+      const extra = noGeo.map(p => ({ p, s: scorePlace(p, tk, now) })).filter(x => x.s >= 3.5 && (!params.category || p0(x.p, params.category))).sort((a, b) => b.s - a.s).map(x => Object.assign({}, x.p, { distanceUnknown: true }));
+      list = list.concat(extra);
+    }
   } else if (origin) {
     list.sort((a, b) => a.distanceKm - b.distanceKm);
   }
