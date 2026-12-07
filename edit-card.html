@@ -101,6 +101,12 @@ details.more .in{padding:0 14px 14px}
 .hwBrk>span{font-size:13px;color:var(--soft);font-weight:600}
 .hwRow.isClosed .hwTimes,.hwRow.isClosed .hwBrk{opacity:.35;pointer-events:none}
 .hwMsg{margin:10px 0 0;font-size:13.5px;color:#b3261e;font-weight:700}.hwMsg:empty{display:none}
+/* google suggestion */
+.gFill{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:12px 0 4px}
+.gMsg{margin:8px 0 0;font-size:13.5px;color:var(--soft);line-height:1.4}.gMsg:empty{display:none}
+#gFill[hidden]{display:none}
+.gMsg.err{color:#b3261e;font-weight:700}
+.hwRow.sug{border-color:var(--gold);box-shadow:0 0 0 2px rgba(242,177,52,.28)}
 /* special dates */
 .spRow{border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:10px;background:#fff}
 .spTop{display:flex;gap:8px;align-items:center}.spTop input{flex:1;min-width:0}
@@ -208,6 +214,8 @@ details.more .in{padding:0 14px 14px}
 
       <label class="f">Opening hours</label>
       <p class="h" style="margin:0">Set when you open and close. Visitors then see Open now, Closing soon or Closed on your card.</p>
+      <div class="gFill"><button class="btn sm" type="button" id="gFill" hidden>Try Google again</button></div>
+      <p class="gMsg" id="gMsg"></p>
       <div id="hwBox"></div>
       <label class="chk" style="margin-top:8px"><input id="hwSplit" type="checkbox"> Set each day separately</label>
       <p class="hwMsg" id="hwMsg"></p>
@@ -430,6 +438,40 @@ function initHW(){
 }
 $('hoursNote').addEventListener('input',function(){refreshPreview();});
 
+/* ---------- suggestion from Google ---------- */
+function gSay(t,err){var m=$('gMsg');m.textContent=t;m.className='gMsg'+(err?' err':'');}
+function gRun(auto){
+  var b=$('gFill'); if(b.disabled)return;
+  b.disabled=true; b.hidden=true; gSay('Looking you up on Google...');
+  fetch('/.netlify/functions/suggest-hours',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({id:ID,token:TOK,title:place.title||card.placeTitle||'',lat:place.lat,lng:place.lng})})
+  .then(function(r){return r.json().then(function(j){return {ok:r.ok,j:j};});})
+  .then(function(x){
+    b.disabled=false; var r=x.j||{};
+    if(x.ok)card.googleChecked=true;
+    if(!x.ok){b.hidden=false;gSay(r.error||'Could not look that up. Please try again.',true);return;}
+    if(!r.matched){b.hidden=false;gSay('We could not find your business on Google. You can type your hours in below.',true);return;}
+    var who=(r.name||'your business')+(r.address?', '+r.address:'');
+    var lines=[];
+    if(r.hoursWeek){
+      if(!auto&&hwAny()&&!confirm('Replace the hours you have now with the ones from Google?'))return;
+      hw=r.hoursWeek.map(hwClean);
+      hwSplit=[2,3,4,5].some(function(d){return hwSig(hw[d])!==hwSig(hw[1]);})||hwSig(hw[0])!==hwSig(hw[6]);
+      renderHW();
+      [].forEach.call(document.querySelectorAll('#hwBox .hwRow'),function(row){row.classList.add('sug');});
+      lines.push('hours');
+    }
+    if(r.phone&&!$('phone').value.trim()){$('phone').value=r.phone;lines.push('phone number');}
+    refreshPreview();
+    if(!lines.length){b.hidden=false;gSay('Google found "'+who+'" but has no hours listed. You can type your hours in below.',true);return;}
+    gSay('Filled in your '+lines.join(' and ')+' from Google for "'+who+'". Please check every day'+(r.complex?' (some days had split shifts that we simplified)':'')+', change anything that is wrong, then tap Save. Powered by Google.');
+  }).catch(function(){b.disabled=false;b.hidden=false;gSay('Could not reach Google. Check your signal and try again.',true);});
+}
+$('gFill').addEventListener('click',function(){gRun(false);});
+function gAuto(){if(card.googleChecked||hwAny())return;gRun(true);}
+$('hwBox').addEventListener('input',function(e){var row=e.target.closest&&e.target.closest('.hwRow');if(row)row.classList.remove('sug');});
+$('hwBox').addEventListener('change',function(e){var row=e.target.closest&&e.target.closest('.hwRow');if(row)row.classList.remove('sug');});
+
 /* ---------- holidays and special dates ---------- */
 var sp=[];
 function spToday(){var f=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Edmonton',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
@@ -625,7 +667,7 @@ function init(){
       $('mPrices').checked=!(card.menu&&card.menu.hidePrices);$('mShowPics').checked=!(card.menu&&card.menu.showPhotos===false);
       if(card.photo||card.tagline||(card.menu&&((card.menu.sections||[]).length||menuPhotos.length)))$('intro').textContent='Welcome back. Change anything below and tap Next. Your card updates as soon as it saves.';
       if(q.get('from')!=='sales')$('seeCard').href=isLocal?'local-business.html':'places.html';
-      initFeat();initHW();initSP();thumbs();renderMenu();refreshPreview();
+      initFeat();initHW();initSP();gAuto();thumbs();renderMenu();refreshPreview();
       $('app').hidden=false;$('navBar').hidden=false;show(0);
     });
   }).catch(function(){$('bad').hidden=false;});
