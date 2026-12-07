@@ -28,6 +28,24 @@ function htmlToLines(html) {
   return out;
 }
 
+// The ads in the emails are pictures that follow a small "Advertisement" label. Find each picture and the link it points to.
+function findAds(html) {
+  const out = [], seen = new Set(); const re = /Advertisement/g; let m;
+  while ((m = re.exec(html))) {
+    const seg = html.slice(m.index, m.index + 6000);
+    const im = /<img\b[^>]*\bsrc="([^"]+)"[^>]*>/i.exec(seg);
+    if (!im) continue;
+    const w = /\bwidth="?(\d+)/i.exec(im[0]);
+    if (w && +w[1] < 250) continue;
+    const src = decodeEntities(im[1]);
+    if (seen.has(src)) continue; seen.add(src);
+    const before = seg.slice(0, im.index), a = before.lastIndexOf('<a ');
+    const hm = a > -1 ? /href="([^"]+)"/i.exec(before.slice(a)) : null;
+    out.push({ src, link: hm ? decodeEntities(hm[1]) : '' });
+  }
+  return out;
+}
+
 function buildNews(raw) {
   const entries = raw && Array.isArray(raw.entries) ? raw.entries : [];
   return entries.map(e => {
@@ -36,7 +54,7 @@ function buildNews(raw) {
     const lines = htmlToLines(html);
     return {
       id: String(e.id || ''), date: String(e.date || ''), headline: htmlToLines(e.headline || '').join(' ').slice(0, 200),
-      teaser: htmlToLines(e.teaser || '').join(' ').slice(0, 200), lines
+      teaser: htmlToLines(e.teaser || '').join(' ').slice(0, 200), lines, ads: findAds(html)
     };
   }).filter(n => n.lines.length);
 }
@@ -80,4 +98,4 @@ function searchNews(news, tk, maxHits) {
   return out;
 }
 
-module.exports = { htmlToLines, buildNews, searchNews, decodeEntities };
+module.exports = { htmlToLines, buildNews, searchNews, decodeEntities, findAds };

@@ -14,6 +14,7 @@
 
 const feedLib = require('./places-feed.js');
 const newsLib = require('./_news-core.js');
+const adsLib = require('./_news-ads.js');
 
 const API_KEY = process.env.ANTHROPIC_API_KEY;
 const MODEL = process.env.NOMAD_MODEL || 'claude-haiku-5-5';
@@ -104,6 +105,7 @@ function system(now, hasLocation) {
     '- For community news, events, announcements, openings, parades, games, contests and "what is happening", also call search_local_news (the weekly Local News emails). Mention which issue and date the information is from, and remember it may be a few days old. If the email says something is on a day that has passed, say so. Do not copy long passages: summarize in your own words.',
     '- A place with distanceNote has no distance on file. You may still offer it as another option, but say its distance is not known and never call it close or nearby.',
     '- NOTHING FOUND: if a search finds nothing for a vague request like "a great night out", do not guess and do not make anything up. Ask one friendly question about what they feel like doing (for example live music, dinner, drinks, something with kids). When they answer, search for that, and pass their earlier words in earlier_request.',
+    '- ADS: lines starting with ADVERTISEMENT in the newsletter results are paid ads from that email. You may mention them (say it was advertised in the Local News email) but treat their dates like any other: never suggest one that has passed.',
     '- OPTIONS: when a visitor asks where to eat, stay or go and several places fit, show 3 or 4 of them, not just one. Lead with the best fit, and mention if the top one is closed right now so they have a backup.',
     '- TEMPORARILY CLOSED: a place with temporarilyClosed true is closed right now. Do not recommend it as somewhere to go. If the visitor asks about it by name, say it is temporarily closed and suggest checking before going. Otherwise offer open alternatives.',
     '- DATES: never recommend an event, show or special that has already happened. Compare every date with today\'s date above. If something has passed, say it already happened (or leave it out) and offer what is still ahead. Treat the newsletters as snapshots from the day they were sent. If nothing current matches, say so. Seasonal items in the directory (festivals, winter activities, rinks, ski hills) may be out of season, so check their text for dates and months before suggesting them.',
@@ -282,7 +284,13 @@ let newsCache = null, newsAt = 0;
 async function loadNews() {
   if (newsCache && Date.now() - newsAt < 5 * 60 * 1000) return newsCache;
   const raw = await feedLib.getKey('local_news_content');
-  newsCache = newsLib.buildNews(raw); newsAt = Date.now();
+  const built = newsLib.buildNews(raw);
+  // The ads in the emails are pictures. Read the ones not read yet (a few per request, the rest are done on a schedule) and add their text.
+  try {
+    const cache = await adsLib.ensureAds(built, { max: 3, timeoutMs: 6000 });
+    built.forEach(n => { const extra = adsLib.adLines(n, cache); if (extra.length) n.lines = n.lines.concat(extra); });
+  } catch (e) { /* ads are a bonus */ }
+  newsCache = built; newsAt = Date.now();
   return newsCache;
 }
 async function runNews(input, ctx) {
