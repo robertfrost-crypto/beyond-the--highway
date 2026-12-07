@@ -165,21 +165,34 @@
     if (prev.open && nav.type === 'back_forward') open();
   }
   window.addEventListener('pageshow', function (e) { if (e.persisted) { var d = restore(); if (d && d.open) open(); } });
-  send.onclick = function () { ask(inp.value); };
+  send.onclick = function () { if (typeof stopMic === 'function') stopMic(); ask(inp.value); };
   inp.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); ask(inp.value); } });
   inp.addEventListener('input', function () { inp.style.height = 'auto'; inp.style.height = Math.min(110, inp.scrollHeight) + 'px'; });
 
   // Voice: the phone's own speech recognition when the browser has it. Otherwise the keyboard mic works.
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition, rec = null;
-  function stopMic() { if (rec) { try { rec.stop(); } catch (e) {} } mic.classList.remove('on'); }
+  var wantMic = false, micTimer = null, baseText = '', lastTx = '';
+  function micOff() { wantMic = false; clearTimeout(micTimer); mic.classList.remove('on'); }
+  function stopMic() { micOff(); if (rec) { try { rec.stop(); } catch (e) {} } }
+  function finishMic() { var t = (inp.value || '').trim(); stopMic(); if (t) ask(t); }
+  function startRec() {
+    rec = new SR(); rec.lang = 'en-CA'; rec.interimResults = true; rec.continuous = true; rec.maxAlternatives = 1;
+    rec.onresult = function (e) {
+      var t = ''; for (var i = 0; i < e.results.length; i++) t += e.results[i][0].transcript;
+      lastTx = t; inp.value = (baseText ? baseText + ' ' : '') + t;
+      clearTimeout(micTimer); micTimer = setTimeout(finishMic, 2800);   // send after a real pause, not a short hesitation
+    };
+    rec.onerror = function (e) { if (e && (e.error === 'not-allowed' || e.error === 'service-not-allowed')) micOff(); };
+    rec.onend = function () {
+      // Some phones end the session on a short silence. Keep listening until the visitor stops or pauses for good.
+      if (wantMic) { baseText = (inp.value || '').trim(); try { startRec(); } catch (e) { micOff(); } }
+    };
+    rec.start();
+  }
   if (!SR) { mic.style.display = 'none'; }
   else mic.onclick = function () {
-    if (mic.classList.contains('on')) return stopMic();
-    try {
-      rec = new SR(); rec.lang = 'en-CA'; rec.interimResults = true; rec.maxAlternatives = 1;
-      rec.onresult = function (e) { var t = ''; for (var i = 0; i < e.results.length; i++) t += e.results[i][0].transcript; inp.value = t; if (e.results[e.results.length - 1].isFinal) { stopMic(); ask(t); } };
-      rec.onerror = function () { mic.classList.remove('on'); }; rec.onend = function () { mic.classList.remove('on'); };
-      rec.start(); mic.classList.add('on');
-    } catch (e) { mic.classList.remove('on'); }
+    if (mic.classList.contains('on')) { if ((inp.value || '').trim()) return finishMic(); return stopMic(); }
+    try { baseText = (inp.value || '').trim(); lastTx = ''; wantMic = true; mic.classList.add('on'); startRec(); clearTimeout(micTimer); micTimer = setTimeout(function () { if (!lastTx) stopMic(); }, 9000); }
+    catch (e) { micOff(); }
   };
 })();
