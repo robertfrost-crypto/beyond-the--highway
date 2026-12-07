@@ -232,6 +232,14 @@ a.hubStrip{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-we
 .richBtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .richBtns .btn{flex:1 1 calc(50% - 8px);text-align:center;justify-content:center}
 .richBtns .btn.primary{flex:1 1 100%;background:#2a55e0!important;color:#fff!important;border:1px solid #111!important;font-size:15px;padding:13px 14px}
+.mapMock{display:block;margin-top:14px;border:1px solid #101a3a;border-radius:14px;overflow:hidden;background:#fff;text-decoration:none;color:#101a3a}
+.mapMock svg{display:block;width:100%;height:auto}
+.mapMock .mapDist{display:none;align-items:center;justify-content:center;gap:8px;padding:10px 12px;border-top:1px solid rgba(16,26,58,.18);font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#101a3a}
+.mapMock.live .mapDist{display:flex}
+.mapMock .mapDist i{width:7px;height:7px;border-radius:50%;background:#f2b134;box-shadow:0 0 0 3px rgba(242,177,52,.28)}
+.mapMock .youDot{animation:youPulse 2.4s ease-out infinite;transform-origin:center;transform-box:fill-box}
+@keyframes youPulse{0%{opacity:1}50%{opacity:.45}100%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.mapMock .youDot{animation:none}}
 .richBody .about{margin-top:14px}
 .menuSheet{position:fixed;inset:0;z-index:300;display:none;background:rgba(16,26,58,.55);align-items:flex-end;justify-content:center}
 .menuSheet.show{display:flex}
@@ -771,6 +779,16 @@ function updateSchema(){
 }
 
 
+// ---------- Live "about X away" line on Top Pick / Featured cards ----------
+// Location is read on the visitor's phone only, compared to the listing's saved
+// coordinates, and never sent anywhere. If location is off or denied, the line stays hidden.
+let distWatch=null, lastPos=null;
+function haversineM(a,b,c,d){const R=6371000,t=x=>x*Math.PI/180,dl=t(c-a),dn=t(d-b);const h=Math.sin(dl/2)**2+Math.cos(t(a))*Math.cos(t(c))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h));}
+function fmtAway(m){return m<1000?'About '+Math.max(10,Math.round(m/10)*10)+' m away':'About '+(m/1000).toFixed(1)+' km away';}
+function paintDist(){ if(!lastPos) return; document.querySelectorAll('.facility-wrap.open .mapMock').forEach(el=>{ const m=haversineM(lastPos.lat,lastPos.lng,+el.dataset.lat,+el.dataset.lng); if(!Number.isFinite(m)) return; el.querySelector('.mapDistTxt').textContent=fmtAway(m); el.classList.add('live'); }); }
+function startDist(){ if(distWatch!==null||!navigator.geolocation||!document.querySelector('.facility-wrap.open .mapMock')) return;
+  try{ distWatch=navigator.geolocation.watchPosition(p=>{lastPos={lat:p.coords.latitude,lng:p.coords.longitude};paintDist();},()=>{stopDist();},{enableHighAccuracy:false,maximumAge:20000,timeout:20000}); }catch(e){} }
+function stopDist(){ if(distWatch!==null){ try{navigator.geolocation.clearWatch(distWatch);}catch(e){} distWatch=null; } }
 function richDetails(it,card,ic,loc,maps,site,phone,tierBadge,editMode,prevIdx,nextIdx){
   const b=card.buttons||{}; const ph=(card.phone||phone||'').trim();
   const photo=card.photo||''; const _pp=card.photoPos||{}; const _px=Number.isFinite(+_pp.x)?Math.max(0,Math.min(100,+_pp.x)):50, _py=Number.isFinite(+_pp.y)?Math.max(0,Math.min(100,+_pp.y)):50; const tag=card.tagline||it.summary||''; const hrs=(card.hours||'').trim();
@@ -790,6 +808,7 @@ function richDetails(it,card,ic,loc,maps,site,phone,tierBadge,editMode,prevIdx,n
       <div class="dcat">${esc(it.category)} · ${loc}</div>
       ${tag?`<p class="tagline">${esc(tag)}</p>`:''}
       ${hrs?`<div class="hoursLine">🕒 ${esc(hrs)}</div>`:''}
+      ${(Number.isFinite(+it.lat)&&Number.isFinite(+it.lng)&&it.lat&&it.lng)?`<a class="mapMock" data-track="directions" target="_blank" rel="noopener" href="${esc(maps)}" data-lat="${+it.lat}" data-lng="${+it.lng}" aria-label="Open directions to ${esc(it.title)}"><svg viewBox="0 0 400 130" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect width="400" height="130" fill="#e6eefc"/><rect x="262" y="0" width="138" height="30" fill="#d3e6cb"/><rect x="0" y="34" width="400" height="14" fill="#fff"/><rect x="0" y="92" width="400" height="14" fill="#fff"/><rect x="84" y="0" width="14" height="130" fill="#fff"/><rect x="250" y="0" width="14" height="130" fill="#fff"/><path d="M56 99 H257 V56" fill="none" stroke="#2a55e0" stroke-width="4" stroke-linecap="round" stroke-dasharray="1 10"/><circle class="youDot" cx="56" cy="99" r="8" fill="#fff" stroke="#101a3a" stroke-width="3"/><path d="M257 58 c-13-13-18-20-18-29 a18 18 0 0136 0 c0 9-5 16-18 29z" fill="#f2b134" stroke="#101a3a" stroke-width="3"/><circle cx="257" cy="29" r="6" fill="#fff"/></svg><div class="mapDist"><i></i><span class="mapDistTxt"></span></div></a>`:''}
       <div class="richBtns">${btns.join('')}</div>
       ${it.details?`<div class="about"><h4>About this place</h4><p>${esc(it.details)}</p></div>`:''}
       ${admin}
@@ -868,10 +887,10 @@ function render(){
     // so badged vs unbadged performance can be compared. Never blocks the UI.
     const trackInfo=type=>({title:w.dataset.trackTitle,category:w.dataset.category,tier:w.dataset.trackTier,type:type});
     const track=type=>{ try{ if(window.BTHTrack) window.BTHTrack.click(trackInfo(type)); }catch(e){} };
-    const toggle=()=>{const open=w.classList.toggle('open'); row.setAttribute('aria-expanded',open); if(open) track('card_open'); if(open&&w.classList.contains('paid')) setTimeout(()=>w.scrollIntoView({behavior:'smooth',block:'start'}),40);};
+    const toggle=()=>{const open=w.classList.toggle('open'); row.setAttribute('aria-expanded',open); if(open){ track('card_open'); startDist(); paintDist(); } else if(!document.querySelector('.facility-wrap.open')) stopDist(); if(open&&w.classList.contains('paid')) setTimeout(()=>w.scrollIntoView({behavior:'smooth',block:'start'}),40);};
     row.onclick=toggle;
     row.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggle();}};
-    const x=w.querySelector('.closeBtn'); if(x) x.onclick=ev=>{ev.stopPropagation();w.classList.remove('open');row.setAttribute('aria-expanded','false');};
+    const x=w.querySelector('.closeBtn'); if(x) x.onclick=ev=>{ev.stopPropagation();w.classList.remove('open');row.setAttribute('aria-expanded','false'); if(!document.querySelector('.facility-wrap.open')) stopDist();};
     w.querySelectorAll('.details a,.details .edit-card,.details .open-editor,.details .menu-open').forEach(el=>el.addEventListener('click',ev=>ev.stopPropagation()));
     w.querySelectorAll('[data-track]').forEach(el=>el.addEventListener('click',()=>track(el.dataset.track)));
   });
