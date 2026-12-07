@@ -1,0 +1,305 @@
+// Beyond the Highway: one clean, combined record per place, for the AI agent (and anything else
+// that needs to search the directory).
+//
+// It reads four things that already live in Supabase and joins them:
+//   places_items      the directory listings (name, category, tags, Local Favourite, ...)
+//   places_cards      the paid cards owners fill in (about, tags, hours, phone)
+//   onnow_content     this week's On Now lineup
+//   recommendations_live   approved Locals' Picks
+//
+// A business listed under several categories (for example Fine Dining and Restaurants) comes
+// back as ONE place with all of its categories. Only safe, public fields are returned.
+//
+// GET /.netlify/functions/places-feed                 whole feed
+// GET /.netlify/functions/places-feed?q=breakfast     search, best matches first
+//   optional: &category=Cafes  &open=1 (open right now)  &favourites=1  &tag=Patio  &limit=10
+//
+// Uses the Supabase env vars that already exist. It never writes anything.
+
+const SB = process.env.SUPABASE_URL;
+const SB_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY;
+
+const TZ = 'America/Edmonton';
+const clean = (v, max) => String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max || 400);
+
+function norm(s) {
+  return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .replace(/\([^)]*\)/g, ' ').replace(/&/g, ' and ').replace(/['’]/g, '')
+    .replace(/\bthe\b/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim();
+}
+function sameName(a, b) {
+  a = norm(a); b = norm(b);
+  if (!a || !b) return false;
+  return a === b || (' ' + a + ' ').indexOf(' ' + b + ' ') > -1 || (' ' + b + ' ').indexOf(' ' + a + ' ') > -1;
+}
+function stockClean(t) {
+  return String(t || '').replace(/\s*Use this listing for[^.]*\.?/gi, '').replace(/\s*Useful for [^.]*searches\.?/gi, '').trim();
+}
+
+// ---------- open now (Edmonton time) ----------
+const DOW = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+function edmontonNow(now) {
+  const f = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+  const p = {}; f.formatToParts(now || new Date()).forEach(x => { p[x.type] = x.value; });
+  return { ymd: p.year + '-' + p.month + '-' + p.day, dow: DOW[p.weekday], min: (+p.hour) * 60 + (+p.minute) };
+}
+function mins(t) {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(String(t || ''));
+  return m ? (+m[1]) * 60 + (+m[2]) : null;
+}
+function fmt(min) {
+  min = ((min % 1440) + 1440) % 1440;
+  const h = Math.floor(min / 60), m = min % 60, ap = h >= 12 ? 'pm' : 'am', h12 = h % 12 || 12;
+  return h12 + (m ? ':' + String(m).padStart(2, '0') : '') + ' ' + ap;
+}
+function dayOpen(d) { return d && !d.closed && mins(d.from) !== null && mins(d.to) !== null; }
+// Is this day's schedule open at minute `m`? (ignores the spill-over from the day before)
+function openAt(d, m) {
+  if (!dayOpen(d)) return false;
+  const f = mins(d.from), t = mins(d.to);
+  const overnight = t <= f;
+  const inside = overnight ? m >= f : (m >= f && m < t);
+  if (!inside) return false;
+  const bf = mins(d.bf), bt = mins(d.bt);
+  if (bf !== null && bt !== null && m >= bf && m < bt) return false;
+  return true;
+}
+// week: array of 7 {closed,from,to,bf,bt}, index 0 = Sunday. specials: [{date,closed,from,to}].
+function openStatus(week, specials, now) {
+  if (!Array.isArray(week) || week.length !== 7) return null;
+  const n = edmontonNow(now);
+  const sp = (Array.isArray(specials) ? specials : []).find(s => s && s.date === n.ymd);
+  const today = sp ? { closed: !!sp.closed, from: sp.from, to: sp.to, bf: '', bt: '' } : week[n.dow];
+  const yest = week[(n.dow + 6) % 7];
+  let open = openAt(today, n.min);
+  // late-night spill from yesterday (open until 2 am, for example)
+  if (!open && dayOpen(yest) && mins(yest.to) <= mins(yest.from) && n.min < mins(yest.to)) open = true;
+  const out = { open, today: dayOpen(today) ? fmt(mins(today.from)) + ' to ' + fmt(mins(today.to)) : 'Closed today' };
+  if (sp) out.special = clean(sp.label || 'Special hours', 40);
+  if (open) {
+    const closeMin = dayOpen(today) && openAt(today, n.min) ? mins(today.to) : mins(yest.to);
+    out.closes = fmt(closeMin);
+  } else if (dayOpen(today) && n.min < mins(today.from)) {
+    out.opensToday = fmt(mins(today.from));
+  }
+  return out;
+}
+
+// ---------- building the feed ----------
+const TIER_RANK = { 'Top Pick': 3, 'Featured': 2, 'Ambassador': 1 };
+function cleanTags(list) {
+  const out = [], seen = {};
+  (Array.isArray(list) ? list : []).forEach(t => {
+    t = clean(t, 24).replace(/[<>]/g, '');
+    const k = t.toLowerCase();
+    if (t && !seen[k]) { seen[k] = 1; out.push(t); }
+  });
+  return out;
+}
+function slug(s) { return norm(s).replace(/\s+/g, '-').slice(0, 60) || 'place'; }
+
+function buildFeed(data, now) {
+  const items = Array.isArray(data.items) ? data.items : [];
+  const cardsArr = Array.isArray(data.cards) ? data.cards : [];
+  const cards = {}; cardsArr.forEach(c => { if (c && c.id) cards[c.id] = c; });
+  const onnow = data.onnow && Array.isArray(data.onnow.venues) ? data.onnow : null;
+  const recs = (Array.isArray(data.recs) ? data.recs : []).filter(r => r && !r.example && r.name);
+
+  const byName = new Map();
+  items.forEach(it => {
+    if (!it || !it.title) return;
+    const k = norm(it.title);
+    if (!k) return;
+    let p = byName.get(k);
+    if (!p) { p = { name: clean(it.title, 120), categories: [], tier: '', rank: 0, localFav: false, tags: [], notes: [], summary: '', about: '', phone: '', website: '', lat: null, lng: null, onNow: false, patio: false, card: null }; byName.set(k, p); }
+    const cat = clean(it.category, 60);
+    if (cat && p.categories.indexOf(cat) < 0) p.categories.push(cat);
+    const r = TIER_RANK[it.tier] || 0;
+    if (r > p.rank) { p.rank = r; p.tier = it.tier; }
+    if (it.localFav) p.localFav = true;
+    p.tags = cleanTags(p.tags.concat(it.tags || []));
+    if (it.askMacNotes) { const n = clean(it.askMacNotes, 400); if (n && p.notes.indexOf(n) < 0) p.notes.push(n); }
+    const sum = clean(it.summary, 240); if (sum.length > p.summary.length) p.summary = sum;
+    const ab = clean(stockClean(it.details), 600); if (ab.length > p.about.length) p.about = ab;
+    if (!p.phone && it.phone) p.phone = clean(it.phone, 30);
+    if (!p.website && it.website) p.website = clean(it.website, 200);
+    if (p.lat === null && Number.isFinite(+it.lat) && it.lat) { p.lat = +it.lat; p.lng = +it.lng; }
+    if (it.onNow) p.onNow = true;
+    if (it.patio) p.patio = true;
+    if (it.cardId && cards[it.cardId] && !p.card) p.card = cards[it.cardId];
+  });
+
+  const places = [];
+  byName.forEach((p, k) => {
+    const c = p.card || {};
+    const tags = cleanTags(p.tags.concat(c.tags || []));
+    const own = clean(c.about, 600);
+    const place = {
+      id: slug(p.name),
+      name: p.name,
+      categories: p.categories,
+      tier: p.tier || 'Standard',
+      localFavourite: p.localFav,
+      summary: clean(c.tagline, 200) || p.summary,
+      about: own || p.about,
+      tags,
+      notes: p.notes.join(' '),
+      phone: clean(c.phone, 30) || p.phone,
+      website: p.website,
+      lat: p.lat, lng: p.lng,
+      hasPatio: p.patio,
+      hasMenu: !!(c.menu && ((c.menu.sections && c.menu.sections.length) || (c.menu.photos && c.menu.photos.length)))
+    };
+    // hours (only paid cards have them)
+    const week = Array.isArray(c.hoursWeek) && c.hoursWeek.length === 7 ? c.hoursWeek : null;
+    const hoursText = clean(c.hours, 300);
+    if (hoursText || week) {
+      place.hours = { text: hoursText, note: clean(c.hoursNote, 90) };
+      const st = week ? openStatus(week, c.hoursSpecial, now) : null;
+      if (st) place.openNow = st;
+    }
+    // this week's On Now lineup
+    if (onnow) {
+      const v = onnow.venues.find(x => x && sameName(x.venue, p.name) && (x.events || []).length);
+      const up = (onnow.upcoming || []).filter(u => u && sameName(u.v, p.name)).slice(0, 4);
+      if (v || up.length) {
+        place.lineup = {
+          range: clean(onnow.range, 40),
+          thisWeek: v ? v.events.slice(0, 10).map(e => ({ when: clean(e.d, 40), what: clean(e.n, 120) })) : [],
+          upcoming: up.map(u => ({ when: clean(u.d, 40), what: clean(u.n, 120) }))
+        };
+      }
+    }
+    // Locals' Picks
+    const mine = recs.filter(r => sameName(r.name, p.name));
+    if (mine.length) {
+      const rated = mine.filter(r => Number.isFinite(+r.stars) && +r.stars > 0);
+      place.recommendations = {
+        count: mine.length,
+        averageStars: rated.length ? Math.round(rated.reduce((a, r) => a + (+r.stars), 0) / rated.length * 10) / 10 : null,
+        quotes: mine.filter(r => r.blurb).slice(0, 3).map(r => clean(r.blurb, 200))
+      };
+    }
+    places.push(place);
+  });
+  places.sort((a, b) => a.name.localeCompare(b.name));
+  const cats = {};
+  places.forEach(p => p.categories.forEach(c => { cats[c] = (cats[c] || 0) + 1; }));
+  return { generatedAt: (now || new Date()).toISOString(), count: places.length, categories: cats, places };
+}
+
+// ---------- searching ----------
+const SYNONYMS = {
+  breakfast: ['brunch', 'eggs', 'pancakes', 'morning', 'waffles'],
+  brunch: ['breakfast'],
+  coffee: ['cafe', 'espresso', 'latte', 'bakery'],
+  cafe: ['coffee', 'bakery'],
+  pizza: ['donair', 'italian'],
+  hvac: ['heating', 'furnace', 'air conditioning', 'cooling', 'plumbing'],
+  heating: ['furnace', 'hvac'],
+  plumber: ['plumbing'],
+  hotel: ['hotels', 'stay', 'lodging', 'motel', 'inn', 'suites'],
+  stay: ['hotel', 'lodging', 'campground'],
+  bar: ['pub', 'nightlife', 'lounge', 'drinks'],
+  pub: ['bar', 'nightlife', 'drinks'],
+  drinks: ['bar', 'pub', 'cocktails'],
+  kids: ['family', 'children', 'playground'],
+  family: ['kids', 'family friendly'],
+  gas: ['fuel', 'gas stations', 'diesel'],
+  taxi: ['cab', 'ride'],
+  food: ['restaurants', 'dining', 'eat'],
+  eat: ['restaurants', 'dining', 'food'],
+  dinner: ['restaurants', 'fine dining', 'dining'],
+  lunch: ['restaurants', 'fast food', 'cafe'],
+  steak: ['steakhouse', 'fine dining'],
+  fishing: ['lakes', 'outfitters', 'fish'],
+  hiking: ['trails', 'walking'],
+  skate: ['skating', 'rinks', 'skate parks'],
+  music: ['live music', 'band', 'karaoke']
+};
+const STOP = new Set(['a', 'an', 'the', 'in', 'on', 'at', 'for', 'to', 'of', 'and', 'or', 'me', 'my', 'i', 'is', 'are', 'near', 'best', 'good', 'great', 'where', 'what', 'find', 'any', 'some', 'there', 'town', 'fort', 'mcmurray', 'around', 'looking', 'need', 'want', 'with', 'that', 'can', 'get']);
+
+function tokens(q) {
+  const base = norm(q).split(' ').filter(t => t && !STOP.has(t));
+  const set = new Set(base);
+  const extra = new Set();
+  base.forEach(t => {
+    (SYNONYMS[t] || []).forEach(s => extra.add(s));
+    if (t.length > 3 && t.endsWith('s')) set.add(t.slice(0, -1));
+  });
+  return { main: Array.from(set), extra: Array.from(extra) };
+}
+function hay(s) { return ' ' + norm(s) + ' '; }
+
+function scorePlace(p, tk, now) {
+  let s = 0;
+  const name = hay(p.name), cats = hay(p.categories.join(' ')), tags = hay(p.tags.join(' ')),
+    text = hay([p.summary, p.about, p.notes].join(' ')), rec = hay(((p.recommendations && p.recommendations.quotes) || []).join(' '));
+  const hit = (h, t) => h.indexOf(' ' + t) > -1 || h.indexOf(t + ' ') > -1 && t.length > 3;
+  tk.main.forEach(t => {
+    if (hit(name, t)) s += 6; if (hit(tags, t)) s += 5; if (hit(cats, t)) s += 4; if (hit(text, t)) s += 2; if (hit(rec, t)) s += 3;
+  });
+  tk.extra.forEach(t => {
+    const parts = norm(t); if (!parts) return;
+    if (tags.indexOf(' ' + parts) > -1) s += 3; if (cats.indexOf(' ' + parts) > -1) s += 2.5; if (text.indexOf(' ' + parts) > -1) s += 1; if (rec.indexOf(' ' + parts) > -1) s += 1.5;
+  });
+  if (s <= 0) return 0;
+  if (p.localFavourite) s += 3;
+  if (p.tier === 'Top Pick') s += 1.5; else if (p.tier === 'Featured') s += 1;
+  if (p.recommendations) s += Math.min(3, p.recommendations.count) * 0.7 + ((p.recommendations.averageStars || 0) >= 4.5 ? 1 : 0);
+  if (p.openNow && p.openNow.open) s += 0.5;
+  return s;
+}
+
+function search(feed, params, now) {
+  params = params || {};
+  let list = feed.places.slice();
+  if (params.category) { const c = norm(params.category); list = list.filter(p => p.categories.some(x => norm(x) === c || norm(x).indexOf(c) > -1)); }
+  if (params.tag) { const t = String(params.tag).toLowerCase(); list = list.filter(p => p.tags.some(x => x.toLowerCase() === t)); }
+  if (params.favourites) list = list.filter(p => p.localFavourite);
+  if (params.open) list = list.filter(p => p.openNow && p.openNow.open);
+  const limit = Math.max(1, Math.min(30, parseInt(params.limit, 10) || 10));
+  if (params.q) {
+    const tk = tokens(params.q);
+    list = list.map(p => ({ p, s: scorePlace(p, tk, now) })).filter(x => x.s > 0).sort((a, b) => b.s - a.s || a.p.name.localeCompare(b.p.name)).map(x => x.p);
+  }
+  return { count: list.length, places: list.slice(0, limit) };
+}
+
+// ---------- fetching ----------
+async function getKey(key) {
+  const r = await fetch(`${SB}/rest/v1/bth_content?key=eq.${encodeURIComponent(key)}&select=data`, { headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY } });
+  if (!r.ok) throw new Error('read ' + key + ' ' + r.status);
+  const rows = await r.json();
+  return rows && rows[0] ? rows[0].data : null;
+}
+let cache = null, cacheAt = 0;
+async function loadFeed() {
+  if (cache && Date.now() - cacheAt < 60 * 1000) return cache;
+  const [items, cards, onnow, recs] = await Promise.all([getKey('places_items'), getKey('places_cards'), getKey('onnow_content'), getKey('recommendations_live')]);
+  cache = { raw: { items, cards, onnow, recs } }; cacheAt = Date.now();
+  return cache;
+}
+
+const reply = (code, obj, extra) => ({ statusCode: code, headers: Object.assign({ 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' }, extra || {}), body: JSON.stringify(obj) });
+
+exports.handler = async function (event) {
+  if (event.httpMethod !== 'GET') return reply(405, { error: 'Use GET' });
+  if (!SB || !SB_KEY) return reply(500, { error: 'Not set up yet' });
+  try {
+    const { raw } = await loadFeed();
+    const now = new Date();
+    const feed = buildFeed(raw, now);   // rebuilt each call so open-now is always current
+    const q = event.queryStringParameters || {};
+    const hasSearch = q.q || q.category || q.tag || q.open || q.favourites;
+    const body = hasSearch ? search(feed, { q: q.q, category: q.category, tag: q.tag, open: q.open === '1', favourites: q.favourites === '1', limit: q.limit }, now) : feed;
+    return reply(200, body, { 'Cache-Control': 'public, max-age=30' });
+  } catch (err) {
+    return reply(500, { error: 'Could not read the directory right now' });
+  }
+};
+
+exports.buildFeed = buildFeed;
+exports.search = search;
+exports.openStatus = openStatus;
+exports.tokens = tokens;

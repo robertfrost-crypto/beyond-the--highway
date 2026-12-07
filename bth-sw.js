@@ -49,7 +49,7 @@ self.addEventListener('fetch', e => {
   if (url.origin !== location.origin) return;                 // other sites (Supabase, fonts, Mailchimp images): leave alone
 
   const isPage = e.request.mode === 'navigate' || url.pathname.endsWith('.html') || url.pathname.endsWith('/');
-  if (isPage || url.pathname.endsWith('push-signup.js')) {
+  if (isPage || url.pathname.endsWith('push-signup.js') || url.pathname.endsWith('tag-presets.js')) {
     e.respondWith(
       fetch(e.request).then(res => {
         if (res.ok) {

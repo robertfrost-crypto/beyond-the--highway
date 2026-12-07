@@ -205,6 +205,10 @@ details.more .in{padding:0 14px 14px}
       <label class="f" for="tagline">Description <span class="cnt" id="tagCnt"></span></label>
       <textarea id="tagline" maxlength="140" placeholder="Riverside fine dining with steaks and seafood"></textarea>
 
+      <label class="f" for="aboutTxt">About your business <span class="cnt" id="aboutCnt"></span></label>
+      <p class="h" style="margin:0 0 8px">Optional. A few sentences on what you do and what makes you special. It shows under About this place on your card.</p>
+      <textarea id="aboutTxt" maxlength="600" style="min-height:120px" placeholder="Family owned since 2012. We serve steaks, fresh seafood and a small wine list on the Snye patio."></textarea>
+
       <div id="featBox" hidden>
         <label class="f">Features <span class="cnt" id="featCnt"></span></label>
         <p class="h" style="margin:0 0 10px">Tap everything that applies. These show on your card.</p>
@@ -293,6 +297,7 @@ details.more .in{padding:0 14px 14px}
   <div class="in"><button class="btn" id="back" type="button">Back</button><button class="btn primary" id="next" type="button">Next</button></div>
 </div>
 
+<script src="tag-presets.js"></script>
 <script>
 var SB='https://ceipylnjdidjqidamkpw.supabase.co', KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNlaXB5bG5qZGlkanFpZGFta3B3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODMyOTQ1MjAsImV4cCI6MjA5ODg3MDUyMH0.TGZYRcjscN3ysRfTT5iHSl2pTOIhvMF6dCd-elm7L7g';
 var q=new URLSearchParams(location.search), ID=q.get('id')||'', TOK=q.get('t')||'';
@@ -542,15 +547,11 @@ function refreshPreview(){
   var pf=$('pvFeat'); pf.hidden=!(tags&&tags.length); pf.innerHTML=(tags||[]).map(function(t){return '<span>'+esc(t)+'</span>';}).join('');
   $('pvBtns').innerHTML=b.join('');
   $('tagCnt').textContent=(140-$('tagline').value.length)+' left';
+  $('aboutCnt').textContent=(600-$('aboutTxt').value.length)+' left';
 }
-['tagline','hours','phone','bookUrl','bookLabel','bBook','bMenu','bCall','bDir','bWeb'].forEach(function(id){$(id).addEventListener('input',refreshPreview);$(id).addEventListener('change',refreshPreview);});
+['tagline','aboutTxt','hours','phone','bookUrl','bookLabel','bBook','bMenu','bCall','bDir','bWeb'].forEach(function(id){$(id).addEventListener('input',refreshPreview);$(id).addEventListener('change',refreshPreview);});
 
 /* ---------- feature tags ---------- */
-var FOOD=['Breakfast','Brunch','Patio','Dine In','Takeout','Delivery','Reservations','Licensed','Family Friendly','Kids Menu','Vegetarian Options','Gluten-Free Options','Live Music','Wheelchair Accessible'];
-var CAFE=['Breakfast','Brunch','Baked Goods','Free Wi-Fi','Patio','Takeout','Delivery','Vegetarian Options','Gluten-Free Options','Family Friendly','Wheelchair Accessible'];
-var STAY=['Pool','Hot Tub','Fitness Centre','Free Breakfast','Free Wi-Fi','Free Parking','Pet Friendly','Restaurant On Site','Bar or Lounge','Airport Shuttle','Business Centre','Meeting Rooms','Kitchenette','Laundry','Air Conditioning','EV Charging','Wheelchair Accessible'];
-var BAR=['Breakfast','Brunch','Patio','Dine In','Takeout','Reservations','Cocktails','Live Music','Trivia Nights','Karaoke','Sports on TV','Pool Tables','Private Events','Late Night','Family Friendly','Wheelchair Accessible'];
-var FEAT_SETS={'bars & nightlife':BAR,'fine dining':FOOD,'restaurants':FOOD,'fast food':FOOD,'pizza & donair':FOOD,'cafes':CAFE,'hotels & stays':STAY};
 var MAX_TAGS=14, tags=[], featPreset=null;
 function featKey(c){return String(c||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();}
 function sameTag(a,b){return a.toLowerCase()===b.toLowerCase();}
@@ -572,7 +573,7 @@ function toggleTag(t){
   renderFeat();
 }
 function initFeat(){
-  featPreset=FEAT_SETS[featKey(place.category||card.category)]||null;
+  featPreset=BTH_TAGS.forCategory(place.category||card.category);
   tags=Array.isArray(card.tags)?card.tags.map(function(t){return String(t).trim().slice(0,24);}).filter(Boolean).slice(0,MAX_TAGS):[];
   renderFeat();
 }
@@ -592,7 +593,7 @@ $('featNew').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preven
 /* ---------- saving ---------- */
 function say(t,err){var s=$('saved');s.textContent=t;s.className='saved'+(err?' err':'');}
 function save(){
-  var upd={photo:card.photo||'',photoPos:{x:pos.x,y:pos.y},photoFull:$('photoFull').checked,tagline:$('tagline').value.trim(),hours:currentHoursText(),hoursWeek:hwAny()?hw:null,hoursNote:$('hoursNote').value.trim(),hoursSpecial:spSaved(),phone:$('phone').value.trim(),bookUrl:$('bookUrl').value.trim(),bookLabel:$('bookLabel').value,
+  var upd={photo:card.photo||'',photoPos:{x:pos.x,y:pos.y},photoFull:$('photoFull').checked,tagline:$('tagline').value.trim(),about:$('aboutTxt').value.trim().slice(0,600),hours:currentHoursText(),hoursWeek:hwAny()?hw:null,hoursNote:$('hoursNote').value.trim(),hoursSpecial:spSaved(),phone:$('phone').value.trim(),bookUrl:$('bookUrl').value.trim(),bookLabel:$('bookLabel').value,
     buttons:{book:$('bBook').checked,menu:$('bMenu').checked,call:$('bCall').checked,directions:$('bDir').checked,website:$('bWeb').checked},
     menu:{sections:cleanMenu(),photos:menuPhotos,showPhotos:$('mShowPics').checked,hidePrices:!$('mPrices').checked,updatedAt:new Date().toISOString()}};
   if(featPreset)upd.tags=tags.slice();
@@ -659,6 +660,7 @@ function init(){
       place=pp||{};
       $('ttl').textContent=place.title||card.placeTitle||'Your card';
       $('tagline').value=card.tagline||(place.summary||'').slice(0,140);
+      $('aboutTxt').value=String(card.about||'').slice(0,600);
       $('hours').value=card.hours||'';$('phone').value=card.phone||place.phone||'';
       $('bookUrl').value=card.bookUrl||'';if(card.bookLabel)$('bookLabel').value=card.bookLabel;
       var b=card.buttons||{};$('bBook').checked=b.book!==false;$('bMenu').checked=b.menu!==false;$('bCall').checked=b.call!==false;$('bDir').checked=b.directions!==false;$('bWeb').checked=b.website!==false;
