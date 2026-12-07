@@ -88,6 +88,14 @@ details.more summary::after{content:"+";font-size:22px;line-height:1}
 details.more[open] summary::after{content:"\2212"}
 details.more .in{padding:0 14px 14px}
 
+/* feature tags */
+.fchips{display:flex;flex-wrap:wrap;gap:8px}
+.fchip{font:inherit;font-size:14px;font-weight:700;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);cursor:pointer}
+.fchip.on{background:var(--ink);border-color:var(--ink);color:#f6efe0}
+.fadd{display:flex;gap:8px;margin-top:12px}.fadd input{flex:1;min-width:0}
+.pvFeat{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.pvFeat span{font-size:11.5px;font-weight:700;padding:4px 9px;border:1px solid rgba(16,26,58,.35);border-radius:8px;color:var(--ink)}
+
 /* menu editor */
 .thumbs{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}.thumbs img{display:block;width:64px;height:64px;object-fit:cover;border:1px solid #111;border-radius:10px}
 .th{position:relative;display:block}.thx{position:absolute;top:-7px;right:-7px;width:24px;height:24px;border-radius:50%;border:1px solid #111;background:#fff;color:#b3261e;font-size:16px;line-height:1;cursor:pointer;padding:0}
@@ -135,6 +143,7 @@ details.more .in{padding:0 14px 14px}
         <h3 id="pvName">Your business</h3>
         <p class="tg empty" id="pvTag">Your description shows here</p>
         <p class="hr" id="pvHours" hidden></p>
+        <div class="pvFeat" id="pvFeat" hidden></div>
         <div class="pvBtns" id="pvBtns"></div>
       </div>
     </div>
@@ -169,6 +178,13 @@ details.more .in{padding:0 14px 14px}
       <p class="h">One or two lines that make someone want to visit.</p>
       <label class="f" for="tagline">Description <span class="cnt" id="tagCnt"></span></label>
       <textarea id="tagline" maxlength="140" placeholder="Riverside fine dining with steaks and seafood"></textarea>
+
+      <div id="featBox" hidden>
+        <label class="f">Features <span class="cnt" id="featCnt"></span></label>
+        <p class="h" style="margin:0 0 10px">Tap everything that applies. These show on your card.</p>
+        <div class="fchips" id="featChips"></div>
+        <div class="fadd"><input id="featNew" type="text" maxlength="24" placeholder="Add your own" autocomplete="off"><button class="btn sm" type="button" id="featAdd">Add</button></div>
+      </div>
 
       <details class="more">
         <summary>Hours, phone and buttons (optional)</summary>
@@ -314,10 +330,54 @@ function refreshPreview(){
   if($('bCall').checked&&$('phone').value.trim())b.push('<span>Call</span>');
   if($('bDir').checked)b.push('<span>Directions</span>');
   if($('bWeb').checked&&(place.website||'').trim())b.push('<span>Website</span>');
+  var pf=$('pvFeat'); pf.hidden=!(tags&&tags.length); pf.innerHTML=(tags||[]).map(function(t){return '<span>'+esc(t)+'</span>';}).join('');
   $('pvBtns').innerHTML=b.join('');
   $('tagCnt').textContent=(140-$('tagline').value.length)+' left';
 }
 ['tagline','hours','phone','bookUrl','bookLabel','bBook','bMenu','bCall','bDir','bWeb'].forEach(function(id){$(id).addEventListener('input',refreshPreview);$(id).addEventListener('change',refreshPreview);});
+
+/* ---------- feature tags ---------- */
+var FOOD=['Patio','Dine In','Takeout','Delivery','Reservations','Licensed','Family Friendly','Kids Menu','Vegetarian Options','Gluten-Free Options','Live Music','Wheelchair Accessible'];
+var CAFE=['Breakfast','Brunch','Baked Goods','Free Wi-Fi','Patio','Takeout','Delivery','Vegetarian Options','Gluten-Free Options','Family Friendly','Wheelchair Accessible'];
+var STAY=['Pool','Hot Tub','Fitness Centre','Free Breakfast','Free Wi-Fi','Free Parking','Pet Friendly','Restaurant On Site','Bar or Lounge','Airport Shuttle','Business Centre','Meeting Rooms','Kitchenette','Laundry','Air Conditioning','EV Charging','Wheelchair Accessible'];
+var FEAT_SETS={'fine dining':FOOD,'restaurants':FOOD,'fast food':FOOD,'pizza & donair':FOOD,'cafes':CAFE,'hotels & stays':STAY};
+var MAX_TAGS=14, tags=[], featPreset=null;
+function featKey(c){return String(c||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();}
+function sameTag(a,b){return a.toLowerCase()===b.toLowerCase();}
+function renderFeat(){
+  var box=$('featBox'); if(!featPreset){box.hidden=true;return;}
+  box.hidden=false;
+  var list=featPreset.slice();
+  tags.forEach(function(t){if(!list.some(function(x){return sameTag(x,t);}))list.push(t);});
+  $('featChips').innerHTML=list.map(function(t){var on=tags.some(function(x){return sameTag(x,t);});
+    return '<button type="button" class="fchip'+(on?' on':'')+'" aria-pressed="'+on+'" data-t="'+esc(t)+'">'+esc(t)+'</button>';}).join('');
+  $('featCnt').textContent=tags.length?tags.length+' chosen':'';
+  refreshPreview();
+}
+function toggleTag(t){
+  var i=-1; tags.forEach(function(x,k){if(sameTag(x,t))i=k;});
+  if(i>-1)tags.splice(i,1);
+  else if(tags.length<MAX_TAGS)tags.push(t);
+  else say('You can choose up to '+MAX_TAGS+' features.',true);
+  renderFeat();
+}
+function initFeat(){
+  featPreset=FEAT_SETS[featKey(place.category||card.category)]||null;
+  tags=Array.isArray(card.tags)?card.tags.map(function(t){return String(t).trim().slice(0,24);}).filter(Boolean).slice(0,MAX_TAGS):[];
+  renderFeat();
+}
+$('featChips').addEventListener('click',function(e){var b=e.target.closest('.fchip'); if(b)toggleTag(b.getAttribute('data-t'));});
+function addCustomTag(){
+  var inp=$('featNew'), t=inp.value.replace(/[<>]/g,'').replace(/\s+/g,' ').trim().slice(0,24);
+  if(!t)return;
+  if(!tags.some(function(x){return sameTag(x,t);})){
+    if(tags.length>=MAX_TAGS){say('You can choose up to '+MAX_TAGS+' features.',true);return;}
+    tags.push(t);
+  }
+  inp.value=''; renderFeat();
+}
+$('featAdd').addEventListener('click',addCustomTag);
+$('featNew').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();addCustomTag();}});
 
 /* ---------- saving ---------- */
 function say(t,err){var s=$('saved');s.textContent=t;s.className='saved'+(err?' err':'');}
@@ -325,6 +385,7 @@ function save(){
   var upd={photo:card.photo||'',photoPos:{x:pos.x,y:pos.y},photoFull:$('photoFull').checked,tagline:$('tagline').value.trim(),hours:$('hours').value.trim(),phone:$('phone').value.trim(),bookUrl:$('bookUrl').value.trim(),bookLabel:$('bookLabel').value,
     buttons:{book:$('bBook').checked,menu:$('bMenu').checked,call:$('bCall').checked,directions:$('bDir').checked,website:$('bWeb').checked},
     menu:{sections:cleanMenu(),photos:menuPhotos,showPhotos:$('mShowPics').checked,hidePrices:!$('mPrices').checked,updatedAt:new Date().toISOString()}};
+  if(featPreset)upd.tags=tags.slice();
   say('Saving...');
   return rpc('bth_card_update',{p_id:ID,p_token:TOK,p_updates:upd}).then(function(r){return r.json()}).then(function(ok){
     if(ok===true){say('Saved');return true;}
@@ -397,7 +458,7 @@ function init(){
       $('mPrices').checked=!(card.menu&&card.menu.hidePrices);$('mShowPics').checked=!(card.menu&&card.menu.showPhotos===false);
       if(card.photo||card.tagline||(card.menu&&((card.menu.sections||[]).length||menuPhotos.length)))$('intro').textContent='Welcome back. Change anything below and tap Next. Your card updates as soon as it saves.';
       if(q.get('from')!=='sales')$('seeCard').href=isLocal?'local-business.html':'places.html';
-      thumbs();renderMenu();refreshPreview();
+      initFeat();thumbs();renderMenu();refreshPreview();
       $('app').hidden=false;$('navBar').hidden=false;show(0);
     });
   }).catch(function(){$('bad').hidden=false;});

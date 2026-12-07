@@ -242,6 +242,15 @@ a.hubStrip{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-we
 @media (prefers-reduced-motion:reduce){.mapMock .youDot{animation:none}}
 .richBody .about{margin-top:26px}
 .richBody .about p.clamp{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:5;line-clamp:5;overflow:hidden}
+.openNow{display:flex;align-items:center;gap:9px;margin:14px 0 0;font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#101a3a}
+.openNow:empty{display:none}
+.openNow i{width:8px;height:8px;border-radius:50%;flex:none;background:#8a93b5}
+.openNow.open i{background:#1f8a4c;box-shadow:0 0 0 3px rgba(31,138,76,.2)}
+.openNow.soon i{background:#f2b134;box-shadow:0 0 0 3px rgba(242,177,52,.28)}
+.openNow span{letter-spacing:.04em;text-transform:none;font-size:13px;font-weight:600;color:#4d587a}
+.openNow+.hoursLine{margin-top:6px}
+.featTags{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+.featTags span{font-size:12px;font-weight:700;padding:5px 10px;border:1px solid rgba(16,26,58,.35);border-radius:8px;color:#101a3a;background:#fff}
 .aboutMore{margin-top:6px;padding:0;border:0;background:none;color:#2a55e0;font:inherit;font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;cursor:pointer}
 .mapTag{position:absolute;top:10px;left:10px;z-index:2;padding:6px 11px;border-radius:999px;background:rgba(255,255,255,.94);border:1px solid #101a3a;color:#101a3a;font-size:10px;font-weight:800;letter-spacing:.14em;text-transform:uppercase}
 .menuSheet{position:fixed;inset:0;z-index:300;display:none;background:rgba(16,26,58,.55);align-items:flex-end;justify-content:center}
@@ -793,11 +802,107 @@ function paintDist(){ if(!lastPos) return; document.querySelectorAll('.facility-
 function startDist(){ if(distWatch!==null||!navigator.geolocation||!document.querySelector('.facility-wrap.open .mapMock')) return;
   try{ distWatch=navigator.geolocation.watchPosition(p=>{lastPos={lat:p.coords.latitude,lng:p.coords.longitude};paintDist();},()=>{stopDist();},{enableHighAccuracy:false,maximumAge:20000,timeout:20000}); }catch(e){} }
 function stopDist(){ if(distWatch!==null){ try{navigator.geolocation.clearWatch(distWatch);}catch(e){} distWatch=null; } }
+// ---------- Open now / Closing soon / Closed, worked out from the typed hours ----------
+// Reads common ways of writing hours. If any line can't be read with confidence, it returns null
+// and the card shows no status, so it never says "Closed" by mistake. Regular hours only (no holidays).
+const OH_DAYS={sun:0,mon:1,tue:2,wed:3,thu:4,fri:5,sat:6};
+const OH_NAMES=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+function ohDay(w){w=String(w).trim().toLowerCase(); return /^(sun|mon|tue|wed|thu|fri|sat)[a-z]*$/.test(w)?OH_DAYS[w.slice(0,3)]:undefined;}
+function ohTime(t,fallbackAp){
+  const m=String(t).trim().match(/^(\d{1,2})(?::(\d{2}))?\s*(am|pm)?$/); if(!m) return null;
+  let h=+m[1], mi=+(m[2]||0), ap=m[3]||fallbackAp||'';
+  if(h>24||mi>59) return null;
+  if(ap){ if(h<1||h>12) return null; if(ap==='pm'&&h<12) h+=12; if(ap==='am'&&h===12) h=0; }
+  else if(!(h>12||m[2]&&h>=13)) { if(h>12) return null; return {amb:true,h,mi}; }
+  return {min:h*60+mi};
+}
+function ohRange(a,b){
+  const ap2=(String(b).match(/(am|pm)\s*$/)||[])[1];
+  const e=ohTime(b,''); if(!e||e.amb) return null;
+  let s=ohTime(a,''); if(!s) return null;
+  if(s.amb){ // start has no am/pm: borrow from the end, unless that lands after the end
+    if(!ap2) return null;
+    const h=s.h, mi=s.mi;
+    const same=(ap2==='pm'?(h<12?h+12:h):(h===12?0:h))*60+mi;
+    const flip=(ap2==='pm'?(h===12?0:h):(h<12?h+12:h))*60+mi;
+    s={min:same<e.min?same:flip};
+  }
+  let st=s.min, en=e.min;
+  if(en<=st) en+=1440;           // runs past midnight
+  return [st,en];
+}
+function parseHours(txt){
+  const days=[[],[],[],[],[],[],[]]; let any=false;
+  const lines=String(txt||'').toLowerCase().replace(/[–—−]/g,'-').replace(/\bnoon\b/g,'12pm').replace(/\bmidnight\b/g,'12am')
+    .replace(/a\.m\./g,'am').replace(/p\.m\./g,'pm').split(/\n|;/).map(x=>x.trim()).filter(Boolean);
+  if(!lines.length) return null;
+  for(const raw of lines){
+    const all24=/24\s*(hours|hrs)|24\/7|all day/.test(raw);
+    let line=raw.replace(/\b(open|hours?|from|at|every)\b/g,' ').replace(/[:]\s*(?=[a-z])/g,' ').replace(/\s+/g,' ').trim();
+    const firstNum=line.search(/\d/); const closed=/\bclosed\b/.test(line);
+    let dayPart=firstNum===-1?line:line.slice(0,firstNum), timePart=firstNum===-1?'':line.slice(firstNum);
+    if(closed&&firstNum!==-1){ dayPart=line.slice(0,firstNum); }
+    if(all24){ dayPart=line.replace(/\b24\b|24\/7|all day/g,' ').trim(); }
+    dayPart=dayPart.replace(/\bclosed\b/g,' ').replace(/[,:]\s*$/,'').trim();
+    let set=[];
+    if(!dayPart||/\b(daily|everyday|day)\b/.test(dayPart)&&!/\b(sun|mon|tue|wed|thu|fri|sat)/.test(dayPart)) set=[0,1,2,3,4,5,6];
+    else{
+      const parts=dayPart.replace(/\s+(to|thru|through|until)\s+/g,'-').replace(/\s*-\s*/g,'-').split(/\s*(?:,|&|\band\b|\/)\s*|\s+/).filter(Boolean);
+      for(const p of parts){
+        if(p.includes('-')){ const [a,b]=p.split('-'); const x=ohDay(a), y=ohDay(b); if(x===undefined||y===undefined) return null; let d=x; for(let k=0;k<8;k++){ set.push(d); if(d===y) break; d=(d+1)%7; } }
+        else{ const x=ohDay(p); if(x===undefined) return null; set.push(x); }
+      }
+    }
+    if(!set.length) return null;
+    if(closed&&firstNum===-1){ set.forEach(d=>{}); any=true; continue; }
+    if(all24){ set.forEach(d=>days[d].push([0,1440])); any=true; continue; }
+    if(firstNum===-1) return null;
+    const ranges=timePart.replace(/\s+(to|until|till)\s+/g,'-').replace(/\s*-\s*/g,'-').split(/\s*(?:,|&|\band\b|\/)\s*/).filter(Boolean);
+    const got=[];
+    for(const r of ranges){ const ab=r.split('-'); if(ab.length!==2) return null; const rg=ohRange(ab[0],ab[1]); if(!rg) return null; got.push(rg); }
+    if(!got.length) return null;
+    set.forEach(d=>got.forEach(g=>days[d].push(g))); any=true;
+  }
+  return any?days:null;
+}
+function ohFmt(min){ min=((min%1440)+1440)%1440; let h=Math.floor(min/60), m=min%60; const ap=h>=12?'pm':'am'; h=h%12||12; return h+(m?':'+String(m).padStart(2,'0'):'')+' '+ap; }
+function ohNow(){
+  const f=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Edmonton',weekday:'short',hour:'numeric',minute:'numeric',hourCycle:'h23'}).formatToParts(new Date());
+  const g=t=>(f.find(p=>p.type===t)||{}).value; return {day:OH_DAYS[String(g('weekday')).slice(0,3).toLowerCase()], min:(+g('hour'))*60+(+g('minute'))};
+}
+function openStatus(txt,now){
+  const days=parseHours(txt); if(!days) return null; now=now||ohNow(); if(now.day===undefined||Number.isNaN(now.min)) return null;
+  const d=now.day, m=now.min, prev=(d+6)%7;
+  // open right now? (today's ranges, or yesterday's ranges that run past midnight)
+  let endsAt=null;
+  days[d].forEach(([s,e])=>{ if(m>=s&&m<e) endsAt=Math.max(endsAt||0,e); });
+  days[prev].forEach(([s,e])=>{ if(e>1440&&m+1440<e) endsAt=Math.max(endsAt||0,e-1440); });
+  if(endsAt!==null){ const left=endsAt-m;
+    if(left<=60) return {state:'soon',label:'Closing soon',note:left===60?'Closes in 1 hour':'Closes in '+left+' min'};
+    if(endsAt===1440&&days[d].some(r=>r[0]===0&&r[1]>=1440)&&days[(d+1)%7].some(r=>r[0]===0)) return {state:'open',label:'Open now',note:'Open 24 hours'};
+    return {state:'open',label:'Open now',note:'Closes '+ohFmt(endsAt)}; }
+  // closed: find next opening
+  for(let k=0;k<8;k++){
+    const dd=(d+k)%7; const starts=days[dd].map(r=>r[0]).filter(s=>k>0||s>m).sort((a,b)=>a-b);
+    if(starts.length){ const when=k===0?'Opens '+ohFmt(starts[0]):k===1?'Opens tomorrow '+ohFmt(starts[0]):'Opens '+OH_NAMES[dd]+' '+ohFmt(starts[0]); return {state:'closed',label:'Closed',note:when}; }
+  }
+  return {state:'closed',label:'Closed',note:''};
+}
+function paintOpen(){
+  document.querySelectorAll('.facility-wrap.open .openNow').forEach(el=>{
+    const st=openStatus(el.dataset.hours); if(!st){ el.innerHTML=''; return; }
+    el.className='openNow '+st.state; el.innerHTML='<i></i><b>'+st.label+'</b>'+(st.note?'<span>'+st.note+'</span>':'');
+  });
+}
+setInterval(paintOpen,60000);
 function richDetails(it,card,ic,loc,maps,site,phone,tierBadge,editMode,prevIdx,nextIdx){
   const b=card.buttons||{}; const ph=(card.phone||phone||'').trim();
   const photo=card.photo||''; const _pp=card.photoPos||{}; const _px=Number.isFinite(+_pp.x)?Math.max(0,Math.min(100,+_pp.x)):50, _py=Number.isFinite(+_pp.y)?Math.max(0,Math.min(100,+_pp.y)):50; const tag=card.tagline||it.summary||''; const hrs=(card.hours||'').trim();
   const book=bookHref(card.bookUrl);
   const btns=[];
+  // Hide the stock "Use this listing for ..." sentence from view; it stays in the saved data.
+  const tagList=(Array.isArray(card.tags)?card.tags:[]).map(t=>String(t).trim()).filter(Boolean).slice(0,14);
+  const aboutTxt=String(it.details||'').replace(/\s*Use this listing for[^.]*\.?/gi,'').trim();
   const hasMap=!!(Number.isFinite(+it.lat)&&Number.isFinite(+it.lng)&&it.lat&&it.lng);
   if(book&&b.book!==false) btns.push(`<a class="btn primary" data-track="book" target="_blank" rel="noopener" href="${esc(book)}">${esc(card.bookLabel||'Book Now')} ↗</a>`);
   if(hasMenu(card)&&b.menu!==false) btns.push(`<button class="btn menu-open" type="button" data-track="menu">View Menu</button>`);
@@ -812,10 +917,10 @@ function richDetails(it,card,ic,loc,maps,site,phone,tierBadge,editMode,prevIdx,n
       <h3>${esc(it.title)}</h3>
       <div class="dcat">${esc(it.category)} · ${loc}</div>
       ${tag?`<p class="tagline">${esc(tag)}</p>`:''}
-      ${hrs?`<div class="hoursLine">🕒 ${esc(hrs)}</div>`:''}
+      ${hrs?`<div class="openNow" data-hours="${esc(hrs)}"></div><div class="hoursLine">🕒 ${esc(hrs)}</div>`:''}
       ${(Number.isFinite(+it.lat)&&Number.isFinite(+it.lng)&&it.lat&&it.lng)?`<a class="mapMock" data-track="directions" target="_blank" rel="noopener" href="${esc(maps)}" data-lat="${+it.lat}" data-lng="${+it.lng}" aria-label="Open directions to ${esc(it.title)}"><span class="mapTag">Directions ↗</span><svg viewBox="0 7 400 104" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect y="0" width="400" height="130" fill="#e6eefc"/><rect x="262" y="0" width="138" height="30" fill="#d3e6cb"/><rect x="0" y="34" width="400" height="14" fill="#fff"/><rect x="0" y="92" width="400" height="14" fill="#fff"/><rect x="84" y="0" width="14" height="130" fill="#fff"/><rect x="250" y="0" width="14" height="130" fill="#fff"/><path d="M56 99 H257 V56" fill="none" stroke="#2a55e0" stroke-width="4" stroke-linecap="round" stroke-dasharray="1 10"/><circle class="youDot" cx="56" cy="99" r="8" fill="#fff" stroke="#101a3a" stroke-width="3"/><path d="M257 58 c-13-13-18-20-18-29 a18 18 0 0136 0 c0 9-5 16-18 29z" fill="#f2b134" stroke="#101a3a" stroke-width="3"/><circle cx="257" cy="29" r="6" fill="#fff"/></svg><div class="mapDist"><i></i><span class="mapDistTxt"></span></div></a>`:''}
       <div class="richBtns">${btns.join('')}</div>
-      ${it.details?`<div class="about"><h4>About this place</h4><p${it.details.length>220?' class="clamp"':''}>${esc(it.details)}</p>${it.details.length>220?'<button class="aboutMore" type="button">Show more</button>':''}</div>`:''}
+      ${(aboutTxt||tagList.length)?`<div class="about"><h4>About this place</h4>${aboutTxt?`<p${aboutTxt.length>220?' class="clamp"':''}>${esc(aboutTxt)}</p>${aboutTxt.length>220?'<button class="aboutMore" type="button">Show more</button>':''}`:''}${tagList.length?`<div class="featTags">${tagList.map(t=>`<span>${esc(t)}</span>`).join('')}</div>`:''}</div>`:''}
       ${admin}
     </div></div>`;
 }
@@ -892,7 +997,7 @@ function render(){
     // so badged vs unbadged performance can be compared. Never blocks the UI.
     const trackInfo=type=>({title:w.dataset.trackTitle,category:w.dataset.category,tier:w.dataset.trackTier,type:type});
     const track=type=>{ try{ if(window.BTHTrack) window.BTHTrack.click(trackInfo(type)); }catch(e){} };
-    const toggle=()=>{const open=w.classList.toggle('open'); row.setAttribute('aria-expanded',open); if(open){ track('card_open'); startDist(); paintDist(); } else if(!document.querySelector('.facility-wrap.open')) stopDist(); if(open&&w.classList.contains('paid')) setTimeout(()=>w.scrollIntoView({behavior:'smooth',block:'start'}),40);};
+    const toggle=()=>{const open=w.classList.toggle('open'); row.setAttribute('aria-expanded',open); if(open){ track('card_open'); startDist(); paintDist(); paintOpen(); } else if(!document.querySelector('.facility-wrap.open')) stopDist(); if(open&&w.classList.contains('paid')) setTimeout(()=>w.scrollIntoView({behavior:'smooth',block:'start'}),40);};
     row.onclick=toggle;
     row.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggle();}};
     const x=w.querySelector('.closeBtn'); if(x) x.onclick=ev=>{ev.stopPropagation();w.classList.remove('open');row.setAttribute('aria-expanded','false'); if(!document.querySelector('.facility-wrap.open')) stopDist();};
