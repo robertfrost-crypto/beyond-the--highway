@@ -20,7 +20,9 @@
   '.nmMsg.err{background:#fff3f0;border-color:#f0c4b8;color:#7a2a14}' +
   '.nmPlaces{display:flex;flex-direction:column;gap:8px;margin:-2px 0 12px;max-width:92%}' +
   '.nmCard{background:#fff;border:1px solid #dbe4ec;border-radius:14px;padding:10px 12px}' +
-  '.nmCard b{display:block;font-size:15px}.nmMeta{font-size:12.5px;color:#4a5d6b;margin:2px 0 6px}' +
+  '.nmCard.top{background:#fffdf5;border-color:#e0a21f;box-shadow:inset 0 0 18px 1px rgba(242,177,52,.45)}.nmCard.feat{background:#fff;border-color:#9db6ee;box-shadow:inset 0 0 16px 1px rgba(42,85,224,.18)}' +
+  '.nmTier{display:inline-block;font-size:10.5px;font-weight:900;letter-spacing:.05em;text-transform:uppercase;border-radius:999px;padding:1px 8px;margin-left:6px}.nmTier.top{background:#ffe6a3;color:#4a2c00;border:1px solid #c98a1c}.nmTier.feat{background:#dbe6ff;color:#1c46b0;border:1px solid #1c46b0}' +
+  '.nmAll{display:block;align-self:flex-start;font-size:13px;font-weight:700;text-decoration:none;padding:8px 14px;border-radius:999px;background:#0b6fb8;color:#fff}.nmAct a.sc{background:#0b6fb8;color:#fff}.nmCard b{display:block;font-size:15px}.nmMeta{font-size:12.5px;color:#4a5d6b;margin:2px 0 6px}' +
   '.nmAct{display:flex;gap:6px;flex-wrap:wrap}.nmAct a{font-size:13px;font-weight:700;text-decoration:none;padding:7px 11px;border-radius:999px;background:#e8f1f8;color:#0b4f82}' +
   '.nmFav{display:inline-block;font-size:11.5px;font-weight:800;color:#4a2c00;background:#fbe3b0;border:1px solid #c98a1c;border-radius:999px;padding:1px 8px;margin-left:6px}' +
   '#nmChips{display:flex;gap:8px;flex-wrap:wrap;padding:0 14px 8px}' +
@@ -54,23 +56,27 @@
   function scroll() { log.scrollTop = log.scrollHeight; }
   function add(role, text, cls) { var d = el('nmMsg ' + (role === 'user' ? 'u' : 'a') + (cls ? ' ' + cls : ''), text); log.appendChild(d); scroll(); return d; }
   function telHref(p) { return 'tel:' + String(p).replace(/[^\d+]/g, ''); }
-  function addPlaces(list) {
+  function addPlaces(list, seeAll) {
     if (!list || !list.length) return;
     var wrap = el('nmPlaces');
     list.forEach(function (p) {
-      var c = el('nmCard'), b = document.createElement('b'); b.textContent = p.name;
+      var cls = p.tier === 'Top Pick' ? ' top' : p.tier === 'Featured' ? ' feat' : '';
+      var c = el('nmCard' + cls), b = document.createElement('b'); b.textContent = p.name;
+      if (cls) { var t = document.createElement('span'); t.className = 'nmTier' + cls; t.textContent = cls === ' top' ? '\u2605 Top Pick' : 'Featured'; b.appendChild(t); }
       if (p.localFavourite) { var f = document.createElement('span'); f.className = 'nmFav'; f.textContent = 'Local Favourite'; b.appendChild(f); }
       c.appendChild(b);
       var meta = [];
       if (p.distanceKm != null) meta.push(p.distanceKm + ' km away');
       if (p.open === true) meta.push('Open now'); else if (p.open === false) meta.push('Closed now');
-      if (meta.length) c.appendChild(el('nmMeta', meta.join(' · ')));
+      if (meta.length) c.appendChild(el('nmMeta', meta.join(', ')));
       var act = el('nmAct');
+      var sc = document.createElement('a'); sc.className = 'sc'; sc.href = 'places.html?q=' + encodeURIComponent(p.name); sc.textContent = 'Show card'; act.appendChild(sc);
       if (p.phone) { var a = document.createElement('a'); a.href = telHref(p.phone); a.textContent = 'Call'; act.appendChild(a); }
       if (/^https?:\/\//i.test(p.website || '')) { var w = document.createElement('a'); w.href = p.website; w.target = '_blank'; w.rel = 'noopener'; w.textContent = 'Website'; act.appendChild(w); }
       var m = document.createElement('a'); m.href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(p.name + ' Fort McMurray'); m.target = '_blank'; m.rel = 'noopener'; m.textContent = 'Map'; act.appendChild(m);
       c.appendChild(act); wrap.appendChild(c);
     });
+    if (seeAll && seeAll.q) { var all = document.createElement('a'); all.className = 'nmAll'; all.href = 'places.html?q=' + encodeURIComponent(seeAll.q); all.textContent = 'See all ' + seeAll.count + ' matches'; wrap.appendChild(all); }
     log.appendChild(wrap); scroll();
   }
   function chips(show) {
@@ -104,7 +110,7 @@
       .then(function (x) {
         typing.remove();
         if (!x.ok) { add('a', (x.j && x.j.error) || 'Something went wrong. Please try again.', 'err'); msgs.pop(); return; }
-        add('a', x.j.reply); msgs.push({ role: 'assistant', content: x.j.reply }); addPlaces(x.j.places);
+        add('a', x.j.reply); msgs.push({ role: 'assistant', content: x.j.reply }); addPlaces(x.j.places, x.j.seeAll);
       })
       .catch(function () { typing.remove(); add('a', 'I could not connect. Check your signal and try again.', 'err'); msgs.pop(); })
       .then(function () { busy = false; send.disabled = false; });

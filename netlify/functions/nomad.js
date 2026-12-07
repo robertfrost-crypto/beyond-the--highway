@@ -120,6 +120,8 @@ async function runSearch(input, ctx) {
   if (input.near_me && ctx.lat === null) note = 'The visitor has not shared their location, so results are not sorted by distance.';
   const places = res.places.map(compact);
   places.forEach(p => ctx.seen.set(p.name, p));
+  const term = String(input.q || input.category || '').trim().slice(0, 60);
+  if (term && !input.open_now && !input.near_me && !input.near_place) ctx.last = { q: term, count: res.count };
   return { count: res.count, shown: places.length, note, places, tip: res.count === 0 ? 'No matches. Try simpler words or a broader category.' : undefined };
 }
 
@@ -155,7 +157,7 @@ exports.handler = async function (event) {
 
   const lat = Number(body.lat), lng = Number(body.lng);
   const hasLoc = Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
-  const ctx = { now, lat: hasLoc ? lat : null, lng: hasLoc ? lng : null, seen: new Map() };
+  const ctx = { now, lat: hasLoc ? lat : null, lng: hasLoc ? lng : null, seen: new Map(), last: null };
 
   try {
     const convo = msgs.map(m => ({ role: m.role, content: m.content }));
@@ -180,7 +182,8 @@ exports.handler = async function (event) {
       name: p.name, localFavourite: p.localFavourite, tier: p.tier, phone: p.phone || '', website: p.website || '',
       distanceKm: p.distanceKm !== undefined ? p.distanceKm : null, open: p.openNow ? !!p.openNow.open : null
     }));
-    return reply(200, { reply: text.replace(/\s*[—–]\s*/g, ', '), places: mentioned });
+    const seeAll = ctx.last && ctx.last.count >= 2 && mentioned.length ? { q: ctx.last.q, count: ctx.last.count } : null;
+    return reply(200, { reply: text.replace(/\s*[—–]\s*/g, ', '), places: mentioned, seeAll });
   } catch (err) {
     return reply(502, { error: 'Nomad could not reach its brain just now. Please try again in a moment.' });
   }
