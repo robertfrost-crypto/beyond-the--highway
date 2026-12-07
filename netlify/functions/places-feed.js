@@ -307,6 +307,16 @@ function search(feed, params, now) {
   } else if (origin) {
     list.sort((a, b) => a.distanceKm - b.distanceKm);
   }
+  // "Closest ..." questions: slot 1 is the truly nearest match, slots 2 and 3 go to the best featured
+  // listings (Top Pick, Spotlight, Featured) within 5 km, and the rest keep their order.
+  if (origin && params.q && list.length > 3) {
+    const FEATURED_KM = 5, isFeat = p => p.tier === 'Top Pick' || p.tier === 'Spotlight' || p.tier === 'Featured';
+    const nearest = list.reduce((m, p) => p.distanceKm < m.distanceKm ? p : m, list[0]);
+    const feats = list.filter(p => p !== nearest && isFeat(p) && p.distanceKm <= FEATURED_KM)
+      .sort((a, b) => (TIER_RANK[b.tier] || 0) - (TIER_RANK[a.tier] || 0) || (b.localFavourite ? 1 : 0) - (a.localFavourite ? 1 : 0) || a.distanceKm - b.distanceKm).slice(0, 2);
+    const used = new Set([nearest].concat(feats));
+    list = [nearest].concat(feats, list.filter(p => !used.has(p)));
+  }
   const out = { count: list.length, places: list.slice(0, limit) };
   if (origin && originName) out.nearPlace = originName;
   if ((params.lat || params.nearPlace) && !origin) out.note = 'Could not work out a starting point, so distances are not included.';
