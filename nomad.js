@@ -70,13 +70,13 @@
       if (p.open === true) meta.push('Open now'); else if (p.open === false) meta.push('Closed now');
       if (meta.length) c.appendChild(el('nmMeta', meta.join(', ')));
       var act = el('nmAct');
-      var sc = document.createElement('a'); sc.className = 'sc'; sc.href = 'places.html?q=' + encodeURIComponent(p.name); sc.textContent = 'Show card'; act.appendChild(sc);
+      var sc = document.createElement('a'); sc.className = 'sc'; sc.href = 'places.html?place=' + encodeURIComponent(p.name); sc.textContent = 'Show card'; act.appendChild(sc);
       if (p.phone) { var a = document.createElement('a'); a.href = telHref(p.phone); a.textContent = 'Call'; act.appendChild(a); }
       if (/^https?:\/\//i.test(p.website || '')) { var w = document.createElement('a'); w.href = p.website; w.target = '_blank'; w.rel = 'noopener'; w.textContent = 'Website'; act.appendChild(w); }
       var m = document.createElement('a'); m.href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(p.name + ' Fort McMurray'); m.target = '_blank'; m.rel = 'noopener'; m.textContent = 'Map'; act.appendChild(m);
       c.appendChild(act); wrap.appendChild(c);
     });
-    if (seeAll && seeAll.q) { var all = document.createElement('a'); all.className = 'nmAll'; all.href = 'places.html?q=' + encodeURIComponent(seeAll.q); all.textContent = 'See all ' + seeAll.count + ' matches'; wrap.appendChild(all); }
+    if (seeAll && (seeAll.cat || seeAll.q)) { var all = document.createElement('a'); all.className = 'nmAll'; all.href = seeAll.cat ? 'places.html?cat=' + encodeURIComponent(seeAll.cat) : 'places.html?q=' + encodeURIComponent(seeAll.q); all.textContent = seeAll.cat ? 'See all ' + seeAll.cat + ' (' + seeAll.catCount + ')' : 'See all ' + seeAll.count + ' matches'; wrap.appendChild(all); }
     log.appendChild(wrap); scroll();
   }
   function chips(show) {

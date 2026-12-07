@@ -121,7 +121,15 @@ async function runSearch(input, ctx) {
   const places = res.places.map(compact);
   places.forEach(p => ctx.seen.set(p.name, p));
   const term = String(input.q || input.category || '').trim().slice(0, 60);
-  if (term && !input.open_now && !input.near_me && !input.near_place) ctx.last = { q: term, count: res.count };
+  if (term && !input.open_now && !input.near_me && !input.near_place) {
+    // The category most of the shown results share, so "See all" can open that category page.
+    const tally = {};
+    places.forEach(p => p.categories.forEach(c => { tally[c] = (tally[c] || 0) + 1; }));
+    let best = '', n = 0;
+    Object.keys(tally).forEach(c => { if (tally[c] > n) { best = c; n = tally[c]; } });
+    const inCat = best && n >= Math.ceil(places.length / 2) && feed.categories[best] >= 2 ? feed.categories[best] : 0;
+    ctx.last = { q: term, count: res.count, cat: inCat ? best : '', catCount: inCat };
+  }
   return { count: res.count, shown: places.length, note, places, tip: res.count === 0 ? 'No matches. Try simpler words or a broader category.' : undefined };
 }
 
@@ -182,7 +190,7 @@ exports.handler = async function (event) {
       name: p.name, localFavourite: p.localFavourite, tier: p.tier, phone: p.phone || '', website: p.website || '',
       distanceKm: p.distanceKm !== undefined ? p.distanceKm : null, open: p.openNow ? !!p.openNow.open : null
     }));
-    const seeAll = ctx.last && ctx.last.count >= 2 && mentioned.length ? { q: ctx.last.q, count: ctx.last.count } : null;
+    const seeAll = ctx.last && ctx.last.count >= 2 && mentioned.length ? { q: ctx.last.q, count: ctx.last.count, cat: ctx.last.cat, catCount: ctx.last.catCount } : null;
     return reply(200, { reply: text.replace(/\s*[—–]\s*/g, ', '), places: mentioned, seeAll });
   } catch (err) {
     return reply(502, { error: 'Nomad could not reach its brain just now. Please try again in a moment.' });

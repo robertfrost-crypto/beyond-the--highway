@@ -466,6 +466,8 @@ let topOnly = new URLSearchParams(location.search).get('top') === '1';
 // ---------- Deep link from On Now (?from=onnow&place=Title&menu=1) ----------
 // Opens that business's card (and its menu) and shows a "Back to On Now" bar.
 const _qs = new URLSearchParams(location.search);
+// ?cat=Cafés opens straight onto that category (used by the Nomad guide's "See all" button)
+{ const _cp=_qs.get('cat'); if(_cp) filter=_cp; }
 const DEEP = { from:_qs.get('from')==='onnow', title:_qs.get('place')||'', menu:_qs.get('menu')==='1', scrolled:false, menuShown:false, done:false, until:Date.now()+8000 };
 if (DEEP.from) { const _b=document.getElementById('backToOnNow'); if(_b) _b.classList.remove('hidden'); }
 function applyDeepLink(){
