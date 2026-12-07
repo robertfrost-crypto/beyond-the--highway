@@ -549,7 +549,8 @@ function refreshPreview(){
 var FOOD=['Patio','Dine In','Takeout','Delivery','Reservations','Licensed','Family Friendly','Kids Menu','Vegetarian Options','Gluten-Free Options','Live Music','Wheelchair Accessible'];
 var CAFE=['Breakfast','Brunch','Baked Goods','Free Wi-Fi','Patio','Takeout','Delivery','Vegetarian Options','Gluten-Free Options','Family Friendly','Wheelchair Accessible'];
 var STAY=['Pool','Hot Tub','Fitness Centre','Free Breakfast','Free Wi-Fi','Free Parking','Pet Friendly','Restaurant On Site','Bar or Lounge','Airport Shuttle','Business Centre','Meeting Rooms','Kitchenette','Laundry','Air Conditioning','EV Charging','Wheelchair Accessible'];
-var FEAT_SETS={'fine dining':FOOD,'restaurants':FOOD,'fast food':FOOD,'pizza & donair':FOOD,'cafes':CAFE,'hotels & stays':STAY};
+var BAR=['Patio','Dine In','Takeout','Reservations','Cocktails','Live Music','Trivia Nights','Karaoke','Sports on TV','Pool Tables','Private Events','Late Night','Family Friendly','Wheelchair Accessible'];
+var FEAT_SETS={'bars & nightlife':BAR,'fine dining':FOOD,'restaurants':FOOD,'fast food':FOOD,'pizza & donair':FOOD,'cafes':CAFE,'hotels & stays':STAY};
 var MAX_TAGS=14, tags=[], featPreset=null;
 function featKey(c){return String(c||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();}
 function sameTag(a,b){return a.toLowerCase()===b.toLowerCase();}
