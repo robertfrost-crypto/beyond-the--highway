@@ -240,6 +240,14 @@ a.hubStrip{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-we
 .mapMock .youDot{animation:youPulse 2.4s ease-out infinite;transform-origin:center;transform-box:fill-box}
 @keyframes youPulse{0%{opacity:1}50%{opacity:.45}100%{opacity:1}}
 @media (prefers-reduced-motion:reduce){.mapMock .youDot{animation:none}}
+.richBody .lineup{margin-top:26px}
+.richBody .lineup h4{margin:0 0 2px;color:#101a3a;font-size:9.5px;letter-spacing:.11em;text-transform:uppercase}
+.richBody .lineup .lnRange{margin:0 0 8px;color:#4d587a;font-size:12px}
+.richBody .lineup .lnRow{display:grid;grid-template-columns:92px 1fr;gap:10px;padding:8px 0;border-top:1px solid rgba(16,26,58,.12);font-size:14px;line-height:1.35;color:#101a3a}
+.richBody .lineup .lnRow:first-of-type{border-top:0}
+.richBody .lineup .lnRow b{font-weight:800;color:#2a55e0;font-size:12.5px;letter-spacing:.04em;text-transform:uppercase;padding-top:1px}
+.richBody .lineup .lnRow span{font-weight:600}
+.richBody .lineup .lnLink{display:inline-block;margin-top:8px;color:#2a55e0;font-size:12.5px;font-weight:800;text-decoration:none}
 .richBody .about{margin-top:26px}
 .richBody .about p.clamp{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:5;line-clamp:5;overflow:hidden}
 .openNow{display:flex;align-items:center;gap:9px;margin:14px 0 0;font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#101a3a}
@@ -662,6 +670,29 @@ function catImgResize(file){return new Promise((res,rej)=>{const fr=new FileRead
 })();
 catImgCloudPull();
 
+// ---------- This week's lineup (from On Now) ----------
+let ONNOW=null;
+function lnNorm(s){return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\([^)]*\)/g,' ').replace(/&/g,' and ').replace(/['\u2019]/g,'').replace(/\bthe\b/g,' ').replace(/[^a-z0-9]+/g,' ').trim();}
+function lnSame(a,b){a=lnNorm(a);b=lnNorm(b);if(!a||!b)return false;return a===b||(' '+a+' ').indexOf(' '+b+' ')>-1||(' '+b+' ').indexOf(' '+a+' ')>-1;}
+function lineupFor(title){
+  if(!ONNOW||!title)return null;
+  let best=null;
+  (ONNOW.venues||[]).forEach(v=>{if(lnSame(v.venue,title)&&(v.events||[]).length&&(!best||lnNorm(v.venue).length>lnNorm(best.venue).length))best=v;});
+  const ev=best?(best.events||[]).slice(0,10).map(e=>({d:String(e.d||'').slice(0,40),n:String(e.n||'').slice(0,120)})).filter(e=>e.n):[];
+  const up=(ONNOW.upcoming||[]).filter(u=>lnSame(u.v,title)).slice(0,3).map(u=>({d:String(u.d||'').slice(0,40),n:String(u.n||'').slice(0,120)})).filter(e=>e.n);
+  if(!ev.length&&!up.length)return null;
+  return {range:String(ONNOW.range||'').slice(0,40),ev,up};
+}
+function lineupHTML(title){
+  const L=lineupFor(title); if(!L)return '';
+  const row=e=>`<div class="lnRow"><b>${esc(e.d||'')}</b><span>${esc(e.n)}</span></div>`;
+  return `<div class="lineup"><h4>This week at ${esc(title)}</h4>${L.range&&L.ev.length?`<p class="lnRange">${esc(L.range)}</p>`:''}${L.ev.map(row).join('')}${L.up.length?`<h4 style="margin-top:12px">Coming up</h4>${L.up.map(row).join('')}`:''}<a class="lnLink" href="onnow.html">See everything On Now \u2192</a></div>`;
+}
+async function onnowPull(){
+  try{const r=await fetch(`${SUPABASE_URL}/rest/v1/bth_content?key=eq.onnow_content&select=data`,{headers:{apikey:SUPABASE_ANON_KEY,Authorization:`Bearer ${SUPABASE_ANON_KEY}`}});
+    if(!r.ok)return; const rows=await r.json(); const d=rows&&rows[0]&&rows[0].data;
+    if(d&&Array.isArray(d.venues)){ONNOW=d; try{render();}catch(e){}}}catch(e){console.warn('[onnow] pull failed',e);}
+}
 // ---------- Business card data (photo, hours, Book Now, menu) ----------
 let CARDS={};
 const CARDS_KEY='places_cards';
@@ -684,6 +715,7 @@ function openMenu(title,c){
 document.getElementById('menuX').onclick=()=>document.getElementById('menuSheet').classList.remove('show');
 document.getElementById('menuSheet').addEventListener('click',e=>{if(e.target.id==='menuSheet')e.currentTarget.classList.remove('show');});
 cardsPull();
+onnowPull();
 
 // ---------- Admin: private edit link for a paid card ----------
 (function(){
@@ -963,6 +995,7 @@ function richDetails(it,card,ic,loc,maps,site,phone,tierBadge,editMode,prevIdx,n
       ${hrs?`<div class="openNow" data-hours="${esc(hrs)}" data-week="${Array.isArray(card.hoursWeek)?esc(JSON.stringify(card.hoursWeek)):''}" data-special="${esc(JSON.stringify(spAll))}"></div><div class="hoursLine">🕒 ${esc(hrs)}</div>`:''}${spUp.length?`<div class="hoursSpecial">${spUp.map(x=>`<div>${esc(spLine(x))}</div>`).join('')}</div>`:''}${hrsNote?`<div class="hoursNote">${esc(hrsNote)}</div>`:''}
       ${(Number.isFinite(+it.lat)&&Number.isFinite(+it.lng)&&it.lat&&it.lng)?`<a class="mapMock" data-track="directions" target="_blank" rel="noopener" href="${esc(maps)}" data-lat="${+it.lat}" data-lng="${+it.lng}" aria-label="Open directions to ${esc(it.title)}"><span class="mapTag">Directions ↗</span><svg viewBox="0 7 400 104" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect y="0" width="400" height="130" fill="#e6eefc"/><rect x="262" y="0" width="138" height="30" fill="#d3e6cb"/><rect x="0" y="34" width="400" height="14" fill="#fff"/><rect x="0" y="92" width="400" height="14" fill="#fff"/><rect x="84" y="0" width="14" height="130" fill="#fff"/><rect x="250" y="0" width="14" height="130" fill="#fff"/><path d="M56 99 H257 V56" fill="none" stroke="#2a55e0" stroke-width="4" stroke-linecap="round" stroke-dasharray="1 10"/><circle class="youDot" cx="56" cy="99" r="8" fill="#fff" stroke="#101a3a" stroke-width="3"/><path d="M257 58 c-13-13-18-20-18-29 a18 18 0 0136 0 c0 9-5 16-18 29z" fill="#f2b134" stroke="#101a3a" stroke-width="3"/><circle cx="257" cy="29" r="6" fill="#fff"/></svg><div class="mapDist"><i></i><span class="mapDistTxt"></span></div></a>`:''}
       <div class="richBtns">${btns.join('')}</div>
+      ${lineupHTML(it.title)}
       ${(aboutTxt||tagList.length)?`<div class="about"><h4>About this place</h4>${aboutTxt?`<p${aboutTxt.length>220?' class="clamp"':''}>${esc(aboutTxt)}</p>${aboutTxt.length>220?'<button class="aboutMore" type="button">Show more</button>':''}`:''}${tagList.length?`<div class="featTags">${tagList.map(t=>`<span>${esc(t)}</span>`).join('')}</div>`:''}</div>`:''}
       ${admin}
     </div></div>`;
