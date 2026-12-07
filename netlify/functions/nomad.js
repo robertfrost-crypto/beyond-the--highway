@@ -24,7 +24,7 @@ const TZ = 'America/Edmonton';
 
 const TOOL = {
   name: 'search_places',
-  description: 'Search the Beyond the Highway directory of Fort McMurray businesses and places. Use it for every recommendation. Results are ranked best first (Local Favourites and Top Picks rank higher). You can search by words (q), by category, by what is open right now, or near the visitor.',
+  description: 'Search the Beyond the Highway directory of Fort McMurray places and local businesses (restaurants, stays, things to do, and trades and services like HVAC, plumbing, lawyers, salons). Use it for every recommendation. Results are ranked best first (Local Favourites and Top Picks rank higher). You can search by words (q), by category, by what is open right now, or near the visitor.',
   input_schema: {
     type: 'object',
     properties: {
@@ -48,7 +48,8 @@ function system(now, hasLocation) {
     '',
     'RULES',
     '- Every recommendation must come from search_places results in this conversation. Never invent a business, address, phone number, hour or event. If nothing fits, say so honestly and offer a nearby alternative or a different search.',
-    '- Results are ranked best first. Put Local Favourites first, then Top Picks, then the rest. Say "Local Favourite" for flagged places. For a Top Pick, say it is a featured listing on Beyond the Highway. Never claim a place is the best or the cheapest unless the data says so.',
+    '- Results are ranked best first. Put Local Favourites first, then Top Picks and Spotlights, then the rest. Say "Local Favourite" for flagged places. For a Top Pick or Spotlight, say it is a featured listing on Beyond the Highway. Never claim a place is the best or the cheapest unless the data says so.',
+    '- If nothing in the directory fits, say so in a sentence and offer to search something related. Never send people to Google, Google Maps or other websites to search, and never suggest businesses that are not in the results.',
     '- Only paid listings have hours. If a result has no hours, do not guess. Say you do not have their hours and suggest calling.',
     '- Use the Locals\' Picks quotes if there are any. Paraphrase them and say locals recommend it.',
     '- Search once or twice at most, then answer. Pick the best 2 to 4 places, not a long list.',
@@ -94,7 +95,7 @@ async function dailyOk(now) {
 
 // ---------- tool ----------
 function compact(p) {
-  const o = { name: p.name, categories: p.categories.slice(0, 3), tier: p.tier, localFavourite: !!p.localFavourite };
+  const o = { name: p.name, categories: p.categories.slice(0, 3), tier: p.tier, localFavourite: !!p.localFavourite, page: p.page };
   if (p.summary) o.summary = p.summary.slice(0, 160);
   if (p.about) o.about = p.about.slice(0, 280);
   if (p.tags && p.tags.length) o.tags = p.tags.slice(0, 10);
@@ -129,7 +130,7 @@ async function runSearch(input, ctx) {
     Object.keys(tally).forEach(c => { if (tally[c] > n) { best = c; n = tally[c]; } });
     const inCat = best && n >= Math.ceil(places.length / 2) && feed.categories[best] >= 2 ? feed.categories[best] : 0;
     const tk = feedLib.tokens(term);
-    ctx.last = { q: term, count: res.count, cat: inCat ? best : '', catCount: inCat, boost: tk.main.concat(tk.extra).slice(0, 5) };
+    ctx.last = { q: term, count: res.count, cat: inCat ? best : '', catCount: inCat, page: (feed.categoryPages && feed.categoryPages[best]) || 'places.html', boost: tk.main.concat(tk.extra).slice(0, 5) };
   }
   return { count: res.count, shown: places.length, note, places, tip: res.count === 0 ? 'No matches. Try simpler words or a broader category.' : undefined };
 }
@@ -188,10 +189,10 @@ exports.handler = async function (event) {
     if (!text) return reply(200, { reply: 'Sorry, I could not come up with an answer. Try asking another way?', places: [] });
     const lower = text.toLowerCase();
     const mentioned = Array.from(ctx.seen.values()).filter(p => lower.indexOf(p.name.toLowerCase()) > -1).slice(0, 5).map(p => ({
-      name: p.name, localFavourite: p.localFavourite, tier: p.tier, phone: p.phone || '', website: p.website || '',
+      name: p.name, page: p.page, localFavourite: p.localFavourite, tier: p.tier, phone: p.phone || '', website: p.website || '',
       distanceKm: p.distanceKm !== undefined ? p.distanceKm : null, open: p.openNow ? !!p.openNow.open : null
     }));
-    const seeAll = ctx.last && ctx.last.count >= 2 && mentioned.length ? { q: ctx.last.q, count: ctx.last.count, cat: ctx.last.cat, catCount: ctx.last.catCount, boost: ctx.last.boost } : null;
+    const seeAll = ctx.last && ctx.last.count >= 2 && mentioned.length ? { q: ctx.last.q, count: ctx.last.count, cat: ctx.last.cat, catCount: ctx.last.catCount, page: ctx.last.page, boost: ctx.last.boost } : null;
     return reply(200, { reply: text.replace(/\s*[—–]\s*/g, ', '), places: mentioned, seeAll });
   } catch (err) {
     return reply(502, { error: 'Nomad could not reach its brain just now. Please try again in a moment.' });

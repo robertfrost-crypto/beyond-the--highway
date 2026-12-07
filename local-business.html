@@ -102,6 +102,7 @@ body{margin:0;background:radial-gradient(circle at top,#163f24 0,#071c12 40%,#00
 .hidden{display:none!important}
 
 .foot{margin:24px 4px 0;padding:16px 0 0;border-top:1px solid rgba(109,240,68,.25);color:#cbd8c5;font-size:12px;line-height:1.45;text-align:center}
+.boostHead{margin:14px 4px 8px;font-weight:900;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:#1c46b0}.boostHead.more{color:#5c6a8c;margin-top:20px}
 .tierBadge{display:inline-block;font-size:9.5px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;padding:2px 7px;border-radius:999px;vertical-align:middle;margin-left:6px}
 .tierTop{background:rgba(255,211,106,.16);color:var(--gold);border:1px solid rgba(255,211,106,.55)}
 .tierFeatured{background:rgba(125,255,61,.14);color:var(--button);border:1px solid rgba(125,255,61,.45)}
@@ -343,6 +344,10 @@ const ICONS = {"HVAC":"🌡️","Plumbing":"🔧","Electrical":"⚡","Constructi
 const STORE_KEY = 'bthLocalBusinessItems_v1';
 let items = JSON.parse(localStorage.getItem(STORE_KEY) || JSON.stringify(seedItems));
 let filter = 'All';
+{ const _cp=new URLSearchParams(location.search).get('cat'); if(_cp) filter=_cp; }
+// ?boost=hvac,furnace floats matching businesses to the top of the category (Nomad's "See all" button)
+const BOOST=(new URLSearchParams(location.search).get('boost')||'').split(',').map(x=>x.toLowerCase().trim()).filter(Boolean).slice(0,6);
+const BOOST_LABEL=(new URLSearchParams(location.search).get('boost')||'').split(',')[0].trim();
 let editMode = false;
 const $ = id => document.getElementById(id);
 
@@ -619,7 +624,11 @@ function render(){
   const CORD={};{let n=0;CAT_GROUPS.forEach(g=>g.cats.forEach(c=>{CORD[c]=n++;}));}
   const cRank=c=>(c in CORD)?CORD[c]:999;
   const pc=it=>cats(it)[0]||'Other';
-  shown.sort((a,b)=>(topOnly?(cRank(pc(a))-cRank(pc(b))||String(pc(a)).localeCompare(String(pc(b)))):0)||(TIER_RANK[a.tier||'Standard']-TIER_RANK[b.tier||'Standard']));
+  const boostOn=BOOST.length>0&&!q&&!topOnly&&filter!=='All';
+  shown.forEach(it=>{ const c=(it.cardId&&CARDS[it.cardId])||{}; const t=boostOn?(JSON.stringify(it)+' '+(c.tags||[]).join(' ')+' '+(c.about||'')+' '+(c.tagline||'')).toLowerCase():''; it._b=boostOn&&BOOST.some(w=>t.includes(w))?1:0; });
+  const boostN=shown.filter(it=>it._b).length;
+  shown.sort((a,b)=>(boostOn?(b._b-a._b):0)||(topOnly?(cRank(pc(a))-cRank(pc(b))||String(pc(a)).localeCompare(String(pc(b)))):0)||(TIER_RANK[a.tier||'Standard']-TIER_RANK[b.tier||'Standard']));
+  const boostHead=(it,pos)=>{ if(!boostOn||!boostN) return ''; if(pos===0&&it._b) return `<div class="boostHead">Matches for ${esc(BOOST_LABEL)} (${boostN})</div>`; if(!it._b&&(pos===0||shown[pos-1]._b)) return `<div class="boostHead more">More in ${esc(filter)}</div>`; return ''; };
   const topHead=(it,pos)=>(topOnly&&!(pos>0&&pc(shown[pos-1])===pc(it)))?`<div class="topGroupHead">${esc(pc(it))}</div>`:'';
   $('countText').textContent = topOnly
     ? `${shown.length} Spotlight${shown.length===1?'':'s'} & Featured business${shown.length===1?'':'es'}`
@@ -639,7 +648,7 @@ function render(){
       ? `<div class="detailBox"><div class="label">Phone</div><div class="value"><a class="btn" href="tel:${esc(phone.replace(/[^0-9+]/g,''))}">${esc(phone)}</a></div></div>` : '';
     const siteBtn = site ? `<a class="btn" data-track="website" target="_blank" rel="noopener" href="${esc(site)}">${esc(it.button||'Official / Source')} ↗</a>` : '';
     const isPaid=(tier==='Spotlight'||tier==='Featured'); const card=(it.cardId&&CARDS[it.cardId])||{};
-    return topHead(it,pos)+`<article class="facility-wrap${isPaid?' paid':''}${tier==='Spotlight'?' topCard':''}${tier==='Featured'?' featCard':''}" data-category="${esc(cats(it).join(', '))}" data-track-title="${esc(it.title)}" data-track-tier="${esc(tier)}">
+    return boostHead(it,pos)+topHead(it,pos)+`<article class="facility-wrap${isPaid?' paid':''}${tier==='Spotlight'?' topCard':''}${tier==='Featured'?' featCard':''}" data-category="${esc(cats(it).join(', '))}" data-track-title="${esc(it.title)}" data-track-tier="${esc(tier)}">
       <div class="facility" role="button" tabindex="0" aria-expanded="false">
         <span class="icon">${ic}</span>
         <div class="facility-main">

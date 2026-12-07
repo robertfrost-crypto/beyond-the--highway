@@ -87,7 +87,7 @@ function openStatus(week, specials, now) {
 }
 
 // ---------- building the feed ----------
-const TIER_RANK = { 'Top Pick': 3, 'Featured': 2, 'Ambassador': 1 };
+const TIER_RANK = { 'Top Pick': 3, 'Spotlight': 3, 'Featured': 2, 'Ambassador': 1 };
 function cleanTags(list) {
   const out = [], seen = {};
   (Array.isArray(list) ? list : []).forEach(t => {
@@ -100,21 +100,24 @@ function cleanTags(list) {
 function slug(s) { return norm(s).replace(/\s+/g, '-').slice(0, 60) || 'place'; }
 
 function buildFeed(data, now) {
-  const items = Array.isArray(data.items) ? data.items : [];
+  // Two lists: the visitor Places directory and the resident Local Business directory.
+  const items = (Array.isArray(data.items) ? data.items : []).map(it => Object.assign({}, it, { _src: 'places.html' }))
+    .concat((Array.isArray(data.local) ? data.local : []).map(it => Object.assign({}, it, { _src: 'local-business.html' })));
   const cardsArr = Array.isArray(data.cards) ? data.cards : [];
   const cards = {}; cardsArr.forEach(c => { if (c && c.id) cards[c.id] = c; });
   const onnow = data.onnow && Array.isArray(data.onnow.venues) ? data.onnow : null;
   const recs = (Array.isArray(data.recs) ? data.recs : []).filter(r => r && !r.example && r.name);
 
-  const byName = new Map();
+  const byName = new Map(), catPage = {};
   items.forEach(it => {
     if (!it || !it.title) return;
     const k = norm(it.title);
     if (!k) return;
     let p = byName.get(k);
-    if (!p) { p = { name: clean(it.title, 120), categories: [], tier: '', rank: 0, localFav: false, tags: [], notes: [], summary: '', about: '', phone: '', website: '', lat: null, lng: null, onNow: false, patio: false, card: null }; byName.set(k, p); }
-    const cat = clean(it.category, 60);
-    if (cat && p.categories.indexOf(cat) < 0) p.categories.push(cat);
+    if (!p) { p = { name: clean(it.title, 120), categories: [], pages: [], tier: '', rank: 0, localFav: false, tags: [], notes: [], summary: '', about: '', phone: '', website: '', lat: null, lng: null, onNow: false, patio: false, card: null }; byName.set(k, p); }
+    const catList = Array.isArray(it.categories) && it.categories.length ? it.categories : [it.category];
+    catList.forEach(cv => { const cat = clean(cv, 60); if (cat && p.categories.indexOf(cat) < 0) { p.categories.push(cat); catPage[cat] = catPage[cat] === 'places.html' ? 'places.html' : it._src; } });
+    if (p.pages.indexOf(it._src) < 0) p.pages.push(it._src);
     const r = TIER_RANK[it.tier] || 0;
     if (r > p.rank) { p.rank = r; p.tier = it.tier; }
     if (it.localFav) p.localFav = true;
@@ -138,6 +141,7 @@ function buildFeed(data, now) {
     const place = {
       id: slug(p.name),
       name: p.name,
+      page: p.pages.indexOf('places.html') > -1 ? 'places.html' : 'local-business.html',
       categories: p.categories,
       tier: p.tier || 'Standard',
       localFavourite: p.localFav,
@@ -186,7 +190,7 @@ function buildFeed(data, now) {
   places.sort((a, b) => a.name.localeCompare(b.name));
   const cats = {};
   places.forEach(p => p.categories.forEach(c => { cats[c] = (cats[c] || 0) + 1; }));
-  return { generatedAt: (now || new Date()).toISOString(), count: places.length, categories: cats, places };
+  return { generatedAt: (now || new Date()).toISOString(), count: places.length, categories: cats, categoryPages: catPage, places };
 }
 
 // ---------- distance ----------
@@ -207,7 +211,7 @@ const SYNONYMS = {
   coffee: ['cafe', 'espresso', 'latte', 'bakery'],
   cafe: ['coffee', 'bakery'],
   pizza: ['donair', 'italian'],
-  hvac: ['heating', 'furnace', 'air conditioning', 'cooling', 'plumbing'],
+  hvac: ['heating', 'furnace', 'air conditioning', 'ventilation'],
   heating: ['furnace', 'hvac'],
   plumber: ['plumbing'],
   hotel: ['hotels', 'stay', 'lodging', 'motel', 'inn', 'suites'],
@@ -257,7 +261,7 @@ function scorePlace(p, tk, now) {
   });
   if (s <= 0) return 0;
   if (p.localFavourite) s += 3;
-  if (p.tier === 'Top Pick') s += 1.5; else if (p.tier === 'Featured') s += 1;
+  if (p.tier === 'Top Pick' || p.tier === 'Spotlight') s += 1.5; else if (p.tier === 'Featured') s += 1;
   if (p.recommendations) s += Math.min(3, p.recommendations.count) * 0.7 + ((p.recommendations.averageStars || 0) >= 4.5 ? 1 : 0);
   if (p.openNow && p.openNow.open) s += 0.5;
   return s;
@@ -307,8 +311,8 @@ async function getKey(key) {
 let cache = null, cacheAt = 0;
 async function loadFeed() {
   if (cache && Date.now() - cacheAt < 60 * 1000) return cache;
-  const [items, cards, onnow, recs] = await Promise.all([getKey('places_items'), getKey('places_cards'), getKey('onnow_content'), getKey('recommendations_live')]);
-  cache = { raw: { items, cards, onnow, recs } }; cacheAt = Date.now();
+  const [items, local, cards, onnow, recs] = await Promise.all([getKey('places_items'), getKey('local_business_items'), getKey('places_cards'), getKey('onnow_content'), getKey('recommendations_live')]);
+  cache = { raw: { items, local, cards, onnow, recs } }; cacheAt = Date.now();
   return cache;
 }
 

@@ -12,7 +12,7 @@
   '#nmSheet.open{display:flex}' +
   '#nmHead{display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;background:linear-gradient(135deg,#0b3a5c,#0b6fb8);color:#fff}' +
   '#nmHead b{font-size:18px}#nmHead small{display:block;opacity:.85;font-size:12.5px;margin-top:1px}' +
-  '#nmNew{margin-left:auto;border:0;background:rgba(255,255,255,.18);color:#fff;font:600 13px system-ui;border-radius:999px;padding:8px 12px;cursor:pointer}#nmClose{border:0;background:rgba(255,255,255,.18);color:#fff;font-size:22px;line-height:1;width:38px;height:38px;border-radius:50%;cursor:pointer}' +
+  '#nmNew{margin-left:auto;white-space:nowrap;border:0;background:rgba(255,255,255,.18);color:#fff;font:600 13px system-ui;border-radius:999px;padding:8px 12px;cursor:pointer}#nmClose{border:0;background:rgba(255,255,255,.18);color:#fff;font-size:22px;line-height:1;width:38px;height:38px;border-radius:50%;cursor:pointer}' +
   '#nmLog{flex:1;overflow-y:auto;padding:14px;-webkit-overflow-scrolling:touch}' +
   '.nmMsg{max-width:88%;margin:0 0 10px;padding:10px 13px;border-radius:16px;white-space:pre-wrap;word-wrap:break-word}' +
   '.nmMsg.u{margin-left:auto;background:#0b6fb8;color:#fff;border-bottom-right-radius:5px}' +
@@ -76,9 +76,9 @@
     if (!list || !list.length) return;
     var wrap = el('nmPlaces');
     list.forEach(function (p) {
-      var cls = p.tier === 'Top Pick' ? ' top' : p.tier === 'Featured' ? ' feat' : '';
+      var cls = (p.tier === 'Top Pick' || p.tier === 'Spotlight') ? ' top' : p.tier === 'Featured' ? ' feat' : '';
       var c = el('nmCard' + cls), b = document.createElement('b'); b.textContent = p.name;
-      if (cls) { var t = document.createElement('span'); t.className = 'nmTier' + cls; t.textContent = cls === ' top' ? '\u2605 Top Pick' : 'Featured'; b.appendChild(t); }
+      if (cls) { var t = document.createElement('span'); t.className = 'nmTier' + cls; t.textContent = cls === ' top' ? (p.tier === 'Spotlight' ? '\u2605 Spotlight' : '\u2605 Top Pick') : 'Featured'; b.appendChild(t); }
       if (p.localFavourite) { var f = document.createElement('span'); f.className = 'nmFav'; f.textContent = 'Local Favourite'; b.appendChild(f); }
       c.appendChild(b);
       var meta = [];
@@ -86,13 +86,13 @@
       if (p.open === true) meta.push('Open now'); else if (p.open === false) meta.push('Closed now');
       if (meta.length) c.appendChild(el('nmMeta', meta.join(', ')));
       var act = el('nmAct');
-      var sc = document.createElement('a'); sc.className = 'sc'; sc.href = 'places.html?place=' + encodeURIComponent(p.name); sc.textContent = 'Show card'; act.appendChild(sc);
+      var sc = document.createElement('a'); sc.className = 'sc'; sc.href = (p.page === 'local-business.html' ? 'local-business.html' : 'places.html') + '?place=' + encodeURIComponent(p.name); sc.textContent = 'Show card'; act.appendChild(sc);
       if (p.phone) { var a = document.createElement('a'); a.href = telHref(p.phone); a.textContent = 'Call'; act.appendChild(a); }
       if (/^https?:\/\//i.test(p.website || '')) { var w = document.createElement('a'); w.href = p.website; w.target = '_blank'; w.rel = 'noopener'; w.textContent = 'Website'; act.appendChild(w); }
       var m = document.createElement('a'); m.href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(p.name + ' Fort McMurray'); m.target = '_blank'; m.rel = 'noopener'; m.textContent = 'Map'; act.appendChild(m);
       c.appendChild(act); wrap.appendChild(c);
     });
-    if (seeAll && (seeAll.cat || seeAll.q)) { var all = document.createElement('a'); all.className = 'nmAll'; all.href = seeAll.cat ? 'places.html?cat=' + encodeURIComponent(seeAll.cat) + (seeAll.boost && seeAll.boost.length ? '&boost=' + encodeURIComponent(seeAll.boost.join(',')) : '') : 'places.html?q=' + encodeURIComponent(seeAll.q); all.textContent = seeAll.cat ? 'See all ' + seeAll.cat + ' (' + seeAll.catCount + ')' : 'See all ' + seeAll.count + ' matches'; wrap.appendChild(all); }
+    if (seeAll && (seeAll.cat || seeAll.q)) { var all = document.createElement('a'); all.className = 'nmAll'; all.href = seeAll.cat ? (seeAll.page === 'local-business.html' ? 'local-business.html' : 'places.html') + '?cat=' + encodeURIComponent(seeAll.cat) + (seeAll.boost && seeAll.boost.length ? '&boost=' + encodeURIComponent(seeAll.boost.join(',')) : '') : 'places.html?q=' + encodeURIComponent(seeAll.q); all.textContent = seeAll.cat ? 'See all ' + seeAll.cat + ' (' + seeAll.catCount + ')' : 'See all ' + seeAll.count + ' matches'; wrap.appendChild(all); }
     log.appendChild(wrap); scroll();
   }
   function chips(show) {
