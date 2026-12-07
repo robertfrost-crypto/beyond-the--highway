@@ -335,3 +335,4 @@ exports.search = search;
 exports.openStatus = openStatus;
 exports.tokens = tokens;
 exports.km = km;
+exports.loadFeed = loadFeed;

@@ -1,0 +1,132 @@
+/* Nomad: the Beyond the Highway guide. A floating button that opens a chat sheet.
+   Talks to /.netlify/functions/nomad. Add with: <script src="nomad.js" defer></script> */
+(function () {
+  if (window.__nomad) return; window.__nomad = true;
+  var API = '/.netlify/functions/nomad';
+  var msgs = [], busy = false, loc = null, asked = false;
+
+  var css = '' +
+  '#nmBtn{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:9000;border:0;border-radius:999px;padding:12px 18px;font:700 15px/1 system-ui,-apple-system,sans-serif;color:#fff;background:linear-gradient(135deg,#0b6fb8,#14a37f);box-shadow:0 6px 18px rgba(0,0,0,.28);cursor:pointer}' +
+  '#nmBtn:active{transform:scale(.97)}' +
+  '#nmSheet{position:fixed;inset:0;z-index:9500;display:none;flex-direction:column;background:#f4f7fa;font:16px/1.4 system-ui,-apple-system,sans-serif;color:#10222f}' +
+  '#nmSheet.open{display:flex}' +
+  '#nmHead{display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;background:linear-gradient(135deg,#0b3a5c,#0b6fb8);color:#fff}' +
+  '#nmHead b{font-size:18px}#nmHead small{display:block;opacity:.85;font-size:12.5px;margin-top:1px}' +
+  '#nmClose{margin-left:auto;border:0;background:rgba(255,255,255,.18);color:#fff;font-size:22px;line-height:1;width:38px;height:38px;border-radius:50%;cursor:pointer}' +
+  '#nmLog{flex:1;overflow-y:auto;padding:14px;-webkit-overflow-scrolling:touch}' +
+  '.nmMsg{max-width:88%;margin:0 0 10px;padding:10px 13px;border-radius:16px;white-space:pre-wrap;word-wrap:break-word}' +
+  '.nmMsg.u{margin-left:auto;background:#0b6fb8;color:#fff;border-bottom-right-radius:5px}' +
+  '.nmMsg.a{background:#fff;border:1px solid #dbe4ec;border-bottom-left-radius:5px}' +
+  '.nmMsg.err{background:#fff3f0;border-color:#f0c4b8;color:#7a2a14}' +
+  '.nmPlaces{display:flex;flex-direction:column;gap:8px;margin:-2px 0 12px;max-width:92%}' +
+  '.nmCard{background:#fff;border:1px solid #dbe4ec;border-radius:14px;padding:10px 12px}' +
+  '.nmCard b{display:block;font-size:15px}.nmMeta{font-size:12.5px;color:#4a5d6b;margin:2px 0 6px}' +
+  '.nmAct{display:flex;gap:6px;flex-wrap:wrap}.nmAct a{font-size:13px;font-weight:700;text-decoration:none;padding:7px 11px;border-radius:999px;background:#e8f1f8;color:#0b4f82}' +
+  '.nmFav{display:inline-block;font-size:11.5px;font-weight:800;color:#4a2c00;background:#fbe3b0;border:1px solid #c98a1c;border-radius:999px;padding:1px 8px;margin-left:6px}' +
+  '#nmChips{display:flex;gap:8px;flex-wrap:wrap;padding:0 14px 8px}' +
+  '.nmChip{border:1px solid #bcd0e0;background:#fff;color:#0b4f82;border-radius:999px;padding:8px 12px;font:600 14px system-ui;cursor:pointer}' +
+  '#nmBar{display:flex;gap:8px;align-items:flex-end;padding:8px 12px calc(10px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #dbe4ec}' +
+  '#nmIn{flex:1;resize:none;max-height:110px;border:1px solid #bcd0e0;border-radius:18px;padding:10px 14px;font:16px/1.3 system-ui;outline:0}' +
+  '#nmIn:focus{border-color:#0b6fb8}' +
+  '#nmMic,#nmSend{border:0;border-radius:50%;width:44px;height:44px;font-size:19px;cursor:pointer;flex:none}' +
+  '#nmMic{background:#e8f1f8;color:#0b4f82}#nmMic.on{background:#d33;color:#fff}' +
+  '#nmSend{background:#0b6fb8;color:#fff}#nmSend:disabled{opacity:.45}' +
+  '#nmNote{font-size:11.5px;color:#5c6f7d;text-align:center;padding:0 14px 6px}' +
+  '.nmDots span{display:inline-block;width:7px;height:7px;margin:0 2px;border-radius:50%;background:#7aa3c2;animation:nmb 1s infinite}.nmDots span:nth-child(2){animation-delay:.15s}.nmDots span:nth-child(3){animation-delay:.3s}' +
+  '@keyframes nmb{0%,80%,100%{opacity:.25}40%{opacity:1}}';
+  var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+
+  var btn = document.createElement('button'); btn.id = 'nmBtn'; btn.type = 'button'; btn.textContent = 'Ask Nomad';
+  var sheet = document.createElement('div'); sheet.id = 'nmSheet'; sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-label', 'Nomad guide');
+  sheet.innerHTML = '<div id="nmHead"><div><b>Nomad</b><small>Your trusted guide beyond the highway</small></div><button id="nmClose" type="button" aria-label="Close">&times;</button></div>' +
+    '<div id="nmLog"></div><div id="nmChips"></div><div id="nmNote">Nomad can make mistakes. Check hours with the business.</div>' +
+    '<div id="nmBar"><button id="nmMic" type="button" aria-label="Speak your question">&#127908;</button><textarea id="nmIn" rows="1" placeholder="Ask Nomad anything" maxlength="500"></textarea><button id="nmSend" type="button" aria-label="Send">&#10148;</button></div>';
+  document.body.appendChild(btn); document.body.appendChild(sheet);
+  var $ = function (id) { return document.getElementById(id); };
+  var log = $('nmLog'), inp = $('nmIn'), send = $('nmSend'), mic = $('nmMic');
+
+  function el(cls, text) { var d = document.createElement('div'); d.className = cls; if (text != null) d.textContent = text; return d; }
+  function scroll() { log.scrollTop = log.scrollHeight; }
+  function add(role, text, cls) { var d = el('nmMsg ' + (role === 'user' ? 'u' : 'a') + (cls ? ' ' + cls : ''), text); log.appendChild(d); scroll(); return d; }
+  function telHref(p) { return 'tel:' + String(p).replace(/[^\d+]/g, ''); }
+  function addPlaces(list) {
+    if (!list || !list.length) return;
+    var wrap = el('nmPlaces');
+    list.forEach(function (p) {
+      var c = el('nmCard'), b = document.createElement('b'); b.textContent = p.name;
+      if (p.localFavourite) { var f = document.createElement('span'); f.className = 'nmFav'; f.textContent = 'Local Favourite'; b.appendChild(f); }
+      c.appendChild(b);
+      var meta = [];
+      if (p.distanceKm != null) meta.push(p.distanceKm + ' km away');
+      if (p.open === true) meta.push('Open now'); else if (p.open === false) meta.push('Closed now');
+      if (meta.length) c.appendChild(el('nmMeta', meta.join(' · ')));
+      var act = el('nmAct');
+      if (p.phone) { var a = document.createElement('a'); a.href = telHref(p.phone); a.textContent = 'Call'; act.appendChild(a); }
+      if (/^https?:\/\//i.test(p.website || '')) { var w = document.createElement('a'); w.href = p.website; w.target = '_blank'; w.rel = 'noopener'; w.textContent = 'Website'; act.appendChild(w); }
+      var m = document.createElement('a'); m.href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(p.name + ' Fort McMurray'); m.target = '_blank'; m.rel = 'noopener'; m.textContent = 'Map'; act.appendChild(m);
+      c.appendChild(act); wrap.appendChild(c);
+    });
+    log.appendChild(wrap); scroll();
+  }
+  function chips(show) {
+    var box = $('nmChips'); box.innerHTML = '';
+    if (!show) return;
+    ['Best breakfast', 'Open right now', 'Close to me', 'Live music this week', 'Things to do with kids'].forEach(function (t) {
+      var c = document.createElement('button'); c.type = 'button'; c.className = 'nmChip'; c.textContent = t;
+      c.onclick = function () { ask(t); }; box.appendChild(c);
+    });
+  }
+  function wantsNear(t) { return /\b(near ?(me|by)|close (to|by)|around here|nearest|closest|walking distance)\b/i.test(t); }
+  function getLoc() {
+    return new Promise(function (res) {
+      if (loc) return res(loc);
+      if (asked || !navigator.geolocation) return res(null);
+      asked = true;
+      navigator.geolocation.getCurrentPosition(function (p) { loc = { lat: p.coords.latitude, lng: p.coords.longitude }; res(loc); }, function () { res(null); }, { timeout: 8000, maximumAge: 300000 });
+    });
+  }
+  function ask(text) {
+    text = String(text || '').trim();
+    if (!text || busy) return;
+    busy = true; send.disabled = true; inp.value = ''; inp.style.height = 'auto'; chips(false);
+    add('user', text); msgs.push({ role: 'user', content: text });
+    var typing = el('nmMsg a'); typing.innerHTML = '<span class="nmDots"><span></span><span></span><span></span></span>'; log.appendChild(typing); scroll();
+    (wantsNear(text) ? getLoc() : Promise.resolve(loc)).then(function (l) {
+      var payload = { messages: msgs.slice(-8) };
+      if (l) { payload.lat = l.lat; payload.lng = l.lng; }
+      return fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+    }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+      .then(function (x) {
+        typing.remove();
+        if (!x.ok) { add('a', (x.j && x.j.error) || 'Something went wrong. Please try again.', 'err'); msgs.pop(); return; }
+        add('a', x.j.reply); msgs.push({ role: 'assistant', content: x.j.reply }); addPlaces(x.j.places);
+      })
+      .catch(function () { typing.remove(); add('a', 'I could not connect. Check your signal and try again.', 'err'); msgs.pop(); })
+      .then(function () { busy = false; send.disabled = false; });
+  }
+
+  function open() {
+    sheet.classList.add('open'); btn.style.display = 'none'; document.documentElement.style.overflow = 'hidden';
+    if (!log.childNodes.length) { add('a', 'Hi, I\'m Nomad. Ask me where to eat, what\'s on this week, or who can fix your furnace. I know Fort McMurray.'); chips(true); }
+    setTimeout(function () { inp.focus(); }, 150);
+  }
+  function close() { sheet.classList.remove('open'); btn.style.display = ''; document.documentElement.style.overflow = ''; stopMic(); }
+  btn.onclick = open; $('nmClose').onclick = close;
+  send.onclick = function () { ask(inp.value); };
+  inp.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); ask(inp.value); } });
+  inp.addEventListener('input', function () { inp.style.height = 'auto'; inp.style.height = Math.min(110, inp.scrollHeight) + 'px'; });
+
+  // Voice: the phone's own speech recognition when the browser has it. Otherwise the keyboard mic works.
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition, rec = null;
+  function stopMic() { if (rec) { try { rec.stop(); } catch (e) {} } mic.classList.remove('on'); }
+  if (!SR) { mic.style.display = 'none'; }
+  else mic.onclick = function () {
+    if (mic.classList.contains('on')) return stopMic();
+    try {
+      rec = new SR(); rec.lang = 'en-CA'; rec.interimResults = true; rec.maxAlternatives = 1;
+      rec.onresult = function (e) { var t = ''; for (var i = 0; i < e.results.length; i++) t += e.results[i][0].transcript; inp.value = t; if (e.results[e.results.length - 1].isFinal) { stopMic(); ask(t); } };
+      rec.onerror = function () { mic.classList.remove('on'); }; rec.onend = function () { mic.classList.remove('on'); };
+      rec.start(); mic.classList.add('on');
+    } catch (e) { mic.classList.remove('on'); }
+  };
+})();
