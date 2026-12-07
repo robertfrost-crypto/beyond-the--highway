@@ -300,8 +300,8 @@ function search(feed, params, now) {
     // still leads among places in the same neighbourhood).
     const band = p => origin ? Math.floor(p.distanceKm / 1.5) : 0;
     list = list.map(p => ({ p, s: scorePlace(p, tk, now) })).filter(x => x.s > 0);
-    // Near me: drop weak matches (a stray word in a description) so they cannot win just by being close.
-    if (origin && list.length) { const top = Math.max.apply(null, list.map(x => x.s)); list = list.filter(x => x.s >= top * 0.3); }
+    // Near me: drop weak matches (only a stray word in a description, when real name, tag or category matches exist) so they cannot win just by being close.
+    if (origin) { const strong = list.filter(x => x.s >= 3.5); if (strong.length) list = strong; }
     list = list
       .sort((a, b) => band(a.p) - band(b.p) || b.s - a.s || (a.p.distanceKm || 0) - (b.p.distanceKm || 0) || a.p.name.localeCompare(b.p.name)).map(x => x.p);
   } else if (origin) {
