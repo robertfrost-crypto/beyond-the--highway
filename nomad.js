@@ -12,7 +12,7 @@
   '#nmSheet.open{display:flex}' +
   '#nmHead{display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;background:linear-gradient(135deg,#0b3a5c,#0b6fb8);color:#fff}' +
   '#nmHead b{font-size:18px}#nmHead small{display:block;opacity:.85;font-size:12.5px;margin-top:1px}' +
-  '#nmClose{margin-left:auto;border:0;background:rgba(255,255,255,.18);color:#fff;font-size:22px;line-height:1;width:38px;height:38px;border-radius:50%;cursor:pointer}' +
+  '#nmNew{margin-left:auto;border:0;background:rgba(255,255,255,.18);color:#fff;font:600 13px system-ui;border-radius:999px;padding:8px 12px;cursor:pointer}#nmClose{border:0;background:rgba(255,255,255,.18);color:#fff;font-size:22px;line-height:1;width:38px;height:38px;border-radius:50%;cursor:pointer}' +
   '#nmLog{flex:1;overflow-y:auto;padding:14px;-webkit-overflow-scrolling:touch}' +
   '.nmMsg{max-width:88%;margin:0 0 10px;padding:10px 13px;border-radius:16px;white-space:pre-wrap;word-wrap:break-word}' +
   '.nmMsg.u{margin-left:auto;background:#0b6fb8;color:#fff;border-bottom-right-radius:5px}' +
@@ -40,7 +40,7 @@
 
   var btn = document.createElement('button'); btn.id = 'nmBtn'; btn.type = 'button'; btn.textContent = 'Ask Nomad';
   var sheet = document.createElement('div'); sheet.id = 'nmSheet'; sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-label', 'Nomad guide');
-  sheet.innerHTML = '<div id="nmHead"><div><b>Nomad</b><small>Your trusted guide beyond the highway</small></div><button id="nmClose" type="button" aria-label="Close">&times;</button></div>' +
+  sheet.innerHTML = '<div id="nmHead"><div><b>Nomad</b><small>Your trusted guide beyond the highway</small></div><button id="nmNew" type="button">New chat</button><button id="nmClose" type="button" aria-label="Close">&times;</button></div>' +
     '<div id="nmLog"></div><div id="nmChips"></div><div id="nmNote">Nomad can make mistakes. Check hours with the business.</div>' +
     '<div id="nmBar"><button id="nmMic" type="button" aria-label="Speak your question">&#127908;</button><textarea id="nmIn" rows="1" placeholder="Ask Nomad anything" maxlength="500"></textarea><button id="nmSend" type="button" aria-label="Send">&#10148;</button></div>';
   document.body.appendChild(btn); document.body.appendChild(sheet);
@@ -51,6 +51,22 @@
   if (ib) setInterval(function () { btn.style.bottom = ib.style.display !== 'none' && ib.offsetHeight ? 'calc(' + (ib.offsetHeight + 26) + 'px + env(safe-area-inset-bottom))' : ''; }, 800);
   var $ = function (id) { return document.getElementById(id); };
   var log = $('nmLog'), inp = $('nmIn'), send = $('nmSend'), mic = $('nmMic');
+
+  // Keep the conversation while the visitor looks at a card or category page and comes back.
+  var KEY = 'nomad_chat_v1';
+  function save(openFlag) {
+    try { sessionStorage.setItem(KEY, JSON.stringify({ msgs: msgs.slice(-10), html: log.innerHTML.slice(-60000), loc: loc, asked: asked, open: openFlag === undefined ? sheet.classList.contains('open') : openFlag })); } catch (e) {}
+  }
+  function restore() {
+    try {
+      var d = JSON.parse(sessionStorage.getItem(KEY) || 'null');
+      if (!d || !d.msgs || !d.msgs.length) return null;
+      msgs = d.msgs; loc = d.loc || null; asked = !!d.asked; log.innerHTML = d.html || '';
+      return d;
+    } catch (e) { return null; }
+  }
+  function reset() { msgs = []; log.innerHTML = ''; try { sessionStorage.removeItem(KEY); } catch (e) {} greet(); }
+  function greet() { add('a', 'Hi, I\'m Nomad. Ask me where to eat, what\'s on this week, or who can fix your furnace. I know Fort McMurray.'); chips(true); }
 
   function el(cls, text) { var d = document.createElement('div'); d.className = cls; if (text != null) d.textContent = text; return d; }
   function scroll() { log.scrollTop = log.scrollHeight; }
@@ -110,19 +126,30 @@
       .then(function (x) {
         typing.remove();
         if (!x.ok) { add('a', (x.j && x.j.error) || 'Something went wrong. Please try again.', 'err'); msgs.pop(); return; }
-        add('a', x.j.reply); msgs.push({ role: 'assistant', content: x.j.reply }); addPlaces(x.j.places, x.j.seeAll);
+        add('a', x.j.reply); msgs.push({ role: 'assistant', content: x.j.reply }); addPlaces(x.j.places, x.j.seeAll); save();
       })
       .catch(function () { typing.remove(); add('a', 'I could not connect. Check your signal and try again.', 'err'); msgs.pop(); })
-      .then(function () { busy = false; send.disabled = false; });
+      .then(function () { busy = false; send.disabled = false; save(); });
   }
 
   function open() {
     sheet.classList.add('open'); btn.style.display = 'none'; document.documentElement.style.overflow = 'hidden';
-    if (!log.childNodes.length) { add('a', 'Hi, I\'m Nomad. Ask me where to eat, what\'s on this week, or who can fix your furnace. I know Fort McMurray.'); chips(true); }
-    setTimeout(function () { inp.focus(); }, 150);
+    if (!log.childNodes.length) greet();
+    else setTimeout(scroll, 50);
+    save(true);
+    if (!msgs.length) setTimeout(function () { inp.focus(); }, 150);
   }
-  function close() { sheet.classList.remove('open'); btn.style.display = ''; document.documentElement.style.overflow = ''; stopMic(); }
-  btn.onclick = open; $('nmClose').onclick = close;
+  function close() { sheet.classList.remove('open'); btn.style.display = ''; document.documentElement.style.overflow = ''; stopMic(); save(false); }
+  btn.onclick = open; $('nmClose').onclick = close; $('nmNew').onclick = reset;
+  // Links inside the chat (Show card, See all, Map) leave the page: remember that the chat was open.
+  log.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('a'); if (a) save(!a.target); });
+  var prev = restore();
+  if (prev) {
+    btn.textContent = 'Back to Nomad'; chips(false);
+    var nav = (performance.getEntriesByType && performance.getEntriesByType('navigation')[0]) || {};
+    if (prev.open && nav.type === 'back_forward') open();
+  }
+  window.addEventListener('pageshow', function (e) { if (e.persisted) { var d = restore(); if (d && d.open) open(); } });
   send.onclick = function () { ask(inp.value); };
   inp.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); ask(inp.value); } });
   inp.addEventListener('input', function () { inp.style.height = 'auto'; inp.style.height = Math.min(110, inp.scrollHeight) + 'px'; });
