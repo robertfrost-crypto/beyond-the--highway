@@ -41,10 +41,49 @@ const TOOL = {
   }
 };
 
+// ---------- dates (Fort McMurray time) ----------
+const MONTHS = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
+const DAYS = { sun: 0, mon: 1, tue: 2, wed: 3, thu: 4, fri: 5, sat: 6 };
+const DAYNAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const dnum = (y, m, d) => Date.UTC(y, m, d) / 86400000;          // whole days, no time zone surprises
+function today(now) {
+  const p = {}; new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: 'numeric', day: 'numeric' }).formatToParts(now).forEach(x => { p[x.type] = +x.value; });
+  const n = dnum(p.year, p.month - 1, p.day);
+  return { y: p.year, m: p.month - 1, d: p.day, n, dow: new Date(n * 86400000).getUTCDay() };
+}
+const dateLabel = n => { const dt = new Date(n * 86400000); return DAYNAMES[dt.getUTCDay()] + ' ' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][dt.getUTCMonth()] + ' ' + dt.getUTCDate(); };
+// "Dec 3 - 9, 2026" or "Nov 28 - Dec 4, 2026" -> { start, end } as day numbers
+function parseRange(str, td) {
+  const m = /([A-Za-z]{3})[a-z]*\.?\s+(\d{1,2})\s*(?:-|\u2013|\u2014|to)\s*(?:([A-Za-z]{3})[a-z]*\.?\s+)?(\d{1,2})(?:\s*,?\s*(\d{4}))?/i.exec(String(str || ''));
+  if (!m || MONTHS[m[1].toLowerCase()] === undefined) return null;
+  const y = m[5] ? +m[5] : td.y, m1 = MONTHS[m[1].toLowerCase()], m2 = m[3] && MONTHS[m[3].toLowerCase()] !== undefined ? MONTHS[m[3].toLowerCase()] : m1;
+  return { start: dnum(y, m1, +m[2]), end: dnum(m2 < m1 ? y + 1 : y, m2, +m[4]) };
+}
+// Is an On Now event still ahead? Looks at "Dec 5", or weekday names ("Thu/Fri/Sat") inside the posted week.
+function eventStatus(when, range, td) {
+  const w = String(when || '');
+  if (/every|nightly|daily|weekly/i.test(w)) return { status: 'recurring' };
+  const md = /([A-Za-z]{3})[a-z]*\.?\s+(\d{1,2})\b/.exec(w);
+  if (md && MONTHS[md[1].toLowerCase()] !== undefined) {
+    const n = dnum(td.y, MONTHS[md[1].toLowerCase()], +md[2]);
+    return n < td.n ? { status: 'passed' } : { status: n === td.n ? 'today' : 'upcoming', next: dateLabel(n) };
+  }
+  const names = (w.match(/\b(sun|mon|tue|wed|thu|fri|sat)[a-z]*\b/gi) || []).map(x => DAYS[x.slice(0, 3).toLowerCase()]);
+  if (names.length && range) {
+    const dates = [];
+    for (let n = range.start; n <= range.end; n++) if (names.indexOf(new Date(n * 86400000).getUTCDay()) > -1) dates.push(n);
+    if (!dates.length) return { status: 'unknown' };
+    const ahead = dates.filter(n => n >= td.n);
+    if (!ahead.length) return { status: 'passed' };
+    return { status: ahead[0] === td.n ? 'today' : 'upcoming', next: dateLabel(ahead[0]) };
+  }
+  return { status: 'unknown' };
+}
+
 const TOOL_ON_NOW = {
   name: 'whats_on',
   description: 'This week\'s On Now schedule: live music, karaoke, trivia, DJs, specials and other events at Fort McMurray venues. Use it first for anything about live music, entertainment, tonight, this weekend or what is on this week. Pass a keyword to filter (for example "live music"), or leave it empty for the whole week.',
-  input_schema: { type: 'object', properties: { keyword: { type: 'string', description: 'Optional, e.g. "live music", "karaoke", "trivia", "DJ".' } } }
+  input_schema: { type: 'object', properties: { keyword: { type: 'string', description: 'Optional, e.g. "live music", "karaoke", "trivia", "DJ".' }, include_past: { type: 'boolean', description: 'Only set true if the visitor asks what already happened.' } } }
 };
 
 const TOOL_NEWS = {
@@ -62,6 +101,7 @@ function system(now, hasLocation) {
     'RULES',
     '- For live music, entertainment, tonight, the weekend or what is on this week, call whats_on first (it is the On Now schedule). You can also call search_places for the venue details. Say which night and time each event is on, exactly as the schedule gives it.',
     '- For community news, events, announcements, openings, parades, games, contests and "what is happening", also call search_local_news (the weekly Local News emails). Mention which issue and date the information is from, and remember it may be a few days old. If the email says something is on a day that has passed, say so. Do not copy long passages: summarize in your own words.',
+    '- DATES: never recommend an event, show or special that has already happened. Compare every date with today\'s date above. If something has passed, say it already happened (or leave it out) and offer what is still ahead. Treat the newsletters as snapshots from the day they were sent. If nothing current matches, say so. Seasonal items in the directory (festivals, winter activities, rinks, ski hills) may be out of season, so check their text for dates and months before suggesting them.',
     '- Never estimate drive times or compass directions. Only state distances that appear in the results.',
     '- Every recommendation must come from search_places or whats_on results in this conversation. Never invent a business, address, phone number, hour or event. If nothing fits, say so honestly and offer a nearby alternative or a different search.',
     '- For "close to me", "nearby" or "nearest" requests, results are sorted nearest first. The first result is the nearest. The next two may be featured listings (Top Pick, Spotlight or Featured) that are a little farther away: keep them in that order, give each distance, and say they are featured listings. Show up to 4 places.',
@@ -151,6 +191,10 @@ async function runWhatsOn(input, ctx) {
   const { raw } = await feedLib.loadFeed();
   const on = raw.onnow && Array.isArray(raw.onnow.venues) ? raw.onnow : null;
   if (!on) return { note: 'There is no On Now schedule posted right now.' };
+  const td = today(ctx.now), range = parseRange(on.range, td);
+  const todayIs = DAYNAMES[td.dow] + ' ' + dateLabel(td.n).split(' ').slice(1).join(' ') + ', ' + td.y;
+  if (range && range.end < td.n) return { todayIs, range: feedLib.clean(on.range, 40), note: 'The posted On Now schedule ended on ' + dateLabel(range.end) + '. There is no current lineup, so do not recommend anything from it. Say a new schedule has not been posted yet.' };
+  let hiddenPast = 0;
   const feed = feedLib.buildFeed(raw, ctx.now);
   const tk = String(input.keyword || '').trim() ? feedLib.tokens(input.keyword) : null;
   const words = tk ? tk.main.concat(tk.extra).map(w => w.toLowerCase()) : [];
@@ -159,7 +203,12 @@ async function runWhatsOn(input, ctx) {
   const venues = [];
   on.venues.forEach(v => {
     if (!v || !(v.events || []).length) return;
-    const evs = v.events.filter(e => has(e.n) || has(e.d) || has(v.venue)).slice(0, 8).map(e => ({ when: cleanT(e.d, 40), what: cleanT(e.n, 120) }));
+    const evs = [];
+    v.events.filter(e => has(e.n) || has(e.d) || has(v.venue)).slice(0, 12).forEach(e => {
+      const st = eventStatus(e.d, range, td);
+      if (st.status === 'passed' && !input.include_past) { hiddenPast++; return; }
+      evs.push({ when: cleanT(e.d, 40), what: cleanT(e.n, 120), next: st.next, status: st.status });
+    });
     if (!evs.length) return;
     const pl = feed.places.find(p => feedLib.sameName(p.name, v.venue));
     if (pl) {
@@ -170,8 +219,9 @@ async function runWhatsOn(input, ctx) {
     venues.push({ venue: cleanT(v.venue, 80), inDirectory: !!pl, distanceKm: pl && ctx.lat !== null && pl.lat !== null ? Math.round(feedLib.km(ctx.lat, ctx.lng, pl.lat, pl.lng) * 10) / 10 : undefined, events: evs });
   });
   if (ctx.lat !== null) venues.sort((a, b) => (a.distanceKm === undefined ? 999 : a.distanceKm) - (b.distanceKm === undefined ? 999 : b.distanceKm));
-  const upcoming = (on.upcoming || []).filter(u => u && (has(u.n) || has(u.v))).slice(0, 8).map(u => ({ when: cleanT(u.d, 40), what: cleanT(u.n, 120), venue: cleanT(u.v, 80) }));
-  return { range: cleanT(on.range, 40), venues: venues.slice(0, 10), upcoming, note: venues.length || upcoming.length ? '' : 'Nothing matching is on the posted schedule this week.' };
+  const upcoming = (on.upcoming || []).filter(u => u && (has(u.n) || has(u.v))).filter(u => { const st = eventStatus(u.d, range, td); if (st.status === 'passed') { hiddenPast++; return false; } return true; })
+    .slice(0, 8).map(u => ({ when: cleanT(u.d, 40), what: cleanT(u.n, 120), venue: cleanT(u.v, 80) }));
+  return { todayIs, range: cleanT(on.range, 40), venues: venues.slice(0, 10), upcoming, hiddenPast, note: venues.length || upcoming.length ? '' : (hiddenPast ? 'Everything matching on this week\'s schedule has already happened. Say so, and do not recommend it.' : 'Nothing matching is on the posted schedule this week.') };
 }
 
 let newsCache = null, newsAt = 0;
@@ -185,9 +235,14 @@ async function runNews(input, ctx) {
   const news = await loadNews();
   if (!news.length) return { note: 'There are no Local News emails posted right now.' };
   const kw = String(input.keyword || '').trim();
-  const res = newsLib.searchNews(news, kw ? feedLib.tokens(kw) : null, 6);
+  const td = today(ctx.now);
+  const res = newsLib.searchNews(news, kw ? feedLib.tokens(kw) : null, 6).map(r => {
+    const m = /([A-Za-z]{3})[a-z]*\.?\s+(\d{1,2}),?\s*(\d{4})?/.exec(r.date || '');
+    const n = m && MONTHS[m[1].toLowerCase()] !== undefined ? dnum(m[3] ? +m[3] : td.y, MONTHS[m[1].toLowerCase()], +m[2]) : null;
+    return Object.assign({}, r, { daysOld: n === null ? undefined : td.n - n });
+  });
   if (res.length) ctx.newsUsed = true;
-  return { issues: res, note: res.length ? '' : 'Nothing about that in the latest newsletters.' };
+  return { todayIs: DAYNAMES[td.dow] + ' ' + dateLabel(td.n).split(' ').slice(1).join(' ') + ', ' + td.y, issues: res, note: res.length ? 'Words like "tonight", "Saturday" or "this weekend" in an issue refer to the issue date, not today. Only recommend an event if its date has not passed.' : 'Nothing about that in the latest newsletters.' };
 }
 
 async function callClaude(messages, now, hasLocation) {
