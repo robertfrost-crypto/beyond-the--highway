@@ -88,6 +88,19 @@ details.more summary::after{content:"+";font-size:22px;line-height:1}
 details.more[open] summary::after{content:"\2212"}
 details.more .in{padding:0 14px 14px}
 
+/* weekly hours */
+.hwRow{border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:10px;background:#fff}
+.hwHead{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.hwHead b{font-family:var(--serif);font-size:17px}
+.hwCl{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;color:var(--soft)}
+.hwCl input{width:20px;height:20px;accent-color:var(--blue)}
+.hwTimes{display:flex;gap:10px;margin-top:10px}
+.hwTimes label{flex:1;min-width:0;font:800 10.5px/1 "Avenir Next",Avenir,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--blue)}
+.hwTimes input{display:block;margin-top:6px;font-size:16px;padding:10px;letter-spacing:0;text-transform:none;font-weight:600;color:var(--ink)}
+.hwBrk{margin-top:12px;padding-top:10px;border-top:1px dashed var(--line)}
+.hwBrk>span{font-size:13px;color:var(--soft);font-weight:600}
+.hwRow.isClosed .hwTimes,.hwRow.isClosed .hwBrk{opacity:.35;pointer-events:none}
+.hwMsg{margin:10px 0 0;font-size:13.5px;color:#b3261e;font-weight:700}.hwMsg:empty{display:none}
 /* feature tags */
 .fchips{display:flex;flex-wrap:wrap;gap:8px}
 .fchip{font:inherit;font-size:14px;font-weight:700;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);cursor:pointer}
@@ -186,11 +199,22 @@ details.more .in{padding:0 14px 14px}
         <div class="fadd"><input id="featNew" type="text" maxlength="24" placeholder="Add your own" autocomplete="off"><button class="btn sm" type="button" id="featAdd">Add</button></div>
       </div>
 
+      <label class="f">Opening hours</label>
+      <p class="h" style="margin:0">Set when you open and close. Visitors then see Open now, Closing soon or Closed on your card.</p>
+      <div id="hwBox"></div>
+      <label class="chk" style="margin-top:8px"><input id="hwSplit" type="checkbox"> Set each day separately</label>
+      <p class="hwMsg" id="hwMsg"></p>
+      <div id="hoursLegacy" hidden>
+        <label class="f" for="hours">Your hours as typed before</label>
+        <textarea id="hours" maxlength="300" placeholder="Mon to Sat 4pm to 10pm&#10;Sun closed"></textarea>
+        <p class="h" style="margin:6px 0 0">Fill in the opening hours above and these are replaced.</p>
+      </div>
+      <label class="f" for="hoursNote">Hours note (optional)</label>
+      <input id="hoursNote" type="text" maxlength="90" placeholder="Closed Christmas Day">
+
       <details class="more">
-        <summary>Hours, phone and buttons (optional)</summary>
+        <summary>Phone and buttons (optional)</summary>
         <div class="in">
-          <label class="f" for="hours">Hours</label>
-          <textarea id="hours" maxlength="300" placeholder="Mon to Sat 4pm to 10pm&#10;Sun closed"></textarea>
           <label class="f" for="phone">Phone</label>
           <input id="phone" type="tel" placeholder="780-555-0100">
           <label class="f" for="bookUrl">Booking or ordering link (or a phone number)</label>
@@ -315,12 +339,90 @@ $('photoFull').onchange=applyPos;
   ['pointerup','pointercancel'].forEach(function(ev){im.addEventListener(ev,function(){drag=null;});});
 })();
 
+/* ---------- weekly hours ---------- */
+var HW_NAMES=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+var HW_SHORT=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+function hwBlank(){return {closed:false,from:'',to:'',bf:'',bt:''};}
+var hw=[0,1,2,3,4,5,6].map(hwBlank), hwSplit=false;
+function hwT(t){return /^\d{2}:\d{2}$/.test(t||'')?t:'';}
+function hwClean(x){x=x||{};return {closed:!!x.closed,from:hwT(x.from),to:hwT(x.to),bf:hwT(x.bf),bt:hwT(x.bt)};}
+function hwMin(t){var m=/^(\d{2}):(\d{2})$/.exec(t||'');return m?(+m[1])*60+(+m[2]):null;}
+function hwSet(d){var x=hw[d];return x.closed||(hwMin(x.from)!==null&&hwMin(x.to)!==null);}
+function hwAny(){return hw.some(function(x){return x.closed||hwMin(x.from)!==null||hwMin(x.to)!==null;});}
+function hwComplete(){for(var d=0;d<7;d++)if(!hwSet(d))return false;return true;}
+function hwBreakOk(x){var f=hwMin(x.from),t=hwMin(x.to),a=hwMin(x.bf),b=hwMin(x.bt);return a!==null&&b!==null&&f!==null&&t!==null&&t>f&&a>f&&b>a&&b<t;}
+function hwSig(x){return x.closed?'c':x.from+'-'+x.to+'-'+(hwBreakOk(x)?x.bf+'-'+x.bt:'');}
+function hwFmt(t){var m=hwMin(t);if(m===null)return'';var h=Math.floor(m/60),mi=m%60,ap=h>=12?'pm':'am';h=h%12||12;return h+(mi?':'+(mi<10?'0':'')+mi:'')+' '+ap;}
+function hwLine(x){if(x.closed)return'closed';var s=hwFmt(x.from)+' to '+hwFmt(x.to);if(hwBreakOk(x))s+=' (closed '+hwFmt(x.bf)+' to '+hwFmt(x.bt)+')';return s;}
+function hoursFromWeek(){
+  var order=[1,2,3,4,5,6,0],out=[],i=0;
+  while(i<7){
+    var d=order[i],x=hw[d];
+    if(!hwSet(d)){i++;continue;}
+    var j=i;while(j+1<7&&hwSet(order[j+1])&&hwSig(hw[order[j+1]])===hwSig(x))j++;
+    var label=j===i?HW_SHORT[d]:(j===i+1?HW_SHORT[d]+' and '+HW_SHORT[order[j]]:HW_SHORT[d]+' to '+HW_SHORT[order[j]]);
+    out.push(label+' '+hwLine(x));i=j+1;
+  }
+  return out.join('\n');
+}
+function currentHoursText(){return hwAny()?hoursFromWeek():$('hours').value.trim();}
+function hwRowHTML(title,days,x){
+  return '<div class="hwRow'+(x.closed?' isClosed':'')+'" data-days="'+days.join(',')+'">'+
+    '<div class="hwHead"><b>'+title+'</b><label class="hwCl"><input type="checkbox" class="hwClosed"'+(x.closed?' checked':'')+'> Closed</label></div>'+
+    '<div class="hwTimes"><label>Opens<input type="time" class="hwFrom" value="'+x.from+'"></label><label>Closes<input type="time" class="hwTo" value="'+x.to+'"></label></div>'+
+    '<div class="hwBrk"><span>Closed for a break? (optional)</span><div class="hwTimes"><label>From<input type="time" class="hwBf" value="'+x.bf+'"></label><label>To<input type="time" class="hwBt" value="'+x.bt+'"></label></div></div></div>';
+}
+function renderHW(){
+  var h='';
+  if(hwSplit){[1,2,3,4,5,6,0].forEach(function(d){h+=hwRowHTML(HW_NAMES[d],[d],hw[d]);});}
+  else{h+=hwRowHTML('Monday to Friday',[1,2,3,4,5],hw[1]);h+=hwRowHTML('Saturday and Sunday',[6,0],hw[6]);}
+  $('hwBox').innerHTML=h;$('hwSplit').checked=hwSplit;hwCheck();
+}
+function hwCheck(){
+  var msg='';
+  if(hwAny()&&!hwComplete()){
+    var miss=[1,2,3,4,5,6,0].filter(function(d){return !hwSet(d);}).map(function(d){return HW_NAMES[d];});
+    msg='Add hours for '+miss.join(', ')+', or tick Closed. Visitors only see Open now once every day is filled in.';
+  }else if(hw.some(function(x){return !x.closed&&(x.bf||x.bt)&&!hwBreakOk(x);})){
+    msg='A break needs a start and end that fall between opening and closing time.';
+  }
+  $('hwMsg').textContent=msg;
+  $('hoursLegacy').hidden=hwAny()||!$('hours').value.trim();
+}
+function hwRead(e){
+  var row=e.target.closest&&e.target.closest('.hwRow');if(!row)return;
+  var days=row.getAttribute('data-days').split(',').map(Number);
+  var v={closed:row.querySelector('.hwClosed').checked,from:row.querySelector('.hwFrom').value,to:row.querySelector('.hwTo').value,bf:row.querySelector('.hwBf').value,bt:row.querySelector('.hwBt').value};
+  row.classList.toggle('isClosed',v.closed);
+  days.forEach(function(d){hw[d]=hwClean(v);});
+  hwCheck();refreshPreview();
+}
+$('hwBox').addEventListener('input',hwRead);$('hwBox').addEventListener('change',hwRead);
+$('hwSplit').addEventListener('change',function(){
+  var on=this.checked;
+  if(!on){
+    var diff=[2,3,4,5].some(function(d){return hwSig(hw[d])!==hwSig(hw[1]);})||hwSig(hw[0])!==hwSig(hw[6]);
+    if(diff&&!confirm("Going back to the simple view uses Monday's hours for Monday to Friday and Saturday's hours for the weekend. Continue?")){this.checked=true;return;}
+    [2,3,4,5].forEach(function(d){hw[d]=hwClean(hw[1]);});hw[0]=hwClean(hw[6]);
+  }
+  hwSplit=on;renderHW();refreshPreview();
+});
+function initHW(){
+  var w=card.hoursWeek;
+  if(Array.isArray(w)&&w.length===7)hw=w.map(hwClean);
+  hwSplit=hwAny()&&([2,3,4,5].some(function(d){return hwSig(hw[d])!==hwSig(hw[1]);})||hwSig(hw[0])!==hwSig(hw[6]));
+  $('hoursNote').value=String(card.hoursNote||'').slice(0,90);
+  renderHW();
+}
+$('hoursNote').addEventListener('input',function(){refreshPreview();});
+
 /* ---------- live preview ---------- */
 function refreshPreview(){
   $('pvName').textContent=place.title||card.placeTitle||'Your business';
   $('pvCat').textContent=(place.category||'');
   var t=$('tagline').value.trim(), el=$('pvTag'); el.textContent=t||'Your description shows here'; el.classList.toggle('empty',!t);
-  var hrs=$('hours').value.trim(), he=$('pvHours'); he.hidden=!hrs; he.textContent=hrs;
+  var hrs=currentHoursText(), hn=$('hoursNote').value.trim(); if(hn)hrs=(hrs?hrs+'\n':'')+hn;
+  var he=$('pvHours'); he.hidden=!hrs; he.textContent=hrs;
   var img=$('pvImg'),ph=$('pvPh'),full=$('photoFull').checked;
   if(card.photo){img.src=card.photo;img.hidden=false;ph.hidden=true;img.style.objectPosition=full?'50% 50%':pos.x+'% '+pos.y+'%';$('pvHero').classList.toggle('full',full);}
   else{img.hidden=true;ph.hidden=false;$('pvHero').classList.remove('full');}
@@ -382,7 +484,7 @@ $('featNew').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preven
 /* ---------- saving ---------- */
 function say(t,err){var s=$('saved');s.textContent=t;s.className='saved'+(err?' err':'');}
 function save(){
-  var upd={photo:card.photo||'',photoPos:{x:pos.x,y:pos.y},photoFull:$('photoFull').checked,tagline:$('tagline').value.trim(),hours:$('hours').value.trim(),phone:$('phone').value.trim(),bookUrl:$('bookUrl').value.trim(),bookLabel:$('bookLabel').value,
+  var upd={photo:card.photo||'',photoPos:{x:pos.x,y:pos.y},photoFull:$('photoFull').checked,tagline:$('tagline').value.trim(),hours:currentHoursText(),hoursWeek:hwAny()?hw:null,hoursNote:$('hoursNote').value.trim(),phone:$('phone').value.trim(),bookUrl:$('bookUrl').value.trim(),bookLabel:$('bookLabel').value,
     buttons:{book:$('bBook').checked,menu:$('bMenu').checked,call:$('bCall').checked,directions:$('bDir').checked,website:$('bWeb').checked},
     menu:{sections:cleanMenu(),photos:menuPhotos,showPhotos:$('mShowPics').checked,hidePrices:!$('mPrices').checked,updatedAt:new Date().toISOString()}};
   if(featPreset)upd.tags=tags.slice();
@@ -458,7 +560,7 @@ function init(){
       $('mPrices').checked=!(card.menu&&card.menu.hidePrices);$('mShowPics').checked=!(card.menu&&card.menu.showPhotos===false);
       if(card.photo||card.tagline||(card.menu&&((card.menu.sections||[]).length||menuPhotos.length)))$('intro').textContent='Welcome back. Change anything below and tap Next. Your card updates as soon as it saves.';
       if(q.get('from')!=='sales')$('seeCard').href=isLocal?'local-business.html':'places.html';
-      initFeat();thumbs();renderMenu();refreshPreview();
+      initFeat();initHW();thumbs();renderMenu();refreshPreview();
       $('app').hidden=false;$('navBar').hidden=false;show(0);
     });
   }).catch(function(){$('bad').hidden=false;});
