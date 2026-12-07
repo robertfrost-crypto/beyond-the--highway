@@ -76,7 +76,7 @@
       var m = document.createElement('a'); m.href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(p.name + ' Fort McMurray'); m.target = '_blank'; m.rel = 'noopener'; m.textContent = 'Map'; act.appendChild(m);
       c.appendChild(act); wrap.appendChild(c);
     });
-    if (seeAll && (seeAll.cat || seeAll.q)) { var all = document.createElement('a'); all.className = 'nmAll'; all.href = seeAll.cat ? 'places.html?cat=' + encodeURIComponent(seeAll.cat) : 'places.html?q=' + encodeURIComponent(seeAll.q); all.textContent = seeAll.cat ? 'See all ' + seeAll.cat + ' (' + seeAll.catCount + ')' : 'See all ' + seeAll.count + ' matches'; wrap.appendChild(all); }
+    if (seeAll && (seeAll.cat || seeAll.q)) { var all = document.createElement('a'); all.className = 'nmAll'; all.href = seeAll.cat ? 'places.html?cat=' + encodeURIComponent(seeAll.cat) + (seeAll.boost && seeAll.boost.length ? '&boost=' + encodeURIComponent(seeAll.boost.join(',')) : '') : 'places.html?q=' + encodeURIComponent(seeAll.q); all.textContent = seeAll.cat ? 'See all ' + seeAll.cat + ' (' + seeAll.catCount + ')' : 'See all ' + seeAll.count + ' matches'; wrap.appendChild(all); }
     log.appendChild(wrap); scroll();
   }
   function chips(show) {

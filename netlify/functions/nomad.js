@@ -128,7 +128,8 @@ async function runSearch(input, ctx) {
     let best = '', n = 0;
     Object.keys(tally).forEach(c => { if (tally[c] > n) { best = c; n = tally[c]; } });
     const inCat = best && n >= Math.ceil(places.length / 2) && feed.categories[best] >= 2 ? feed.categories[best] : 0;
-    ctx.last = { q: term, count: res.count, cat: inCat ? best : '', catCount: inCat };
+    const tk = feedLib.tokens(term);
+    ctx.last = { q: term, count: res.count, cat: inCat ? best : '', catCount: inCat, boost: tk.main.concat(tk.extra).slice(0, 5) };
   }
   return { count: res.count, shown: places.length, note, places, tip: res.count === 0 ? 'No matches. Try simpler words or a broader category.' : undefined };
 }
@@ -190,7 +191,7 @@ exports.handler = async function (event) {
       name: p.name, localFavourite: p.localFavourite, tier: p.tier, phone: p.phone || '', website: p.website || '',
       distanceKm: p.distanceKm !== undefined ? p.distanceKm : null, open: p.openNow ? !!p.openNow.open : null
     }));
-    const seeAll = ctx.last && ctx.last.count >= 2 && mentioned.length ? { q: ctx.last.q, count: ctx.last.count, cat: ctx.last.cat, catCount: ctx.last.catCount } : null;
+    const seeAll = ctx.last && ctx.last.count >= 2 && mentioned.length ? { q: ctx.last.q, count: ctx.last.count, cat: ctx.last.cat, catCount: ctx.last.catCount, boost: ctx.last.boost } : null;
     return reply(200, { reply: text.replace(/\s*[—–]\s*/g, ', '), places: mentioned, seeAll });
   } catch (err) {
     return reply(502, { error: 'Nomad could not reach its brain just now. Please try again in a moment.' });

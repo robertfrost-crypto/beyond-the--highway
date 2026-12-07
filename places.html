@@ -110,6 +110,7 @@ body{margin:0;background:radial-gradient(circle at top,#163f24 0,#071c12 40%,#00
 .hidden{display:none!important}
 
 .foot{margin:24px 4px 0;padding:16px 0 0;border-top:1px solid rgba(109,240,68,.25);color:#cbd8c5;font-size:12px;line-height:1.45;text-align:center}
+.boostHead{margin:14px 4px 8px;font-weight:900;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:#1c46b0}.boostHead.more{color:#5c6a8c;margin-top:20px}
 .tierBadge{display:inline-block;font-size:9.5px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;padding:2px 7px;border-radius:999px;vertical-align:middle;margin-left:6px}
 .tierTop{background:rgba(255,211,106,.16);color:var(--gold);border:1px solid rgba(255,211,106,.55)}
 .tierFeatured{background:rgba(125,255,61,.14);color:var(--button);border:1px solid rgba(125,255,61,.45)}
@@ -468,6 +469,9 @@ let topOnly = new URLSearchParams(location.search).get('top') === '1';
 const _qs = new URLSearchParams(location.search);
 // ?cat=Cafés opens straight onto that category (used by the Nomad guide's "See all" button)
 { const _cp=_qs.get('cat'); if(_cp) filter=_cp; }
+// ?boost=breakfast,brunch floats matching places to the top of the category (Nomad's "See all" button)
+const BOOST=(_qs.get('boost')||'').split(',').map(x=>x.toLowerCase().trim()).filter(Boolean).slice(0,6);
+const BOOST_LABEL=(_qs.get('boost')||'').split(',')[0].trim();
 const DEEP = { from:_qs.get('from')==='onnow', title:_qs.get('place')||'', menu:_qs.get('menu')==='1', scrolled:false, menuShown:false, done:false, until:Date.now()+8000 };
 if (DEEP.from) { const _b=document.getElementById('backToOnNow'); if(_b) _b.classList.remove('hidden'); }
 function applyDeepLink(){
@@ -1044,7 +1048,12 @@ function render(){
   const grouped=!q&&!topOnly&&filter==='All';
   const CORD={};{let n=0;CAT_GROUPS.forEach(g=>g.cats.forEach(c=>{CORD[c]=n++;}));}
   const cRank=c=>(c in CORD)?CORD[c]:999;
-  shown.sort((a,b)=>((grouped||topOnly)?(cRank(a.category)-cRank(b.category)||String(a.category).localeCompare(String(b.category))):0)||(TIER_RANK[a.tier||'Standard']-TIER_RANK[b.tier||'Standard']));
+  const boostOn=BOOST.length>0&&!q&&!topOnly&&filter!=='All';
+  const isBoost=it=>{ if(!boostOn) return false; const c=(it.cardId&&CARDS[it.cardId])||{}; const t=(JSON.stringify(it)+' '+(c.tags||[]).join(' ')+' '+(c.about||'')+' '+(c.tagline||'')).toLowerCase(); return BOOST.some(w=>t.includes(w)); };
+  shown.forEach(it=>{ it._b=isBoost(it)?1:0; });
+  const boostN=shown.filter(it=>it._b).length;
+  shown.sort((a,b)=>((boostOn)?(b._b-a._b):0)||((grouped||topOnly)?(cRank(a.category)-cRank(b.category)||String(a.category).localeCompare(String(b.category))):0)||(TIER_RANK[a.tier||'Standard']-TIER_RANK[b.tier||'Standard']));
+  const boostHead=(it,pos)=>{ if(!boostOn||!boostN) return ''; if(pos===0&&it._b) return `<div class="boostHead">Matches for ${esc(BOOST_LABEL)} (${boostN})</div>`; if(!it._b&&(pos===0||shown[pos-1]._b)) return `<div class="boostHead more">More in ${esc(filterLabel(filter))}</div>`; return ''; };
   const secHead=(it,pos)=>{ if(topOnly){ return (pos>0&&shown[pos-1].category===it.category)?'':`<div class="topGroupHead">${esc(it.category)}</div>`; } if(!grouped||(pos>0&&shown[pos-1].category===it.category)) return '';
     const src=catImgFor(it.category);
     return `<div class="catBanner show catSec${src?'':' noimg'}">${src?`<img src="${esc(src)}" alt="" width="900" height="300" loading="lazy" decoding="async">`:''}<div class="cbText"><h2>${esc(it.category)}</h2></div></div>`; };
@@ -1066,7 +1075,7 @@ function render(){
       ? `<div class="detailBox"><div class="label">Phone</div><div class="value"><a class="btn" href="tel:${esc(phone.replace(/[^0-9+]/g,''))}">${esc(phone)}</a></div></div>` : '';
     const siteBtn = site ? `<a class="btn" data-track="website" target="_blank" rel="noopener" href="${esc(site)}">${esc(it.button||'Official / Source')} ↗</a>` : '';
     const isPaid=(tier==='Top Pick'||tier==='Featured'); const card=(it.cardId&&CARDS[it.cardId])||{};
-    return secHead(it,pos)+`<article class="facility-wrap${isPaid?' paid':''}${tier==='Top Pick'?' topCard':''}${tier==='Featured'?' featCard':''}" data-category="${esc(it.category)}" data-track-title="${esc(it.title)}" data-track-tier="${esc(tier)}">
+    return boostHead(it,pos)+secHead(it,pos)+`<article class="facility-wrap${isPaid?' paid':''}${tier==='Top Pick'?' topCard':''}${tier==='Featured'?' featCard':''}" data-category="${esc(it.category)}" data-track-title="${esc(it.title)}" data-track-tier="${esc(tier)}">
       <div class="facility" role="button" tabindex="0" aria-expanded="false">
         <span class="icon">${ic}</span>
         <div class="facility-main">
