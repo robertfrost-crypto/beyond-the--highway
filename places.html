@@ -977,7 +977,7 @@ function richDetails(it,card,ic,loc,maps,site,phone,tierBadge,editMode,prevIdx,n
   const hrsNote=String(card.hoursNote||'').trim().slice(0,90);
   const spAll=cleanSpecials(card.hoursSpecial); const spUp=upcomingSpecials(spAll,30).slice(0,4);
   const tagList=(Array.isArray(card.tags)?card.tags:[]).map(t=>String(t).trim()).filter(Boolean).slice(0,14);
-  const aboutTxt=String(it.details||'').replace(/\s*Use this listing for[^.]*\.?/gi,'').trim();
+  const aboutTxt=String(it.details||'').replace(/\s*Use this listing for[^.]*\.?/gi,'').replace(/\s*Useful for [^.]*searches\.?/gi,'').trim();
   const hasMap=!!(Number.isFinite(+it.lat)&&Number.isFinite(+it.lng)&&it.lat&&it.lng);
   if(book&&b.book!==false) btns.push(`<a class="btn primary" data-track="book" target="_blank" rel="noopener" href="${esc(book)}">${esc(card.bookLabel||'Book Now')} ↗</a>`);
   if(hasMenu(card)&&b.menu!==false) btns.push(`<button class="btn menu-open" type="button" data-track="menu">View Menu</button>`);
