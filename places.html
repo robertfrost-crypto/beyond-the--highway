@@ -355,7 +355,11 @@ a.hubStrip{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-we
         <input id="fPatio" type="checkbox" style="width:18px; height:18px;">
         ☀️ Has an outdoor patio (shows under Patios in Food &amp; Drink during patio season)
       </label>
-      <label class="full" style="display:flex; align-items:center; gap:8px; font-weight:normal;">
+            <label class="full" style="display:flex; align-items:center; gap:8px; font-weight:normal;">
+        <input id="fTempClosed" type="checkbox" style="width:18px; height:18px;">
+        Temporarily closed (shows a red badge on the card and Nomad stops recommending it)
+      </label>
+<label class="full" style="display:flex; align-items:center; gap:8px; font-weight:normal;">
         <input id="fNotify" type="checkbox" style="width:18px; height:18px;">
         🔔 Show a "nearby" banner on the map when visitors are within ~200m
       </label>
@@ -1136,8 +1140,8 @@ function render(){
 }
 
 function goToEditForm(){const go=()=>{const el=$('editBanner')||$('adminPanel'); if(!el)return; const y=el.getBoundingClientRect().top+window.scrollY-12; window.scrollTo(0,Math.max(0,y));}; go(); requestAnimationFrame(go); setTimeout(go,150); setTimeout(go,450);}
-function loadForm(idx){const it=items[idx]; $('editingIndex').value=idx; $('fTitle').value=it.title||''; $('fTier').value=it.tier||'Standard'; $('fOnNow').checked=!!it.onNow; $('fLocalFav').checked=!!it.localFav; $('fPatio').checked=!!it.patio; $('fNotify').checked=!!it.notify; $('fNotifyLabel').value=it.notifyLabel||''; $('fLink').value=it.website||''; $('fSummary').value=it.summary||''; $('fDetails').value=it.details||''; $('fTags').value=(Array.isArray(it.tags)?it.tags:[]).join(', '); $('fButton').value=it.button||'Official / Source'; $('fImageUrl').value=it.map||''; openAdmin(); editMode=true; render(); $('fCategory').value=it.category||'Other'; goToEditForm();}
-function clearForm(){['fTitle','fLink','fSummary','fDetails','fTags','fImageUrl','editingIndex','fNewCategory','fNotifyLabel'].forEach(id=>$(id).value=''); $('fButton').value='Official / Source'; $('fTier').value='Standard'; $('fOnNow').checked=false; $('fLocalFav').checked=false; $('fPatio').checked=false; $('fNotify').checked=false; $('fNewCategory').classList.add('hidden');}
+function loadForm(idx){const it=items[idx]; $('editingIndex').value=idx; $('fTitle').value=it.title||''; $('fTier').value=it.tier||'Standard'; $('fOnNow').checked=!!it.onNow; $('fTempClosed').checked=!!it.tempClosed; $('fLocalFav').checked=!!it.localFav; $('fPatio').checked=!!it.patio; $('fNotify').checked=!!it.notify; $('fNotifyLabel').value=it.notifyLabel||''; $('fLink').value=it.website||''; $('fSummary').value=it.summary||''; $('fDetails').value=it.details||''; $('fTags').value=(Array.isArray(it.tags)?it.tags:[]).join(', '); $('fButton').value=it.button||'Official / Source'; $('fImageUrl').value=it.map||''; openAdmin(); editMode=true; render(); $('fCategory').value=it.category||'Other'; goToEditForm();}
+function clearForm(){['fTitle','fLink','fSummary','fDetails','fTags','fImageUrl','editingIndex','fNewCategory','fNotifyLabel'].forEach(id=>$(id).value=''); $('fButton').value='Official / Source'; $('fTier').value='Standard'; $('fOnNow').checked=false; $('fTempClosed').checked=false; $('fLocalFav').checked=false; $('fPatio').checked=false; $('fNotify').checked=false; $('fNewCategory').classList.add('hidden');}
 function moveItem(idx,swapWith){if(swapWith<0||swapWith===idx) return; const tmp=items[idx]; items[idx]=items[swapWith]; items[swapWith]=tmp; saveLocal(); render();}
 function openAdmin(){$('adminPanel').classList.add('open'); editMode=true;}
 const ADMIN_GATE_KEY = 'bthAdminUnlocked';
@@ -1174,7 +1178,7 @@ $('fTagSug').addEventListener('click',e=>{const b=e.target.closest('button[data-
 $('fTags').addEventListener('input',renderTagSug);
 $('fCategory').addEventListener('change',renderTagSug);
 (function(){const lf=loadForm, cf=clearForm; loadForm=function(i){lf(i); updateEditBanner(); renderTagSug();}; clearForm=function(){cf(); updateEditBanner(); renderTagSug();};})();
-$('saveItem').onclick=async()=>{const idx=$('editingIndex').value; if(!$('fTitle').value.trim()){setSync('bad','<b>Not saved.</b> Type the place name first.'); return;} let cat=$('fCategory').value||'Other'; if(cat==='__new__'){cat=$('fNewCategory').value.trim()||'Other';} const it={title:$('fTitle').value.trim()||'Untitled place',category:cat,tier:$('fTier').value||'Standard',onNow:$('fOnNow').checked,localFav:$('fLocalFav').checked,patio:$('fPatio').checked,notify:$('fNotify').checked,notifyLabel:$('fNotifyLabel').value.trim(),website:normalizeUrl($('fLink').value.trim()),summary:$('fSummary').value.trim(),details:$('fDetails').value.trim(),tags:BTH_TAGS.clean($('fTags').value.split(','),14),button:$('fButton').value.trim()||'Official / Source',map:$('fImageUrl').value.trim(),location:'Fort McMurray Wood Buffalo'};
+$('saveItem').onclick=async()=>{const idx=$('editingIndex').value; if(!$('fTitle').value.trim()){setSync('bad','<b>Not saved.</b> Type the place name first.'); return;} let cat=$('fCategory').value||'Other'; if(cat==='__new__'){cat=$('fNewCategory').value.trim()||'Other';} const it={title:$('fTitle').value.trim()||'Untitled place',category:cat,tier:$('fTier').value||'Standard',onNow:$('fOnNow').checked,tempClosed:$('fTempClosed').checked,localFav:$('fLocalFav').checked,patio:$('fPatio').checked,notify:$('fNotify').checked,notifyLabel:$('fNotifyLabel').value.trim(),website:normalizeUrl($('fLink').value.trim()),summary:$('fSummary').value.trim(),details:$('fDetails').value.trim(),tags:BTH_TAGS.clean($('fTags').value.split(','),14),button:$('fButton').value.trim()||'Official / Source',map:$('fImageUrl').value.trim(),location:'Fort McMurray Wood Buffalo'};
   // Geocode the new/edited listing so it can be plotted on the map, without blocking the save if it fails.
   try {
     const geoRes = await fetch('/.netlify/functions/geocode-place-single', {
