@@ -105,6 +105,11 @@
     if (seeAll && (seeAll.cat || seeAll.q)) { var all = document.createElement('a'); all.className = 'nmAll'; all.href = seeAll.cat ? (seeAll.page === 'local-business.html' ? 'local-business.html' : 'places.html') + '?cat=' + encodeURIComponent(seeAll.cat) + (seeAll.boost && seeAll.boost.length ? '&boost=' + encodeURIComponent(seeAll.boost.join(',')) : '') : 'places.html?q=' + encodeURIComponent(seeAll.q); all.textContent = seeAll.cat ? 'See all ' + seeAll.cat + ' (' + seeAll.catCount + ')' : 'See all ' + seeAll.count + ' matches'; wrap.appendChild(all); }
     log.appendChild(wrap); scroll();
   }
+  function addNews(link) {
+    if (!link) return;
+    var a = document.createElement('a'); a.className = 'nmAll'; a.href = link; a.textContent = 'Read the full newsletter'; a.style.margin = '0 0 12px';
+    log.appendChild(a); scroll();
+  }
   function chips(show) {
     var box = $('nmChips'); box.innerHTML = '';
     if (!show) return;
@@ -136,7 +141,7 @@
       .then(function (x) {
         typing.remove();
         if (!x.ok) { add('a', (x.j && x.j.error) || 'Something went wrong. Please try again.', 'err'); msgs.pop(); return; }
-        add('a', x.j.reply); msgs.push({ role: 'assistant', content: x.j.reply }); addPlaces(x.j.places, x.j.seeAll); save();
+        add('a', x.j.reply); msgs.push({ role: 'assistant', content: x.j.reply }); addPlaces(x.j.places, x.j.seeAll); addNews(x.j.newsLink); save();
       })
       .catch(function () { typing.remove(); add('a', 'I could not connect. Check your signal and try again.', 'err'); msgs.pop(); })
       .then(function () { busy = false; send.disabled = false; save(); });

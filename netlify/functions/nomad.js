@@ -13,6 +13,7 @@
 //      plus the Supabase vars the directory feed already uses.
 
 const feedLib = require('./places-feed.js');
+const newsLib = require('./_news-core.js');
 
 const API_KEY = process.env.ANTHROPIC_API_KEY;
 const MODEL = process.env.NOMAD_MODEL || 'claude-haiku-5-5';
@@ -46,6 +47,12 @@ const TOOL_ON_NOW = {
   input_schema: { type: 'object', properties: { keyword: { type: 'string', description: 'Optional, e.g. "live music", "karaoke", "trivia", "DJ".' } } }
 };
 
+const TOOL_NEWS = {
+  name: 'search_local_news',
+  description: 'Search the weekly Local News emails (YMM Online newsletters, updated about twice a week) that are published on the Beyond the Highway Local News page. They cover events, openings, community news, parades, games, fundraisers, contests and announcements, including things that are not in the business directory. Pass a keyword, or leave it empty to get the headlines of the latest issues.',
+  input_schema: { type: 'object', properties: { keyword: { type: 'string', description: 'What to look for, e.g. "santa claus parade", "oil barons", "new store", "arena".' } } }
+};
+
 function system(now, hasLocation) {
   const when = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, dateStyle: 'full', timeStyle: 'short' }).format(now);
   return [
@@ -54,6 +61,7 @@ function system(now, hasLocation) {
     '',
     'RULES',
     '- For live music, entertainment, tonight, the weekend or what is on this week, call whats_on first (it is the On Now schedule). You can also call search_places for the venue details. Say which night and time each event is on, exactly as the schedule gives it.',
+    '- For community news, events, announcements, openings, parades, games, contests and "what is happening", also call search_local_news (the weekly Local News emails). Mention which issue and date the information is from, and remember it may be a few days old. If the email says something is on a day that has passed, say so. Do not copy long passages: summarize in your own words.',
     '- Never estimate drive times or compass directions. Only state distances that appear in the results.',
     '- Every recommendation must come from search_places or whats_on results in this conversation. Never invent a business, address, phone number, hour or event. If nothing fits, say so honestly and offer a nearby alternative or a different search.',
     '- For "close to me", "nearby" or "nearest" requests, results are sorted nearest first. The first result is the nearest. The next two may be featured listings (Top Pick, Spotlight or Featured) that are a little farther away: keep them in that order, give each distance, and say they are featured listings. Show up to 4 places.',
@@ -166,11 +174,27 @@ async function runWhatsOn(input, ctx) {
   return { range: cleanT(on.range, 40), venues: venues.slice(0, 10), upcoming, note: venues.length || upcoming.length ? '' : 'Nothing matching is on the posted schedule this week.' };
 }
 
+let newsCache = null, newsAt = 0;
+async function loadNews() {
+  if (newsCache && Date.now() - newsAt < 5 * 60 * 1000) return newsCache;
+  const raw = await feedLib.getKey('local_news_content');
+  newsCache = newsLib.buildNews(raw); newsAt = Date.now();
+  return newsCache;
+}
+async function runNews(input, ctx) {
+  const news = await loadNews();
+  if (!news.length) return { note: 'There are no Local News emails posted right now.' };
+  const kw = String(input.keyword || '').trim();
+  const res = newsLib.searchNews(news, kw ? feedLib.tokens(kw) : null, 6);
+  if (res.length) ctx.newsUsed = true;
+  return { issues: res, note: res.length ? '' : 'Nothing about that in the latest newsletters.' };
+}
+
 async function callClaude(messages, now, hasLocation) {
   const r = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: { 'x-api-key': API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-    body: JSON.stringify({ model: MODEL, max_tokens: 700, system: system(now, hasLocation), tools: [TOOL, TOOL_ON_NOW], messages })
+    body: JSON.stringify({ model: MODEL, max_tokens: 700, system: system(now, hasLocation), tools: [TOOL, TOOL_ON_NOW, TOOL_NEWS], messages })
   });
   if (!r.ok) throw new Error('claude ' + r.status);
   return r.json();
@@ -211,7 +235,7 @@ exports.handler = async function (event) {
       for (const b of resp.content) {
         if (b.type !== 'tool_use') continue;
         let out;
-        try { out = b.name === 'whats_on' ? await runWhatsOn(b.input || {}, ctx) : await runSearch(b.input || {}, ctx); } catch (e) { out = { error: 'Directory search failed.' }; }
+        try { out = b.name === 'whats_on' ? await runWhatsOn(b.input || {}, ctx) : b.name === 'search_local_news' ? await runNews(b.input || {}, ctx) : await runSearch(b.input || {}, ctx); } catch (e) { out = { error: 'Directory search failed.' }; }
         results.push({ type: 'tool_result', tool_use_id: b.id, content: JSON.stringify(out) });
       }
       convo.push({ role: 'user', content: results });
@@ -235,7 +259,7 @@ exports.handler = async function (event) {
         seeAll = { q: t.q, count: ctx.categories[best], cat: best, catCount: ctx.categories[best], page: ctx.categoryPages[best] || 'places.html', boost: t.boost };
       }
     }
-    return reply(200, { reply: text.replace(/\s*[—–]\s*/g, ', '), places: mentioned, seeAll });
+    return reply(200, { reply: text.replace(/\s*[—–]\s*/g, ', '), places: mentioned, seeAll, newsLink: ctx.newsUsed ? 'local-news.html' : null });
   } catch (err) {
     return reply(502, { error: 'Nomad could not reach its brain just now. Please try again in a moment.' });
   }

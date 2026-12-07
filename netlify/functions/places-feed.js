@@ -363,4 +363,5 @@ exports.tokens = tokens;
 exports.km = km;
 exports.loadFeed = loadFeed;
 exports.sameName = sameName;
+exports.getKey = getKey;
 exports.clean = clean;
