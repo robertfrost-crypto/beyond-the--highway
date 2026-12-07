@@ -70,7 +70,17 @@
 
   function el(cls, text) { var d = document.createElement('div'); d.className = cls; if (text != null) d.textContent = text; return d; }
   function scroll() { log.scrollTop = log.scrollHeight; }
-  function add(role, text, cls) { var d = el('nmMsg ' + (role === 'user' ? 'u' : 'a') + (cls ? ' ' + cls : ''), text); log.appendChild(d); scroll(); return d; }
+  // Show **bold** and "- " list lines nicely, without ever inserting raw HTML.
+  function fill(d, text) {
+    String(text).split('\n').forEach(function (line, i) {
+      if (i) d.appendChild(document.createElement('br'));
+      var m = /^\s*[-*\u2022]\s+(.*)$/.exec(line); if (m) { d.appendChild(document.createTextNode('\u2022 ')); line = m[1]; }
+      line.split(/\*\*(.+?)\*\*/).forEach(function (part, j) {
+        if (j % 2) { var b = document.createElement('strong'); b.textContent = part; d.appendChild(b); } else if (part) d.appendChild(document.createTextNode(part));
+      });
+    });
+  }
+  function add(role, text, cls) { var d = el('nmMsg ' + (role === 'user' ? 'u' : 'a') + (cls ? ' ' + cls : '')); fill(d, text); log.appendChild(d); scroll(); return d; }
   function telHref(p) { return 'tel:' + String(p).replace(/[^\d+]/g, ''); }
   function addPlaces(list, seeAll) {
     if (!list || !list.length) return;

@@ -289,9 +289,12 @@ function search(feed, params, now) {
   const limit = Math.max(1, Math.min(30, parseInt(params.limit, 10) || 10));
   if (params.q) {
     const tk = tokens(params.q);
-    // With a location, a close match gets a bonus that fades out over about 5 km.
-    const near = p => origin ? Math.max(0, 3 - p.distanceKm * 0.6) : 0;
-    list = list.map(p => ({ p, s: scorePlace(p, tk, now) })).filter(x => x.s > 0).map(x => ({ p: x.p, s: x.s + near(x.p) })).sort((a, b) => b.s - a.s || a.p.name.localeCompare(b.p.name)).map(x => x.p);
+    // With a location, closeness comes first: places are grouped into 1.5 km bands from the visitor,
+    // nearest band first. Inside a band the best match wins (so a Local Favourite or Top Pick
+    // still leads among places in the same neighbourhood).
+    const band = p => origin ? Math.floor(p.distanceKm / 1.5) : 0;
+    list = list.map(p => ({ p, s: scorePlace(p, tk, now) })).filter(x => x.s > 0)
+      .sort((a, b) => band(a.p) - band(b.p) || b.s - a.s || (a.p.distanceKm || 0) - (b.p.distanceKm || 0) || a.p.name.localeCompare(b.p.name)).map(x => x.p);
   } else if (origin) {
     list.sort((a, b) => a.distanceKm - b.distanceKm);
   }
