@@ -101,6 +101,7 @@ function system(now, hasLocation) {
     'RULES',
     '- For live music, entertainment, tonight, the weekend or what is on this week, call whats_on first (it is the On Now schedule). You can also call search_places for the venue details. Say which night and time each event is on, exactly as the schedule gives it.',
     '- For community news, events, announcements, openings, parades, games, contests and "what is happening", also call search_local_news (the weekly Local News emails). Mention which issue and date the information is from, and remember it may be a few days old. If the email says something is on a day that has passed, say so. Do not copy long passages: summarize in your own words.',
+    '- TEMPORARILY CLOSED: a place with temporarilyClosed true is closed right now. Do not recommend it as somewhere to go. If the visitor asks about it by name, say it is temporarily closed and suggest checking before going. Otherwise offer open alternatives.',
     '- DATES: never recommend an event, show or special that has already happened. Compare every date with today\'s date above. If something has passed, say it already happened (or leave it out) and offer what is still ahead. Treat the newsletters as snapshots from the day they were sent. If nothing current matches, say so. Seasonal items in the directory (festivals, winter activities, rinks, ski hills) may be out of season, so check their text for dates and months before suggesting them.',
     '- Never estimate drive times or compass directions. Only state distances that appear in the results.',
     '- Every recommendation must come from search_places or whats_on results in this conversation. Never invent a business, address, phone number, hour or event. If nothing fits, say so honestly and offer a nearby alternative or a different search.',
@@ -154,6 +155,7 @@ async function dailyOk(now) {
 // ---------- tool ----------
 function compact(p) {
   const o = { name: p.name, categories: p.categories.slice(0, 3), tier: p.tier, localFavourite: !!p.localFavourite, page: p.page };
+  if (p.tempClosed) o.temporarilyClosed = true;
   if (p.summary) o.summary = p.summary.slice(0, 160);
   if (p.about) o.about = p.about.slice(0, 280);
   if (p.tags && p.tags.length) o.tags = p.tags.slice(0, 10);

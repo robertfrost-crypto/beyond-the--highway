@@ -65,6 +65,7 @@ body{margin:0;background:radial-gradient(circle at top,#163f24 0,#071c12 40%,#00
 .facility-main{min-width:0}
 .facility-main h2{margin:0 0 3px;font-size:15.5px;line-height:1.1;color:#fff;font-weight:850}
 .meta{font-size:11px;color:#cfe0c7;line-height:1.2;text-transform:uppercase;letter-spacing:.05em;font-weight:700}
+.tcBanner{display:inline-block;margin-top:5px;padding:3px 9px;border-radius:999px;background:#b3261e;color:#fff;font-size:11px;font-weight:800;letter-spacing:.03em}.tcBanner.big{display:block;margin:0 0 10px;padding:9px 12px;border-radius:12px;font-size:13px;text-align:center}
 .summaryLine{margin-top:4px;color:#bbc9b5;font-size:11px;line-height:1.3;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .arrow{font-size:22px;color:var(--button);text-shadow:0 0 8px rgba(109,240,68,.22);font-weight:900;transition:.2s transform;justify-self:center}
 .facility-wrap.open .arrow{transform:rotate(90deg)}
@@ -661,13 +662,14 @@ function render(){
         <div class="facility-main">
           <h2>${esc(it.title)} ${tierBadge}</h2>
           <div class="meta">${esc(cats(it).join(', '))} · ${loc}</div>
-          <div class="summaryLine">${esc(it.summary)}</div>
+          ${it.tempClosed?'<div class="tcBanner">Temporarily closed</div>':''}<div class="summaryLine">${esc(it.tempClosed?String(it.summary||'').replace(/^Temporarily closed\.\s*/i,''):it.summary)}</div>
         </div>
         <span class="arrow">›</span>
       </div>
       ${isPaid?richDetails(it,card,ic,loc,maps,site,phone,tierBadge,editMode,prevIdx,nextIdx):`<div class="details">
         <button class="closeBtn" type="button" aria-label="Close">×</button>
         <div class="detailHead"><span class="icon">${ic}</span><div><h3>${esc(it.title)}</h3><div class="dcat">${esc(cats(it).join(', '))}</div></div></div>
+        ${it.tempClosed?'<div class="tcBanner big">Temporarily closed. Check before you go.</div>':''}
         <div class="detailGrid">
           <div class="detailBox"><div class="label">Location</div><div class="value"><strong>${loc}</strong></div></div>
           ${sourceBox}

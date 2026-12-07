@@ -124,6 +124,7 @@ function buildFeed(data, now) {
     p.tags = cleanTags(p.tags.concat(it.tags || []));
     if (it.askMacNotes) { const n = clean(it.askMacNotes, 400); if (n && p.notes.indexOf(n) < 0) p.notes.push(n); }
     const sum = clean(it.summary, 240); if (sum.length > p.summary.length) p.summary = sum;
+    if (it.tempClosed) p.tempClosed = true;
     const ab = clean(stockClean(it.details), 600); if (ab.length > p.about.length) p.about = ab;
     if (!p.phone && it.phone) p.phone = clean(it.phone, 30);
     if (!p.website && it.website) p.website = clean(it.website, 200);
