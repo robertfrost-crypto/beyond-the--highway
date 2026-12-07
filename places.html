@@ -220,6 +220,11 @@ a.hubStrip{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-we
 .facility-wrap.paid.open>.facility{display:none}
 .richHero{position:relative;height:222px;background:#fff}
 .richHero img{display:block;width:100%;height:100%;object-fit:cover;-webkit-mask-image:linear-gradient(to bottom,#000 62%,rgba(0,0,0,0) 100%);mask-image:linear-gradient(to bottom,#000 62%,rgba(0,0,0,0) 100%)}
+.favChip{display:flex;justify-content:flex-end;margin-top:7px}
+.favChip span{display:inline-block;padding:2px 8px;border-radius:999px;border:1px solid rgba(242,177,52,.85);background:rgba(242,177,52,.12);color:#f2b134;font-size:9.5px;font-weight:900;letter-spacing:.07em;text-transform:uppercase}
+.favSeal{position:absolute;left:12px;top:12px;z-index:3;display:flex;align-items:center;gap:7px;padding:5px 11px 5px 6px;border-radius:999px;background:#fff;border:1px solid #101a3a;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+.favSeal b{display:flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:#f2b134;color:#101a3a;font-size:13px;line-height:1}
+.favSeal span{font-size:9.5px;font-weight:900;letter-spacing:.07em;text-transform:uppercase;color:#101a3a;line-height:1.1}
 .richHero.full img{object-fit:contain}
 .richHero.noimg{height:96px;display:flex;align-items:center;justify-content:center;font-size:42px;background:linear-gradient(180deg,#e6eefc,#fff)}
 .richHero .closeBtn{background:rgba(255,255,255,.9)!important;color:#101a3a!important;border:1px solid #111!important;z-index:3}
@@ -331,6 +336,10 @@ a.hubStrip{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-we
       <label class="full" style="display:flex; align-items:center; gap:8px; font-weight:normal;">
         <input id="fOnNow" type="checkbox" style="width:18px; height:18px;">
         🎤 This is an On Now venue (bars/theatres with a current live lineup show here on the map)
+      </label>
+      <label class="full" style="display:flex; align-items:center; gap:8px; font-weight:normal;">
+        <input id="fLocalFav" type="checkbox" style="width:18px; height:18px;">
+        ★ Local Favourite (shows a gold badge on the listing and the card)
       </label>
       <label class="full" style="display:flex; align-items:center; gap:8px; font-weight:normal;">
         <input id="fPatio" type="checkbox" style="width:18px; height:18px;">
@@ -986,7 +995,7 @@ function richDetails(it,card,ic,loc,maps,site,phone,tierBadge,editMode,prevIdx,n
   if(site&&b.website!==false) btns.push(`<a class="btn" data-track="website" target="_blank" rel="noopener" href="${esc(site)}">Website ↗</a>`);
   const admin=editMode?`<div class="richBtns"><button class="btn edit-card" type="button" data-idx="${it.idx}">Edit</button><button class="btn gold open-editor" type="button" data-idx="${it.idx}">Edit card ↗</button><button class="btn move-up" type="button" data-idx="${it.idx}" data-swap="${prevIdx}" ${prevIdx<0?'disabled':''}>↑ Move up</button><button class="btn move-down" type="button" data-idx="${it.idx}" data-swap="${nextIdx}" ${nextIdx<0?'disabled':''}>↓ Move down</button></div>`:'';
   return `<div class="details">
-    <div class="richHero${photo?(card.photoFull?' full':''):' noimg'}">${photo?`<img src="${esc(photo)}" alt="" style="object-position:${card.photoFull?50:_px}% ${card.photoFull?50:_py}%" loading="lazy" decoding="async">`:ic}<button class="closeBtn" type="button" aria-label="Close">×</button></div>
+    <div class="richHero${photo?(card.photoFull?' full':''):' noimg'}">${photo?`<img src="${esc(photo)}" alt="" style="object-position:${card.photoFull?50:_px}% ${card.photoFull?50:_py}%" loading="lazy" decoding="async">`:ic}<button class="closeBtn" type="button" aria-label="Close">×</button>${it.localFav?'<div class="favSeal"><b>\u2605</b><span>Local<br>Favourite</span></div>':''}</div>
     <div class="richBody">
       ${tierBadge}
       <h3>${esc(it.title)}</h3>
@@ -1045,6 +1054,7 @@ function render(){
           <h2>${esc(it.title)} ${tierBadge}</h2>
           <div class="meta">${esc(it.category)} · ${loc}</div>
           <div class="summaryLine">${esc(it.summary)}</div>
+          ${it.localFav?'<div class="favChip"><span>\u2605 Local Favourite</span></div>':''}
         </div>
         <span class="arrow">›</span>
       </div>
@@ -1088,8 +1098,8 @@ function render(){
   applyDeepLink();
 }
 
-function loadForm(idx){const it=items[idx]; $('editingIndex').value=idx; $('fTitle').value=it.title||''; $('fTier').value=it.tier||'Standard'; $('fOnNow').checked=!!it.onNow; $('fPatio').checked=!!it.patio; $('fNotify').checked=!!it.notify; $('fNotifyLabel').value=it.notifyLabel||''; $('fLink').value=it.website||''; $('fSummary').value=it.summary||''; $('fDetails').value=it.details||''; $('fButton').value=it.button||'Official / Source'; $('fImageUrl').value=it.map||''; openAdmin(); editMode=true; render(); $('fCategory').value=it.category||'Other'; window.scrollTo({top:$('adminPanel').offsetTop-20,behavior:'smooth'});}
-function clearForm(){['fTitle','fLink','fSummary','fDetails','fImageUrl','editingIndex','fNewCategory','fNotifyLabel'].forEach(id=>$(id).value=''); $('fButton').value='Official / Source'; $('fTier').value='Standard'; $('fOnNow').checked=false; $('fPatio').checked=false; $('fNotify').checked=false; $('fNewCategory').classList.add('hidden');}
+function loadForm(idx){const it=items[idx]; $('editingIndex').value=idx; $('fTitle').value=it.title||''; $('fTier').value=it.tier||'Standard'; $('fOnNow').checked=!!it.onNow; $('fLocalFav').checked=!!it.localFav; $('fPatio').checked=!!it.patio; $('fNotify').checked=!!it.notify; $('fNotifyLabel').value=it.notifyLabel||''; $('fLink').value=it.website||''; $('fSummary').value=it.summary||''; $('fDetails').value=it.details||''; $('fButton').value=it.button||'Official / Source'; $('fImageUrl').value=it.map||''; openAdmin(); editMode=true; render(); $('fCategory').value=it.category||'Other'; window.scrollTo({top:$('adminPanel').offsetTop-20,behavior:'smooth'});}
+function clearForm(){['fTitle','fLink','fSummary','fDetails','fImageUrl','editingIndex','fNewCategory','fNotifyLabel'].forEach(id=>$(id).value=''); $('fButton').value='Official / Source'; $('fTier').value='Standard'; $('fOnNow').checked=false; $('fLocalFav').checked=false; $('fPatio').checked=false; $('fNotify').checked=false; $('fNewCategory').classList.add('hidden');}
 function moveItem(idx,swapWith){if(swapWith<0||swapWith===idx) return; const tmp=items[idx]; items[idx]=items[swapWith]; items[swapWith]=tmp; saveLocal(); render();}
 function openAdmin(){$('adminPanel').classList.add('open'); editMode=true;}
 const ADMIN_GATE_KEY = 'bthAdminUnlocked';
@@ -1116,7 +1126,7 @@ $('newItem').onclick=clearForm;
 // Clear banner showing exactly which place is being edited
 function updateEditBanner(){const el=document.getElementById('editBanner'); if(!el) return; const i=$('editingIndex').value; if(i!=='' && items[Number(i)]){el.className='editBanner editing'; el.textContent='Editing: '+(items[Number(i)].title||'this place')+' ('+(items[Number(i)].category||'')+')';} else {el.className='editBanner'; el.textContent='Adding a new place';}}
 (function(){const lf=loadForm, cf=clearForm; loadForm=function(i){lf(i); updateEditBanner();}; clearForm=function(){cf(); updateEditBanner();};})();
-$('saveItem').onclick=async()=>{const idx=$('editingIndex').value; if(!$('fTitle').value.trim()){setSync('bad','<b>Not saved.</b> Type the place name first.'); return;} let cat=$('fCategory').value||'Other'; if(cat==='__new__'){cat=$('fNewCategory').value.trim()||'Other';} const it={title:$('fTitle').value.trim()||'Untitled place',category:cat,tier:$('fTier').value||'Standard',onNow:$('fOnNow').checked,patio:$('fPatio').checked,notify:$('fNotify').checked,notifyLabel:$('fNotifyLabel').value.trim(),website:normalizeUrl($('fLink').value.trim()),summary:$('fSummary').value.trim(),details:$('fDetails').value.trim(),button:$('fButton').value.trim()||'Official / Source',map:$('fImageUrl').value.trim(),location:'Fort McMurray Wood Buffalo'};
+$('saveItem').onclick=async()=>{const idx=$('editingIndex').value; if(!$('fTitle').value.trim()){setSync('bad','<b>Not saved.</b> Type the place name first.'); return;} let cat=$('fCategory').value||'Other'; if(cat==='__new__'){cat=$('fNewCategory').value.trim()||'Other';} const it={title:$('fTitle').value.trim()||'Untitled place',category:cat,tier:$('fTier').value||'Standard',onNow:$('fOnNow').checked,localFav:$('fLocalFav').checked,patio:$('fPatio').checked,notify:$('fNotify').checked,notifyLabel:$('fNotifyLabel').value.trim(),website:normalizeUrl($('fLink').value.trim()),summary:$('fSummary').value.trim(),details:$('fDetails').value.trim(),button:$('fButton').value.trim()||'Official / Source',map:$('fImageUrl').value.trim(),location:'Fort McMurray Wood Buffalo'};
   // Geocode the new/edited listing so it can be plotted on the map, without blocking the save if it fails.
   try {
     const geoRes = await fetch('/.netlify/functions/geocode-place-single', {
