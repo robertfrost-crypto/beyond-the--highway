@@ -101,6 +101,12 @@ details.more .in{padding:0 14px 14px}
 .hwBrk>span{font-size:13px;color:var(--soft);font-weight:600}
 .hwRow.isClosed .hwTimes,.hwRow.isClosed .hwBrk{opacity:.35;pointer-events:none}
 .hwMsg{margin:10px 0 0;font-size:13.5px;color:#b3261e;font-weight:700}.hwMsg:empty{display:none}
+/* special dates */
+.spRow{border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:10px;background:#fff}
+.spTop{display:flex;gap:8px;align-items:center}.spTop input{flex:1;min-width:0}
+.spRow .spLabel{margin-top:8px}
+.spRow .hwCl{margin-top:10px}
+.spRow.isClosed .hwTimes{opacity:.35;pointer-events:none}
 /* feature tags */
 .fchips{display:flex;flex-wrap:wrap;gap:8px}
 .fchip{font:inherit;font-size:14px;font-weight:700;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);cursor:pointer}
@@ -210,6 +216,13 @@ details.more .in{padding:0 14px 14px}
         <textarea id="hours" maxlength="300" placeholder="Mon to Sat 4pm to 10pm&#10;Sun closed"></textarea>
         <p class="h" style="margin:6px 0 0">Fill in the opening hours above and these are replaced.</p>
       </div>
+      <label class="f">Holidays and special dates</label>
+      <p class="h" style="margin:0 0 10px">Closed on a holiday, or different hours on one day? Add it here. It replaces your weekly hours for that date, and visitors see it ahead of time.</p>
+      <div class="fchips" id="spQuick"></div>
+      <div id="spList"></div>
+      <button class="btn sm" type="button" id="spAdd" style="margin-top:10px">+ Add a date</button>
+      <p class="hwMsg" id="spMsg"></p>
+
       <label class="f" for="hoursNote">Hours note (optional)</label>
       <input id="hoursNote" type="text" maxlength="90" placeholder="Closed Christmas Day">
 
@@ -417,12 +430,63 @@ function initHW(){
 }
 $('hoursNote').addEventListener('input',function(){refreshPreview();});
 
+/* ---------- holidays and special dates ---------- */
+var sp=[];
+function spToday(){var f=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Edmonton',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
+  function g(t){return (f.filter(function(p){return p.type===t;})[0]||{}).value;} return g('year')+'-'+g('month')+'-'+g('day');}
+function spYMD(y,m,d){var t=new Date(Date.UTC(y,m-1,d));return t.getUTCFullYear()+'-'+('0'+(t.getUTCMonth()+1)).slice(-2)+'-'+('0'+t.getUTCDate()).slice(-2);}
+function spNthMon(y,m,n){var first=new Date(Date.UTC(y,m-1,1)).getUTCDay();return 1+((8-first)%7)+(n-1)*7;}
+function spEaster(y){var a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=((h+l-7*m+114)%31)+1;return [mo,da];}
+function spHolidays(y){
+  var e=spEaster(y), vic=24-((new Date(Date.UTC(y,4,24)).getUTCDay()+6)%7);
+  return [['New Year\'s Day',spYMD(y,1,1)],['Family Day',spYMD(y,2,spNthMon(y,2,3))],['Good Friday',spYMD(y,e[0],e[1]-2)],['Victoria Day',spYMD(y,5,vic)],['Canada Day',spYMD(y,7,1)],['Heritage Day',spYMD(y,8,spNthMon(y,8,1))],['Labour Day',spYMD(y,9,spNthMon(y,9,1))],['Thanksgiving',spYMD(y,10,spNthMon(y,10,2))],['Remembrance Day',spYMD(y,11,11)],['Christmas Day',spYMD(y,12,25)],['Boxing Day',spYMD(y,12,26)]];
+}
+function spDateText(ymd){var p=ymd.split('-').map(Number);return new Date(Date.UTC(p[0],p[1]-1,p[2])).toLocaleDateString('en-CA',{weekday:'short',month:'short',day:'numeric',timeZone:'UTC'});}
+function spClean(x){x=x||{};return {date:/^\d{4}-\d{2}-\d{2}$/.test(x.date||'')?x.date:'',label:String(x.label||'').slice(0,40),closed:!!x.closed,from:hwT(x.from),to:hwT(x.to)};}
+function spValid(x){return !!x.date&&(x.closed||(hwMin(x.from)!==null&&hwMin(x.to)!==null));}
+function spSaved(){var t=spToday();return sp.filter(function(x){return spValid(x)&&x.date>=t;}).sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:0;});}
+function spLine(x){return spDateText(x.date)+(x.label?' \u00b7 '+x.label:'')+' \u00b7 '+(x.closed?'Closed':hwFmt(x.from)+' to '+hwFmt(x.to));}
+function spPreviewLines(){var t=spToday(),p=t.split('-').map(Number),t0=Date.UTC(p[0],p[1]-1,p[2]);
+  return spSaved().filter(function(x){var q=x.date.split('-').map(Number);return (Date.UTC(q[0],q[1]-1,q[2])-t0)/86400000<=30;}).slice(0,4).map(spLine);}
+function spRowHTML(x,i){
+  return '<div class="spRow'+(x.closed?' isClosed':'')+'" data-i="'+i+'">'+
+    '<div class="spTop"><input type="date" class="spDate" min="'+spToday()+'" value="'+x.date+'"><button type="button" class="x spDel" aria-label="Remove this date">&times;</button></div>'+
+    '<input type="text" class="spLabel" maxlength="40" placeholder="Label (optional), e.g. Christmas Day" value="'+esc(x.label)+'">'+
+    '<label class="hwCl"><input type="checkbox" class="spClosed"'+(x.closed?' checked':'')+'> Closed all day</label>'+
+    '<div class="hwTimes"><label>Opens<input type="time" class="spFrom" value="'+x.from+'"></label><label>Closes<input type="time" class="spTo" value="'+x.to+'"></label></div></div>';
+}
+function renderSP(){
+  var t=spToday(), have={};sp.forEach(function(x){have[x.date]=1;});
+  var up=[];[+t.slice(0,4),+t.slice(0,4)+1].forEach(function(y){spHolidays(y).forEach(function(h){if(h[1]>=t&&!have[h[1]])up.push(h);});});
+  up.sort(function(a,b){return a[1]<b[1]?-1:1;});
+  $('spQuick').innerHTML=up.slice(0,6).map(function(h){return '<button type="button" class="fchip" data-d="'+h[1]+'" data-l="'+esc(h[0])+'">'+esc(h[0])+' \u00b7 '+esc(spDateText(h[1]).replace(/^[A-Za-z]+, /,''))+'</button>';}).join('');
+  var order=sp.map(function(x,i){return i;}).sort(function(a,b){var x=sp[a].date||'9999',y=sp[b].date||'9999';return x<y?-1:x>y?1:0;});
+  $('spList').innerHTML=order.map(function(i){return spRowHTML(sp[i],i);}).join('');
+  spCheck();
+}
+function spCheck(){
+  var bad=sp.some(function(x){return !spValid(x);});
+  $('spMsg').textContent=bad?'Each date needs a date, and either Closed or an opening and closing time. Incomplete ones are not saved.':'';
+}
+$('spQuick').addEventListener('click',function(e){var b=e.target.closest('.fchip');if(!b)return;sp.push({date:b.getAttribute('data-d'),label:b.getAttribute('data-l'),closed:true,from:'',to:''});renderSP();refreshPreview();});
+$('spAdd').addEventListener('click',function(){if(sp.length>=40)return;sp.push({date:'',label:'',closed:true,from:'',to:''});renderSP();});
+function spRead(e){
+  var row=e.target.closest&&e.target.closest('.spRow');if(!row)return;
+  var i=+row.getAttribute('data-i');if(!sp[i])return;
+  sp[i]=spClean({date:row.querySelector('.spDate').value,label:row.querySelector('.spLabel').value,closed:row.querySelector('.spClosed').checked,from:row.querySelector('.spFrom').value,to:row.querySelector('.spTo').value});
+  row.classList.toggle('isClosed',sp[i].closed);spCheck();refreshPreview();
+}
+$('spList').addEventListener('input',spRead);
+$('spList').addEventListener('change',function(e){spRead(e);if(e.target.classList&&e.target.classList.contains('spDate')){renderSP();}});
+$('spList').addEventListener('click',function(e){var d=e.target.closest('.spDel');if(!d)return;var i=+d.closest('.spRow').getAttribute('data-i');sp.splice(i,1);renderSP();refreshPreview();});
+function initSP(){var t=spToday();sp=(Array.isArray(card.hoursSpecial)?card.hoursSpecial:[]).map(spClean).filter(function(x){return x.date&&x.date>=t;}).slice(0,40);renderSP();}
+
 /* ---------- live preview ---------- */
 function refreshPreview(){
   $('pvName').textContent=place.title||card.placeTitle||'Your business';
   $('pvCat').textContent=(place.category||'');
   var t=$('tagline').value.trim(), el=$('pvTag'); el.textContent=t||'Your description shows here'; el.classList.toggle('empty',!t);
-  var hrs=currentHoursText(), hn=$('hoursNote').value.trim(); if(hn)hrs=(hrs?hrs+'\n':'')+hn;
+  var hrs=currentHoursText(), hn=$('hoursNote').value.trim(); var spl=spPreviewLines(); if(spl.length)hrs=(hrs?hrs+'\n':'')+spl.join('\n'); if(hn)hrs=(hrs?hrs+'\n':'')+hn;
   var he=$('pvHours'); he.hidden=!hrs; he.textContent=hrs;
   var img=$('pvImg'),ph=$('pvPh'),full=$('photoFull').checked;
   if(card.photo){img.src=card.photo;img.hidden=false;ph.hidden=true;img.style.objectPosition=full?'50% 50%':pos.x+'% '+pos.y+'%';$('pvHero').classList.toggle('full',full);}
@@ -485,7 +549,7 @@ $('featNew').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preven
 /* ---------- saving ---------- */
 function say(t,err){var s=$('saved');s.textContent=t;s.className='saved'+(err?' err':'');}
 function save(){
-  var upd={photo:card.photo||'',photoPos:{x:pos.x,y:pos.y},photoFull:$('photoFull').checked,tagline:$('tagline').value.trim(),hours:currentHoursText(),hoursWeek:hwAny()?hw:null,hoursNote:$('hoursNote').value.trim(),phone:$('phone').value.trim(),bookUrl:$('bookUrl').value.trim(),bookLabel:$('bookLabel').value,
+  var upd={photo:card.photo||'',photoPos:{x:pos.x,y:pos.y},photoFull:$('photoFull').checked,tagline:$('tagline').value.trim(),hours:currentHoursText(),hoursWeek:hwAny()?hw:null,hoursNote:$('hoursNote').value.trim(),hoursSpecial:spSaved(),phone:$('phone').value.trim(),bookUrl:$('bookUrl').value.trim(),bookLabel:$('bookLabel').value,
     buttons:{book:$('bBook').checked,menu:$('bMenu').checked,call:$('bCall').checked,directions:$('bDir').checked,website:$('bWeb').checked},
     menu:{sections:cleanMenu(),photos:menuPhotos,showPhotos:$('mShowPics').checked,hidePrices:!$('mPrices').checked,updatedAt:new Date().toISOString()}};
   if(featPreset)upd.tags=tags.slice();
@@ -561,7 +625,7 @@ function init(){
       $('mPrices').checked=!(card.menu&&card.menu.hidePrices);$('mShowPics').checked=!(card.menu&&card.menu.showPhotos===false);
       if(card.photo||card.tagline||(card.menu&&((card.menu.sections||[]).length||menuPhotos.length)))$('intro').textContent='Welcome back. Change anything below and tap Next. Your card updates as soon as it saves.';
       if(q.get('from')!=='sales')$('seeCard').href=isLocal?'local-business.html':'places.html';
-      initFeat();initHW();thumbs();renderMenu();refreshPreview();
+      initFeat();initHW();initSP();thumbs();renderMenu();refreshPreview();
       $('app').hidden=false;$('navBar').hidden=false;show(0);
     });
   }).catch(function(){$('bad').hidden=false;});
