@@ -244,8 +244,9 @@ const STOP = new Set(['small', 'big', 'nice', 'a', 'an', 'the', 'in', 'on', 'at'
 
 // Everyday words -> directory words. Built in, plus a big shared list, plus words approved in the nomad_synonyms entry.
 const VOCAB = require('./_nomad-vocab.js');
-let LEARNED = {};
-function setLearned(obj) { LEARNED = obj && typeof obj === 'object' ? obj : {}; }
+let LEARNED = {}, LEARNED_P = {};
+// nomad_synonyms = { words: { word: [..] }, phrases: { 'great night out': { to: [..], n, last } } }. Words are approved by hand, phrases are learned from chats.
+function setLearned(obj) { const o = obj && typeof obj === 'object' ? obj : {}; LEARNED = o.words && typeof o.words === 'object' ? o.words : {}; LEARNED_P = o.phrases && typeof o.phrases === 'object' ? o.phrases : {}; }
 const syn = t => [].concat(SYNONYMS[t] || [], VOCAB[t] || [], Array.isArray(LEARNED[t]) ? LEARNED[t].map(String) : []);
 
 function tokens(q) {
@@ -256,6 +257,9 @@ function tokens(q) {
     syn(t).forEach(s => extra.add(s));
     if (t.length > 3 && t.endsWith('s')) set.add(t.slice(0, -1));
   });
+  // Whole phrases Nomad has learned, e.g. "great night out" -> live music, bars.
+  const nq = ' ' + norm(q) + ' ';
+  Object.keys(LEARNED_P).forEach(k => { if (nq.indexOf(' ' + k + ' ') > -1 && LEARNED_P[k] && Array.isArray(LEARNED_P[k].to)) LEARNED_P[k].to.forEach(s => extra.add(String(s))); });
   return { main: Array.from(set), extra: Array.from(extra) };
 }
 function hay(s) { return ' ' + norm(s) + ' '; }
@@ -382,3 +386,4 @@ exports.loadFeed = loadFeed;
 exports.sameName = sameName;
 exports.getKey = getKey;
 exports.clean = clean;
+exports.setLearned = setLearned;

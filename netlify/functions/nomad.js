@@ -36,7 +36,8 @@ const TOOL = {
       near_me: { type: 'boolean', description: 'Rank by distance from the visitor. Only works if the visitor shared their location.' },
       near_place: { type: 'string', description: 'Rank by distance from a named place in the directory, e.g. "The Keg".' },
       radius_km: { type: 'number', description: 'Optional maximum distance in km when near_me or near_place is used.' },
-      limit: { type: 'integer', description: 'How many results, 1 to 8. Default 5.' }
+      limit: { type: 'integer', description: 'How many results, 1 to 8. Default 5.' },
+      earlier_request: { type: 'string', description: 'Only when the visitor is following up on an earlier request that found nothing: their earlier words, exactly as they said them (e.g. "great night out"). q should then be what they now say they want.' }
     }
   }
 };
@@ -102,6 +103,7 @@ function system(now, hasLocation) {
     '- For live music, entertainment, tonight, the weekend or what is on this week, call whats_on first (it is the On Now schedule). You can also call search_places for the venue details. Say which night and time each event is on, exactly as the schedule gives it.',
     '- For community news, events, announcements, openings, parades, games, contests and "what is happening", also call search_local_news (the weekly Local News emails). Mention which issue and date the information is from, and remember it may be a few days old. If the email says something is on a day that has passed, say so. Do not copy long passages: summarize in your own words.',
     '- A place with distanceNote has no distance on file. You may still offer it as another option, but say its distance is not known and never call it close or nearby.',
+    '- NOTHING FOUND: if a search finds nothing for a vague request like "a great night out", do not guess and do not make anything up. Ask one friendly question about what they feel like doing (for example live music, dinner, drinks, something with kids). When they answer, search for that, and pass their earlier words in earlier_request.',
     '- OPTIONS: when a visitor asks where to eat, stay or go and several places fit, show 3 or 4 of them, not just one. Lead with the best fit, and mention if the top one is closed right now so they have a backup.',
     '- TEMPORARILY CLOSED: a place with temporarilyClosed true is closed right now. Do not recommend it as somewhere to go. If the visitor asks about it by name, say it is temporarily closed and suggest checking before going. Otherwise offer open alternatives.',
     '- DATES: never recommend an event, show or special that has already happened. Compare every date with today\'s date above. If something has passed, say it already happened (or leave it out) and offer what is still ahead. Treat the newsletters as snapshots from the day they were sent. If nothing current matches, say so. Seasonal items in the directory (festivals, winter activities, rinks, ski hills) may be out of season, so check their text for dates and months before suggesting them.',
@@ -189,6 +191,34 @@ async function logMiss(term, day) {
   } catch (e) { /* logging is best effort */ }
 }
 
+// A visitor asked something vague that found nothing, then told Nomad what they meant and that found places.
+// Remember the vague phrase so next time it already knows. Safe by design: it only applies to that exact phrase,
+// only if the phrase still finds nothing by itself, and it stores directory category names, not visitor text.
+async function learnPhrase(phrase, places, feed, ctx) {
+  try {
+    const norm = s => String(s || '').toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+    const key = norm(phrase);
+    const words = key ? key.split(' ') : [];
+    if (key.length < 5 || key.length > 50 || words.length < 2 || words.length > 6) return;
+    if (feedLib.search(feed, { q: phrase, limit: 1 }, ctx.now).count > 0) return;      // it already works, nothing to learn
+    const to = [];
+    places.slice(0, 4).forEach(p => (p.categories || []).slice(0, 2).forEach(c => { if (c && to.indexOf(c.toLowerCase()) < 0) to.push(c.toLowerCase()); }));
+    if (!to.length) return;
+    const h = { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' };
+    const r = await fetch(`${SB}/rest/v1/bth_content?key=eq.nomad_synonyms&select=data`, { headers: h });
+    const rows = r.ok ? await r.json() : [];
+    const data = rows[0] && rows[0].data && typeof rows[0].data === 'object' ? rows[0].data : {};
+    const phrases = data.phrases && typeof data.phrases === 'object' ? data.phrases : {};
+    const cur = phrases[key] || { to: [], n: 0 };
+    to.forEach(c => { if (cur.to.indexOf(c) < 0 && cur.to.length < 8) cur.to.push(c); });
+    cur.n = (cur.n || 0) + 1; cur.last = new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(ctx.now);
+    phrases[key] = cur;
+    const ks = Object.keys(phrases);
+    if (ks.length > 100) ks.sort((a, b) => String(phrases[a].last).localeCompare(String(phrases[b].last))).slice(0, ks.length - 100).forEach(k => delete phrases[k]);
+    await fetch(`${SB}/rest/v1/bth_content?on_conflict=key`, { method: 'POST', headers: Object.assign({ Prefer: 'resolution=merge-duplicates' }, h), body: JSON.stringify({ key: 'nomad_synonyms', data: Object.assign({}, data, { phrases }) }) });
+  } catch (e) { /* best effort */ }
+}
+
 async function runSearch(input, ctx) {
   const { raw } = await feedLib.loadFeed();
   const feed = feedLib.buildFeed(raw, ctx.now);
@@ -202,6 +232,7 @@ async function runSearch(input, ctx) {
   const places = res.places.map(compact);
   places.forEach(p => ctx.seen.set(p.name, p));
   const term = String(input.q || input.category || '').trim().slice(0, 60);
+  if (res.count > 0 && input.earlier_request) await learnPhrase(String(input.earlier_request), places, feed, ctx);
   if (res.count === 0 && term) await logMiss(term, new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(ctx.now));
   // Remember which search found each place, so the "See all" button matches what the answer actually mentions.
   const tk = feedLib.tokens(String(input.q || input.category || ''));
