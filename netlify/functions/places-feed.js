@@ -256,14 +256,14 @@ function hay(s) { return ' ' + norm(s) + ' '; }
 function scorePlace(p, tk, now) {
   let s = 0;
   const name = hay(p.name), cats = hay(p.categories.join(' ')), tags = hay(p.tags.join(' ')),
-    text = hay([p.summary, p.about, p.notes].join(' ')), rec = hay(((p.recommendations && p.recommendations.quotes) || []).join(' '));
+    text = hay([p.summary, p.about, p.notes].join(' ')), show = hay(p.lineup ? p.lineup.thisWeek.concat(p.lineup.upcoming).map(e => e.what + ' ' + e.when).join(' ') : ''), rec = hay(((p.recommendations && p.recommendations.quotes) || []).join(' '));
   const hit = (h, t) => h.indexOf(' ' + t) > -1 || h.indexOf(t + ' ') > -1 && t.length > 3;
   tk.main.forEach(t => {
-    if (hit(name, t)) s += 6; if (hit(tags, t)) s += 5; if (hit(cats, t)) s += 4; if (hit(text, t)) s += 2; if (hit(rec, t)) s += 3;
+    if (hit(name, t)) s += 6; if (hit(tags, t)) s += 5; if (hit(cats, t)) s += 4; if (hit(text, t)) s += 2; if (hit(rec, t)) s += 3; if (hit(show, t)) s += 4;
   });
   tk.extra.forEach(t => {
     const parts = norm(t); if (!parts) return;
-    if (tags.indexOf(' ' + parts) > -1) s += 3; if (cats.indexOf(' ' + parts) > -1) s += 2.5; if (text.indexOf(' ' + parts) > -1) s += 1; if (rec.indexOf(' ' + parts) > -1) s += 1.5;
+    if (tags.indexOf(' ' + parts) > -1) s += 3; if (cats.indexOf(' ' + parts) > -1) s += 2.5; if (text.indexOf(' ' + parts) > -1) s += 1; if (rec.indexOf(' ' + parts) > -1) s += 1.5; if (show.indexOf(' ' + parts) > -1) s += 3;
   });
   if (s <= 0) return 0;
   if (p.localFavourite) s += 3;
@@ -362,3 +362,5 @@ exports.openStatus = openStatus;
 exports.tokens = tokens;
 exports.km = km;
 exports.loadFeed = loadFeed;
+exports.sameName = sameName;
+exports.clean = clean;

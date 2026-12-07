@@ -40,6 +40,12 @@ const TOOL = {
   }
 };
 
+const TOOL_ON_NOW = {
+  name: 'whats_on',
+  description: 'This week\'s On Now schedule: live music, karaoke, trivia, DJs, specials and other events at Fort McMurray venues. Use it first for anything about live music, entertainment, tonight, this weekend or what is on this week. Pass a keyword to filter (for example "live music"), or leave it empty for the whole week.',
+  input_schema: { type: 'object', properties: { keyword: { type: 'string', description: 'Optional, e.g. "live music", "karaoke", "trivia", "DJ".' } } }
+};
+
 function system(now, hasLocation) {
   const when = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, dateStyle: 'full', timeStyle: 'short' }).format(now);
   return [
@@ -47,7 +53,9 @@ function system(now, hasLocation) {
     'It is ' + when + ' in Fort McMurray. ' + (hasLocation ? 'The visitor has shared their location, so near_me works.' : 'The visitor has not shared their location. If they ask for something close to them, search normally and mention they can tap "Near me" to share their location, or name a place they are near.'),
     '',
     'RULES',
-    '- Every recommendation must come from search_places results in this conversation. Never invent a business, address, phone number, hour or event. If nothing fits, say so honestly and offer a nearby alternative or a different search.',
+    '- For live music, entertainment, tonight, the weekend or what is on this week, call whats_on first (it is the On Now schedule). You can also call search_places for the venue details. Say which night and time each event is on, exactly as the schedule gives it.',
+    '- Never estimate drive times or compass directions. Only state distances that appear in the results.',
+    '- Every recommendation must come from search_places or whats_on results in this conversation. Never invent a business, address, phone number, hour or event. If nothing fits, say so honestly and offer a nearby alternative or a different search.',
     '- For "close to me", "nearby" or "nearest" requests, results are sorted nearest first. The first result is the nearest. The next two may be featured listings (Top Pick, Spotlight or Featured) that are a little farther away: keep them in that order, give each distance, and say they are featured listings. Show up to 4 places.',
     '- Results are ranked best first. Put Local Favourites first, then Top Picks and Spotlights, then the rest. Say "Local Favourite" for flagged places. For a Top Pick or Spotlight, say it is a featured listing on Beyond the Highway. Never claim a place is the best or the cheapest unless the data says so.',
     '- If nothing in the directory fits, say so in a sentence and offer to search something related. Never send people to Google, Google Maps or other websites to search, and never suggest businesses that are not in the results.',
@@ -131,11 +139,38 @@ async function runSearch(input, ctx) {
   return { count: res.count, shown: places.length, note, places, tip: res.count === 0 ? 'No matches. Try simpler words or a broader category.' : undefined };
 }
 
+async function runWhatsOn(input, ctx) {
+  const { raw } = await feedLib.loadFeed();
+  const on = raw.onnow && Array.isArray(raw.onnow.venues) ? raw.onnow : null;
+  if (!on) return { note: 'There is no On Now schedule posted right now.' };
+  const feed = feedLib.buildFeed(raw, ctx.now);
+  const tk = String(input.keyword || '').trim() ? feedLib.tokens(input.keyword) : null;
+  const words = tk ? tk.main.concat(tk.extra).map(w => w.toLowerCase()) : [];
+  const has = txt => !words.length || words.some(w => String(txt || '').toLowerCase().indexOf(w) > -1);
+  const cleanT = (v, n) => feedLib.clean(v, n);
+  const venues = [];
+  on.venues.forEach(v => {
+    if (!v || !(v.events || []).length) return;
+    const evs = v.events.filter(e => has(e.n) || has(e.d) || has(v.venue)).slice(0, 8).map(e => ({ when: cleanT(e.d, 40), what: cleanT(e.n, 120) }));
+    if (!evs.length) return;
+    const pl = feed.places.find(p => feedLib.sameName(p.name, v.venue));
+    if (pl) {
+      let c = compact(pl);
+      if (ctx.lat !== null && pl.lat !== null) c.distanceKm = Math.round(feedLib.km(ctx.lat, ctx.lng, pl.lat, pl.lng) * 10) / 10;
+      ctx.seen.set(c.name, c);
+    }
+    venues.push({ venue: cleanT(v.venue, 80), inDirectory: !!pl, distanceKm: pl && ctx.lat !== null && pl.lat !== null ? Math.round(feedLib.km(ctx.lat, ctx.lng, pl.lat, pl.lng) * 10) / 10 : undefined, events: evs });
+  });
+  if (ctx.lat !== null) venues.sort((a, b) => (a.distanceKm === undefined ? 999 : a.distanceKm) - (b.distanceKm === undefined ? 999 : b.distanceKm));
+  const upcoming = (on.upcoming || []).filter(u => u && (has(u.n) || has(u.v))).slice(0, 8).map(u => ({ when: cleanT(u.d, 40), what: cleanT(u.n, 120), venue: cleanT(u.v, 80) }));
+  return { range: cleanT(on.range, 40), venues: venues.slice(0, 10), upcoming, note: venues.length || upcoming.length ? '' : 'Nothing matching is on the posted schedule this week.' };
+}
+
 async function callClaude(messages, now, hasLocation) {
   const r = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: { 'x-api-key': API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-    body: JSON.stringify({ model: MODEL, max_tokens: 700, system: system(now, hasLocation), tools: [TOOL], messages })
+    body: JSON.stringify({ model: MODEL, max_tokens: 700, system: system(now, hasLocation), tools: [TOOL, TOOL_ON_NOW], messages })
   });
   if (!r.ok) throw new Error('claude ' + r.status);
   return r.json();
@@ -176,7 +211,7 @@ exports.handler = async function (event) {
       for (const b of resp.content) {
         if (b.type !== 'tool_use') continue;
         let out;
-        try { out = await runSearch(b.input || {}, ctx); } catch (e) { out = { error: 'Directory search failed.' }; }
+        try { out = b.name === 'whats_on' ? await runWhatsOn(b.input || {}, ctx) : await runSearch(b.input || {}, ctx); } catch (e) { out = { error: 'Directory search failed.' }; }
         results.push({ type: 'tool_result', tool_use_id: b.id, content: JSON.stringify(out) });
       }
       convo.push({ role: 'user', content: results });
