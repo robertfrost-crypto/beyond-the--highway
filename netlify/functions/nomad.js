@@ -172,6 +172,23 @@ function compact(p) {
   if (p.hasPatio) o.patio = true;
   return o;
 }
+// Searches that found nothing are kept (just the search words, no visitor details) so we can see what
+// people ask for and approve new words in the nomad_synonyms entry. Nothing here changes Nomad by itself.
+async function logMiss(term, day) {
+  if (!term || term.length < 2) return;
+  try {
+    const h = { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' };
+    const r = await fetch(`${SB}/rest/v1/bth_content?key=eq.nomad_misses&select=data`, { headers: h });
+    const rows = r.ok ? await r.json() : [];
+    const items = rows[0] && rows[0].data && rows[0].data.items ? rows[0].data.items : {};
+    const k = term.toLowerCase();
+    items[k] = { n: ((items[k] && items[k].n) || 0) + 1, last: day };
+    const keys = Object.keys(items);
+    if (keys.length > 150) keys.sort((x, y) => String(items[x].last).localeCompare(String(items[y].last))).slice(0, keys.length - 150).forEach(x => delete items[x]);
+    await fetch(`${SB}/rest/v1/bth_content?on_conflict=key`, { method: 'POST', headers: Object.assign({ Prefer: 'resolution=merge-duplicates' }, h), body: JSON.stringify({ key: 'nomad_misses', data: { items } }) });
+  } catch (e) { /* logging is best effort */ }
+}
+
 async function runSearch(input, ctx) {
   const { raw } = await feedLib.loadFeed();
   const feed = feedLib.buildFeed(raw, ctx.now);
@@ -185,6 +202,7 @@ async function runSearch(input, ctx) {
   const places = res.places.map(compact);
   places.forEach(p => ctx.seen.set(p.name, p));
   const term = String(input.q || input.category || '').trim().slice(0, 60);
+  if (res.count === 0 && term) await logMiss(term, new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(ctx.now));
   // Remember which search found each place, so the "See all" button matches what the answer actually mentions.
   const tk = feedLib.tokens(String(input.q || input.category || ''));
   places.forEach(p => { ctx.seenTerm.set(p.name, { q: String(input.q || input.category || '').slice(0, 60), boost: tk.main.concat(tk.extra).slice(0, 5) }); });

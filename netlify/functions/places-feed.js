@@ -229,12 +229,6 @@ const SYNONYMS = {
   dinner: ['restaurants', 'fine dining', 'dining'],
   lunch: ['restaurants', 'fast food', 'cafe'],
   steak: ['steakhouse', 'fine dining'],
-  upscale: ['fine dining', 'steakhouse', 'elegant', 'cocktails', 'wine'],
-  fancy: ['upscale', 'fine dining', 'steakhouse'],
-  elegant: ['upscale', 'fine dining'],
-  romantic: ['upscale', 'fine dining', 'date night', 'wine'],
-  date: ['romantic', 'fine dining', 'upscale'],
-  anniversary: ['romantic', 'fine dining', 'upscale'],
   fishing: ['lakes', 'outfitters', 'fish'],
   hiking: ['trails', 'walking'],
   skate: ['skating', 'rinks', 'skate parks'],
@@ -248,12 +242,18 @@ const SYNONYMS = {
 };
 const STOP = new Set(['small', 'big', 'nice', 'a', 'an', 'the', 'in', 'on', 'at', 'for', 'to', 'of', 'and', 'or', 'me', 'my', 'i', 'is', 'are', 'near', 'best', 'good', 'great', 'where', 'what', 'find', 'any', 'some', 'there', 'town', 'fort', 'mcmurray', 'around', 'looking', 'need', 'want', 'with', 'that', 'can', 'get']);
 
+// Everyday words -> directory words. Built in, plus a big shared list, plus words approved in the nomad_synonyms entry.
+const VOCAB = require('./_nomad-vocab.js');
+let LEARNED = {};
+function setLearned(obj) { LEARNED = obj && typeof obj === 'object' ? obj : {}; }
+const syn = t => [].concat(SYNONYMS[t] || [], VOCAB[t] || [], Array.isArray(LEARNED[t]) ? LEARNED[t].map(String) : []);
+
 function tokens(q) {
   const base = norm(q).split(' ').filter(t => t && !STOP.has(t));
   const set = new Set(base);
   const extra = new Set();
   base.forEach(t => {
-    (SYNONYMS[t] || []).forEach(s => extra.add(s));
+    syn(t).forEach(s => extra.add(s));
     if (t.length > 3 && t.endsWith('s')) set.add(t.slice(0, -1));
   });
   return { main: Array.from(set), extra: Array.from(extra) };
@@ -349,7 +349,8 @@ async function getKey(key) {
 let cache = null, cacheAt = 0;
 async function loadFeed() {
   if (cache && Date.now() - cacheAt < 60 * 1000) return cache;
-  const [items, local, cards, onnow, recs] = await Promise.all([getKey('places_items'), getKey('local_business_items'), getKey('places_cards'), getKey('onnow_content'), getKey('recommendations_live')]);
+  const [items, local, cards, onnow, recs, learned] = await Promise.all([getKey('places_items'), getKey('local_business_items'), getKey('places_cards'), getKey('onnow_content'), getKey('recommendations_live'), getKey('nomad_synonyms').catch(() => null)]);
+  setLearned(learned);
   cache = { raw: { items, local, cards, onnow, recs } }; cacheAt = Date.now();
   return cache;
 }
