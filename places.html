@@ -89,6 +89,11 @@ body{margin:0;background:radial-gradient(circle at top,#163f24 0,#071c12 40%,#00
 .about p{margin:0;color:#eef6ea;font-size:11.5px;line-height:1.42}
 
 /* ---- Admin ---- */
+.saveBlock{margin:6px 0 4px}
+.adminPanel .saveBig{display:block;width:100%;padding:15px 14px;border-radius:12px;border:1px solid #111!important;background:#2a55e0!important;color:#fff!important;font-size:16px;font-weight:850;letter-spacing:.02em;cursor:pointer}
+.saveHint{margin:7px 2px 0;font-size:12px;color:#4d587a;text-align:center}
+.saveSub{display:flex;gap:8px;margin-top:10px}
+.saveSub .btn{flex:1;justify-content:center}
 .adminPanel{display:none;margin:12px 0;padding:14px;border:1px solid rgba(109,240,68,.48);border-radius:16px;background:rgba(4,28,18,.97);box-shadow:0 0 16px rgba(109,240,68,.12)}
 .adminPanel.open{display:block}
 .adminPanel h3{margin:0 0 6px;font-size:16px;color:#fff}
@@ -356,6 +361,11 @@ a.hubStrip{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-we
       <input id="fButton" placeholder="Source button label, e.g. Official / Source">
       <input id="fImageUrl" placeholder="Maps link (optional, blank = search Google Maps)">
       <input id="editingIndex" type="hidden" value="">
+      <div class="saveBlock full">
+        <button class="saveBig" id="saveItem" type="button">Save place</button>
+        <p class="saveHint">Your changes only go live after you tap Save place.</p>
+        <div class="saveSub"><button class="btn" id="newItem" type="button">New blank</button><button class="btn" id="deleteItem" type="button">Delete selected</button></div>
+      </div>
       <div class="cardLinkBox full">
       <h3 style="font-size:14px">Business card page</h3>
       <p class="note" style="margin:2px 0 0">Open a place with Edit, then get its private link. A business can fill in its card before it pays. The card only goes live once the place is set to Top Pick or Featured. Send the link to the business so they can add their own photo, hours, Book Now button and menu.</p>
@@ -371,9 +381,6 @@ a.hubStrip{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-we
       <div class="rowA"><button class="btn" id="catImgSave" type="button">Save banner</button><button class="btn" id="catImgReset" type="button">Reset to default</button><span id="catImgMsg" class="note" style="margin:0"></span></div>
     </div>
     <div class="admin-tools full">
-        <button class="btn" id="saveItem" type="button">Save place</button>
-        <button class="btn" id="newItem" type="button">New blank</button>
-        <button class="btn" id="deleteItem" type="button">Delete selected</button>
         <button class="btn gold" id="exportJson" type="button">Export backup</button>
         <label class="btn" for="importJson">Import backup</label>
         <input id="importJson" type="file" accept="application/json" class="hidden">
@@ -1098,7 +1105,8 @@ function render(){
   applyDeepLink();
 }
 
-function loadForm(idx){const it=items[idx]; $('editingIndex').value=idx; $('fTitle').value=it.title||''; $('fTier').value=it.tier||'Standard'; $('fOnNow').checked=!!it.onNow; $('fLocalFav').checked=!!it.localFav; $('fPatio').checked=!!it.patio; $('fNotify').checked=!!it.notify; $('fNotifyLabel').value=it.notifyLabel||''; $('fLink').value=it.website||''; $('fSummary').value=it.summary||''; $('fDetails').value=it.details||''; $('fButton').value=it.button||'Official / Source'; $('fImageUrl').value=it.map||''; openAdmin(); editMode=true; render(); $('fCategory').value=it.category||'Other'; window.scrollTo({top:$('adminPanel').offsetTop-20,behavior:'smooth'});}
+function goToEditForm(){const go=()=>{const el=$('editBanner')||$('adminPanel'); if(!el)return; const y=el.getBoundingClientRect().top+window.scrollY-12; window.scrollTo(0,Math.max(0,y));}; go(); requestAnimationFrame(go); setTimeout(go,150); setTimeout(go,450);}
+function loadForm(idx){const it=items[idx]; $('editingIndex').value=idx; $('fTitle').value=it.title||''; $('fTier').value=it.tier||'Standard'; $('fOnNow').checked=!!it.onNow; $('fLocalFav').checked=!!it.localFav; $('fPatio').checked=!!it.patio; $('fNotify').checked=!!it.notify; $('fNotifyLabel').value=it.notifyLabel||''; $('fLink').value=it.website||''; $('fSummary').value=it.summary||''; $('fDetails').value=it.details||''; $('fButton').value=it.button||'Official / Source'; $('fImageUrl').value=it.map||''; openAdmin(); editMode=true; render(); $('fCategory').value=it.category||'Other'; goToEditForm();}
 function clearForm(){['fTitle','fLink','fSummary','fDetails','fImageUrl','editingIndex','fNewCategory','fNotifyLabel'].forEach(id=>$(id).value=''); $('fButton').value='Official / Source'; $('fTier').value='Standard'; $('fOnNow').checked=false; $('fLocalFav').checked=false; $('fPatio').checked=false; $('fNotify').checked=false; $('fNewCategory').classList.add('hidden');}
 function moveItem(idx,swapWith){if(swapWith<0||swapWith===idx) return; const tmp=items[idx]; items[idx]=items[swapWith]; items[swapWith]=tmp; saveLocal(); render();}
 function openAdmin(){$('adminPanel').classList.add('open'); editMode=true;}
@@ -1123,6 +1131,7 @@ if (topOnly) { const b=$('topPicksBanner'); if (b) b.classList.remove('hidden');
 $('adminToggle').onclick=toggleAdmin;
 $('adminClose').onclick=()=>{$('adminPanel').classList.remove('open'); editMode=false; render();};
 $('newItem').onclick=clearForm;
+(function(){const f=document.querySelector('#adminPanel .admin-grid'); if(!f)return; const warn=e=>{ if(!e.target.closest('#fTitle,#fCategory,#fNewCategory,#fTier,#fOnNow,#fLocalFav,#fPatio,#fNotify,#fNotifyLabel,#fLink,#fSummary,#fDetails,#fButton,#fImageUrl'))return; setSync('bad','<b>Not saved yet.</b> Scroll down and tap <b>Save place</b> to make this live.'); }; f.addEventListener('input',warn); f.addEventListener('change',warn);})();
 // Clear banner showing exactly which place is being edited
 function updateEditBanner(){const el=document.getElementById('editBanner'); if(!el) return; const i=$('editingIndex').value; if(i!=='' && items[Number(i)]){el.className='editBanner editing'; el.textContent='Editing: '+(items[Number(i)].title||'this place')+' ('+(items[Number(i)].category||'')+')';} else {el.className='editBanner'; el.textContent='Adding a new place';}}
 (function(){const lf=loadForm, cf=clearForm; loadForm=function(i){lf(i); updateEditBanner();}; clearForm=function(){cf(); updateEditBanner();};})();
