@@ -114,6 +114,8 @@ module.exports = {
   hockey: ['rinks', 'sporting goods', 'skating'],
   ski: ['winter', 'skiing', 'cross country', 'tube park', 'vista ridge'],
   skiing: ['winter', 'ski', 'trails', 'tube park', 'vista ridge'],
+  skatepark: ['skate parks', 'skate park', 'family fun'],
+  skateboard: ['skate parks', 'skate park'],
   tubing: ['tube park', 'winter', 'family fun', 'vista ridge'],
   tube: ['tube park', 'tubing', 'winter', 'vista ridge'],
   aerial: ['aerial adventure park', 'climbing', 'ropes course', 'vista ridge'],
