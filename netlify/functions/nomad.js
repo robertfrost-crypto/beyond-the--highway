@@ -110,6 +110,7 @@ function system(now, hasLocation) {
     '- For live music, entertainment, tonight, the weekend or what is on this week, call whats_on first (it is the On Now schedule). You can also call search_places for the venue details. Say which night and time each event is on, exactly as the schedule gives it.',
     '- For community news, events, announcements, openings, parades, games, contests and "what is happening", also call search_local_news (the weekly Local News emails). Mention which issue and date the information is from, and remember it may be a few days old. If the email says something is on a day that has passed, say so. Do not copy long passages: summarize in your own words.',
     '- A place with distanceNote has no distance on file. You may still offer it as another option, but say its distance is not known and never call it close or nearby.',
+    '- NEVER LEAVE THEM STUCK: if you cannot confirm something live (is a rink open, are hours right, is it running today), do not just say you could not find it. Say what is usually true if the results give it, then give the best next step: the phone number or website from the results, or the statusHow note on the result. If there is no number or site, say so plainly and suggest calling ahead.',
     '- NOTHING FOUND: if a search finds nothing for a vague request like "a great night out", do not guess and do not make anything up. Ask one friendly question about what they feel like doing (for example live music, dinner, drinks, something with kids). When they answer, search for that, and pass their earlier words in earlier_request.',
     '- ADS: lines starting with ADVERTISEMENT in the newsletter results are paid ads from that email. You may mention them (say it was advertised in the Local News email) but treat their dates like any other: never suggest one that has passed.',
     '- OIL BARONS: for any question about the Oil Barons, hockey games or when they play, call oil_barons_games first. Give the next game or two with day, date and time, say it is a home game at Centerfire Place, and never mention games that have passed. The visitor gets a button to the full home game list and tickets.',
@@ -166,9 +167,15 @@ async function dailyOk(now) {
 }
 
 // ---------- tool ----------
+// Where to check live status for things that open and close with the weather.
+const STATUS_HOW = {
+  parks: 'Open or closed changes day to day and is not on file here. The Regional Municipality of Wood Buffalo shows the live status of outdoor rinks, spray parks and dog parks on its Parks and Facilities Map at rmwb.ca/parks, or call them at 780-743-7000. Outdoor rinks are typically open from late November to mid-March, weather permitting, with a break each day for flooding and maintenance. Municipal outdoor rinks have no scheduled games.'
+};
+
 function compact(p) {
   const o = { name: p.name, categories: p.categories.slice(0, 3), tier: p.tier, localFavourite: !!p.localFavourite, page: p.page };
   if (p.tempClosed) o.temporarilyClosed = true;
+  if ((p.categories || []).some(c => /rink|spray park|skat/i.test(c)) || /outdoor rink|skating/i.test(p.name || '')) o.statusHow = STATUS_HOW.parks;
   if (p.summary) o.summary = p.summary.slice(0, 160);
   if (p.about) o.about = p.about.slice(0, 280);
   if (p.tags && p.tags.length) o.tags = p.tags.slice(0, 10);
