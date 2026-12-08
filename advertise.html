@@ -63,6 +63,10 @@
   .freeCard label{display:block; font:800 11px/1 var(--sans); letter-spacing:.12em; text-transform:uppercase; color:var(--ink-soft); margin:0 0 7px}
   .freeCard input,.freeCard select,.freeCard textarea{margin-bottom:13px}
   .freeCta{width:100%}
+  .scanRow{margin:0 0 14px}
+  .scanNote{margin:8px 0 0;font-size:13px;color:var(--ink-soft)}
+  .scanNote.err{color:#9a1b1b}.scanNote.ok{color:#14631c}
+  .filled{background:#eef6ff !important;box-shadow:0 0 0 2px #bcd7f3}
   .upHead{margin:26px 4px 12px}
   .upHead h2{margin:0 0 4px;font-family:var(--serif);font-size:21px;color:var(--ink)}
   .upHead p{margin:0;font-size:14px;color:var(--ink-soft)}
@@ -146,6 +150,11 @@
   <div class="card freeCard">
     <h2>Not listed yet? Add your business free</h2>
     <p class="sub">Free. No placement boost, just a standard entry in <strong class="dirName">Places</strong>. It goes live right away.</p>
+    <div class="scanRow">
+      <button class="btn ghost freeCta" id="scanBtn" type="button">&#128247; Scan your business card</button>
+      <input id="scanFile" type="file" accept="image/*" capture="environment" hidden>
+      <p class="scanNote" id="scanNote">Take a photo of your card and we fill in the form for you. We read the photo and do not keep it.</p>
+    </div>
     <label for="reqName">Business name</label>
     <input id="reqName" placeholder="e.g. Riverside Farmers Market">
     <label for="reqCategory">Category</label>
@@ -614,6 +623,66 @@ document.getElementById('claimSubmit').addEventListener('click', async () => {
     btn.disabled = false; btn.textContent = 'Ask for my edit link';
   }
 });
+
+// ---- Scan a business card to fill in the free listing form ----
+function scanToJpeg(file){
+  return new Promise((resolve, reject) => {
+    const fr = new FileReader();
+    fr.onerror = () => reject(new Error('read'));
+    fr.onload = () => {
+      const raw = fr.result;
+      const img = new Image();
+      let done = false;
+      const fin = (v) => { if (!done){ done = true; resolve(v); } };
+      img.onload = () => {
+        try {
+          const max = 1400, sc = Math.min(1, max / Math.max(img.width, img.height));
+          const c = document.createElement('canvas'); c.width = Math.round(img.width * sc); c.height = Math.round(img.height * sc);
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          fin(c.toDataURL('image/jpeg', 0.82));
+        } catch (e) { fin(raw); }
+      };
+      img.onerror = () => fin(raw);
+      setTimeout(() => fin(raw), 6000);
+      img.src = raw;
+    };
+    fr.readAsDataURL(file);
+  });
+}
+(function(){
+  const btn = document.getElementById('scanBtn'), file = document.getElementById('scanFile'), note = document.getElementById('scanNote');
+  if (!btn) return;
+  const say = (t, cls) => { note.textContent = t; note.className = 'scanNote ' + (cls || ''); };
+  btn.addEventListener('click', () => file.click());
+  file.addEventListener('change', async () => {
+    const f = file.files && file.files[0]; if (!f) return;
+    btn.disabled = true; say('Reading your card...');
+    try {
+      const image = await scanToJpeg(f);
+      const res = await fetch('/.netlify/functions/card-scan', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ image: image, categories: { places: catsFor('places'), local: catsFor('local') }, hp: document.getElementById('reqHp').value })
+      });
+      const out = await res.json().catch(() => ({}));
+      if (!res.ok) { say(out.error || 'Could not read that card. You can type the details in instead.', 'err'); return; }
+      if (!out.ok) { say('I could not find business details in that photo. Try again in good light, or type them in.', 'err'); return; }
+      if (out.directory !== currentDir) { const db = document.querySelector('.dirBtn[data-dir="' + out.directory + '"]'); if (db) db.click(); }
+      const put = (id, v) => { const el = document.getElementById(id); if (!el || !v) return; el.value = v; el.classList.add('filled'); el.addEventListener('input', () => el.classList.remove('filled'), { once: true }); };
+      put('reqName', out.name);
+      put('reqWebsite', out.website || out.phone);
+      put('reqContact', out.email);
+      const sel = document.getElementById('reqCategory');
+      if (sel && out.category && Array.prototype.some.call(sel.options, o => o.value === out.category)) { sel.value = out.category; sel.classList.add('filled'); sel.addEventListener('change', () => sel.classList.remove('filled'), { once: true }); }
+      const missing = [];
+      if (!document.getElementById('reqContact').value) missing.push('your email');
+      if (!document.getElementById('reqWebsite').value) missing.push('a website or phone');
+      say('Filled in from your card. Please check everything, fix anything that is wrong' + (missing.length ? ', and add ' + missing.join(' and ') : '') + ', then tap Add my listing.', 'ok');
+      document.getElementById('reqName').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    } catch (e) {
+      say('Could not read that card. You can type the details in instead.', 'err');
+    } finally { btn.disabled = false; file.value = ''; }
+  });
+})();
 
 (async function init(){
   items = await placesCloudPull();
