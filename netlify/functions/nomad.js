@@ -169,7 +169,7 @@ async function dailyOk(now) {
 // ---------- tool ----------
 // Where to check live status for things that open and close with the weather.
 const STATUS_HOW = {
-  parks: 'Open or closed changes day to day and is not on file here. The Regional Municipality of Wood Buffalo shows the live status of outdoor rinks, spray parks and dog parks on its Parks and Facilities Map at rmwb.ca/parks, or call them at 780-743-7000. Outdoor rinks are typically open from late November to mid-March, weather permitting, with a break each day for flooding and maintenance. Municipal outdoor rinks have no scheduled games.'
+  parks: 'Open or closed changes day to day and is not on file here. The Regional Municipality of Wood Buffalo lists its parks, spray parks, outdoor rinks and other park activities at https://www.rmwb.ca/parks-and-facilities/ (the Parks and Facilities page, with the live status map), or call them at 780-743-7000. Outdoor rinks are typically open from late November to mid-March, weather permitting, with a break each day for flooding and maintenance. Municipal outdoor rinks have no scheduled games.'
 };
 
 function compact(p) {
