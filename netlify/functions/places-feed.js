@@ -262,6 +262,7 @@ function tokens(q) {
   Object.keys(LEARNED_P).forEach(k => { if (nq.indexOf(' ' + k + ' ') > -1 && LEARNED_P[k] && Array.isArray(LEARNED_P[k].to)) LEARNED_P[k].to.forEach(s => extra.add(String(s))); });
   return { main: Array.from(set), extra: Array.from(extra) };
 }
+const GENERIC = new Set(['kid', 'kids', 'child', 'children', 'family', 'families', 'toddler', 'toddlers', 'baby', 'babies', 'fun', 'cheap', 'free', 'little', 'young']);
 function hay(s) { return ' ' + norm(s) + ' '; }
 
 function scorePlace(p, tk, now) {
@@ -321,6 +322,14 @@ function search(feed, params, now) {
     // still leads among places in the same neighbourhood).
     const band = p => origin ? Math.floor(p.distanceKm / 1.5) : 0;
     list = list.map(p => ({ p, s: scorePlace(p, tk, now) })).filter(x => x.s > 0);
+    // Describing words like "kids" or "family" must not pull in places that only mention them in passing (a cafe with kids' games is not a playground).
+    // When the rest of the question names something specific that real places match by name, tag or category, keep only those.
+    const specQ = norm(params.q).split(' ').filter(t => t && !GENERIC.has(t)).join(' ');
+    if (specQ && specQ !== norm(params.q)) {
+      const tkS = tokens(specQ);
+      const withSpec = list.map(x => ({ x, sp: scorePlace(x.p, tkS, now) }));
+      if (withSpec.some(y => y.sp >= 4)) list = withSpec.filter(y => y.sp > 0).map(y => y.x);
+    }
     // Near me: drop weak matches (only a stray word in a description, when real name, tag or category matches exist) so they cannot win just by being close.
     if (origin) { const strong = list.filter(x => x.s >= 3.5); if (strong.length) list = strong; }
     list = list

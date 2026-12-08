@@ -77,7 +77,7 @@ module.exports = {
   fun: ['family fun', 'entertainment', 'parks'],
   bored: ['family fun', 'entertainment', 'museums', 'parks'],
   kidsactivity: ['family fun', 'playground'],
-  playground: ['parks', 'kids', 'family fun'],
+  playground: ['parks', 'family fun'],
   swim: ['lakes', 'spray parks', 'pool', 'beach'],
   swimming: ['lakes', 'spray parks', 'pool', 'beach'],
   beach: ['lakes', 'swimming', 'gregoire'],
