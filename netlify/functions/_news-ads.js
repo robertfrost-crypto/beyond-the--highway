@@ -20,7 +20,7 @@ async function saveCache(ads) {
   try { await fetch(`${SB}/rest/v1/bth_content?on_conflict=key`, { method: 'POST', headers: Object.assign({ Prefer: 'resolution=merge-duplicates' }, H()), body: JSON.stringify({ key: KEY, data: { ads } }) }); } catch (e) { /* best effort */ }
 }
 
-const PROMPT = 'This is an advertisement from a Fort McMurray community newsletter. In one to three plain sentences, say who is advertising, what the offer or event is, and any dates, times, place or prices you can read. Only use what is written in the image. If you cannot read it, reply with just UNREADABLE.';
+const PROMPT = 'This is an advertisement from a Fort McMurray community newsletter. In one to three plain sentences with no markdown or asterisks, say who is advertising, what the offer or event is, and any dates, times, place or prices you can read. Only use what is written in the image. If you cannot read it, reply with just UNREADABLE.';
 
 let lastError = '';
 async function describe(src, timeoutMs) {
@@ -37,10 +37,11 @@ async function describe(src, timeoutMs) {
     const r = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST', signal: ctl.signal,
       headers: { 'x-api-key': API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-      body: JSON.stringify({ model: MODEL, max_tokens: 220, messages: [{ role: 'user', content: [{ type: 'image', source: img }, { type: 'text', text: PROMPT }] }] })
+      body: JSON.stringify({ model: MODEL, max_tokens: 1200, messages: [{ role: 'user', content: [{ type: 'image', source: img }, { type: 'text', text: PROMPT }] }] })
     });
     if (!r.ok) { lastError = r.status + ' ' + (await r.text()).slice(0, 300); return null; }
     const j = await r.json();
+    if (j.stop_reason === 'max_tokens') { lastError = 'reading was cut off'; return null; }
     const text = (j.content || []).filter(b => b.type === 'text').map(b => b.text).join(' ').trim();
     return text ? text.slice(0, 500) : null;
   } catch (e) { lastError = String(e && e.message || e).slice(0, 200); return null; } finally { clearTimeout(t); }
