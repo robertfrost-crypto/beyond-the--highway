@@ -32,7 +32,7 @@ const TOOL = {
     type: 'object',
     properties: {
       q: { type: 'string', description: 'What the visitor wants, in a few plain words, e.g. "breakfast", "HVAC company", "live music", "kids". Leave out filler words.' },
-      category: { type: 'string', description: 'Optional category filter, e.g. "Cafes", "Fine Dining", "Gas Stations".' },
+      category: { type: 'string', description: 'Optional category filter, e.g. "Cafes", "Fine Dining", "Gas Stations". Do not add a category when the visitor asks for a dish, drink or product (dessert, poutine, gluten-free, cheesecake): put those words in q alone, because menus at any kind of business can match.' },
       open_now: { type: 'boolean', description: 'Only places that are open right now. Only paid listings have hours, so use this only when the visitor asks what is open.' },
       local_favourites_only: { type: 'boolean', description: 'Only places flagged as Local Favourites.' },
       near_me: { type: 'boolean', description: 'Rank by distance from the visitor. Only works if the visitor shared their location.' },
@@ -259,6 +259,19 @@ async function runSearch(input, ctx) {
   if (input.near_me && ctx.lat !== null) { params.lat = ctx.lat; params.lng = ctx.lng; }
   else if (input.near_place) params.nearPlace = String(input.near_place).slice(0, 80);
   const res = feedLib.search(feed, params, ctx.now);
+  // A category (for example "Cafes") must not hide a business whose menu lists the dish or product asked for.
+  // Search again without the category and put those menu matches first.
+  if (params.q && params.category) {
+    const wide = feedLib.search(feed, Object.assign({}, params, { category: undefined }), ctx.now);
+    const have = new Set(res.places.map(p => p.name));
+    const extra = wide.places.filter(p => p.menuMatches && p.menuMatches.length && !have.has(p.name));
+    if (extra.length) {
+      const hit = res.places.filter(p => p.menuMatches && p.menuMatches.length);
+      const rest = res.places.filter(p => !(p.menuMatches && p.menuMatches.length));
+      res.places = hit.concat(extra, rest).slice(0, params.limit);
+      res.count = (res.count || 0) + extra.length;
+    }
+  }
   let note = res.note || '';
   if (input.near_me && ctx.lat === null) note = 'The visitor has not shared their location, so results are not sorted by distance.';
   const places = res.places.map(compact);
