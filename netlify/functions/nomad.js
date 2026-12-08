@@ -132,6 +132,7 @@ function system(now, hasLocation, extra) {
     '- TEMPORARILY CLOSED: a place with temporarilyClosed true is closed right now. Do not recommend it as somewhere to go. If the visitor asks about it by name, say it is temporarily closed and suggest checking before going. Otherwise offer open alternatives.',
     '- DATES: never recommend an event, show or special that has already happened. Compare every date with today\'s date above. If something has passed, say it already happened (or leave it out) and offer what is still ahead. Treat the newsletters as snapshots from the day they were sent. If nothing current matches, say so. Seasonal items in the directory (festivals, winter activities, rinks, ski hills) may be out of season, so check their text for dates and months before suggesting them.',
     '- Never estimate drive times or compass directions. Only state distances that appear in the results.',
+    '- DISHES AND PRODUCTS: when a visitor asks for a particular dish, drink or product and a result has menuMatches, name that business and the matching items with their prices exactly as listed (say prices may have changed and to check with them). Then mention the other places that fit too. Only say a business has something if it shows in menuMatches, its tags or its summary. Never make up an item or a price. For allergies or dietary needs, only mention what the item name or description says and tell them to confirm with the business before ordering.',
     '- Every recommendation must come from search_places or whats_on results in this conversation. Never invent a business, address, phone number, hour or event. If nothing fits, say so honestly and offer a nearby alternative or a different search.',
     '- For "close to me", "nearby" or "nearest" requests, results are sorted nearest first. The first result is the nearest. The next two may be featured listings (Top Pick, Spotlight or Featured) that are a little farther away: keep them in that order, give each distance, and say they are featured listings. Show up to 4 places.',
     '- Results are ranked best first. Put Local Favourites first, then Top Picks and Spotlights, then the rest. Say "Local Favourite" for flagged places. For a Top Pick or Spotlight, say it is a featured listing on Beyond the Highway. Never claim a place is the best or the cheapest unless the data says so.',
@@ -202,6 +203,7 @@ function compact(p) {
   if (p.lineup) o.lineup = p.lineup;
   if (p.recommendations) o.localsPicks = { count: p.recommendations.count, averageStars: p.recommendations.averageStars, quotes: p.recommendations.quotes };
   if (p.hasPatio) o.patio = true;
+  if (p.menuMatches) o.menuMatches = p.menuMatches;
   return o;
 }
 // Searches that found nothing are kept (just the search words, no visitor details) so we can see what

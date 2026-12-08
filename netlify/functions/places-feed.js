@@ -156,6 +156,23 @@ function buildFeed(data, now) {
       hasPatio: p.patio,
       hasMenu: !!(c.menu && ((c.menu.sections && c.menu.sections.length) || (c.menu.photos && c.menu.photos.length)))
     };
+    // what is on the menu or catalogue (only paid cards have one): item names, short descriptions and prices
+    const menuItems = [];
+    if (c.menu && Array.isArray(c.menu.sections)) {
+      c.menu.sections.forEach(sec => {
+        if (!sec || !Array.isArray(sec.items)) return;
+        sec.items.forEach(mi => {
+          if (!mi || !mi.name || menuItems.length >= 300) return;
+          const nm = clean(mi.name, 80); if (!nm) return;
+          const e = { name: nm };
+          const d = clean(mi.desc, 140); if (d) e.desc = d;
+          const pr = clean(String(mi.price == null ? '' : mi.price), 12); if (pr) e.price = pr;
+          const sn = clean(sec.name, 40); if (sn) e.section = sn;
+          menuItems.push(e);
+        });
+      });
+    }
+    if (menuItems.length) place.menuItems = menuItems;
     // hours (only paid cards have them)
     const week = Array.isArray(c.hoursWeek) && c.hoursWeek.length === 7 ? c.hoursWeek : null;
     const hoursText = clean(c.hours, 300);
@@ -264,17 +281,27 @@ function tokens(q) {
 }
 const GENERIC = new Set(['kid', 'kids', 'child', 'children', 'family', 'families', 'toddler', 'toddlers', 'baby', 'babies', 'fun', 'cheap', 'free', 'little', 'young']);
 function hay(s) { return ' ' + norm(s) + ' '; }
+// Menu text keeps what is in brackets, because that is often the useful part, e.g. "(Gluten-Free)".
+function hayM(s) { return ' ' + norm(String(s || '').replace(/[()]/g, ' ')) + ' '; }
 
 function scorePlace(p, tk, now) {
   let s = 0;
   const name = hay(p.name), cats = hay(p.categories.join(' ')), tags = hay(p.tags.join(' ')),
     text = hay([p.summary, p.about, p.notes].join(' ')), show = hay(p.lineup ? p.lineup.thisWeek.concat(p.lineup.upcoming).map(e => e.what + ' ' + e.when).join(' ') : ''), rec = hay(((p.recommendations && p.recommendations.quotes) || []).join(' '));
   const hit = (h, t) => h.indexOf(' ' + t) > -1 || h.indexOf(t + ' ') > -1 && t.length > 3;
+  // Menu or catalogue items: asking for a dish or product finds the business that lists it.
+  let mName = ' ', mDesc = ' ';
+  if (p.menuItems && p.menuItems.length) {
+    if (!p._mh) Object.defineProperty(p, '_mh', { enumerable: false, value: { n: hayM(p.menuItems.map(i => i.name).join(' ')), d: hayM(p.menuItems.map(i => (i.desc || '') + ' ' + (i.section || '')).join(' ')) } });
+    mName = p._mh.n; mDesc = p._mh.d;
+  }
   tk.main.forEach(t => {
+    if (hit(mName, t)) s += 5; if (hit(mDesc, t)) s += 2.5;
     if (hit(name, t)) s += 6; if (hit(tags, t)) s += 5; if (hit(cats, t)) s += 4; if (hit(text, t)) s += 2; if (hit(rec, t)) s += 3; if (hit(show, t)) s += 4;
   });
   tk.extra.forEach(t => {
     const parts = norm(t); if (!parts) return;
+    if (mName.indexOf(' ' + parts) > -1) s += 2.5; if (mDesc.indexOf(' ' + parts) > -1) s += 1;
     if (tags.indexOf(' ' + parts) > -1) s += 3; if (cats.indexOf(' ' + parts) > -1) s += 2.5; if (text.indexOf(' ' + parts) > -1) s += 1; if (rec.indexOf(' ' + parts) > -1) s += 1.5; if (show.indexOf(' ' + parts) > -1) s += 3;
   });
   if (s <= 0) return 0;
@@ -283,6 +310,19 @@ function scorePlace(p, tk, now) {
   if (p.recommendations) s += Math.min(3, p.recommendations.count) * 0.7 + ((p.recommendations.averageStars || 0) >= 4.5 ? 1 : 0);
   if (p.openNow && p.openNow.open) s += 0.5;
   return s;
+}
+
+// The menu or catalogue items that match what the visitor asked for (up to 4), so Nomad can name the dish and its price.
+function menuHits(p, tk) {
+  if (!p.menuItems || !p.menuItems.length) return [];
+  const out = [];
+  const test = (txt, terms) => terms.some(t => { const h = hayM(txt); return h.indexOf(' ' + t) > -1 || (t.length > 3 && h.indexOf(t + ' ') > -1); });
+  const mainTerms = tk.main.filter(t => !GENERIC.has(t)), extraTerms = tk.extra.map(norm).filter(Boolean);
+  // items named after the words asked for come first, then items whose description mentions them
+  [[i => test(i.name, mainTerms)], [i => test(i.section || '', mainTerms)], [i => test(i.desc || '', mainTerms)], [i => test(i.name, extraTerms)]].forEach(([f]) => {
+    p.menuItems.forEach(i => { if (out.length < 4 && out.indexOf(i) < 0 && f(i)) out.push(i); });
+  });
+  return out.map(i => { const o = { item: i.name }; if (i.price) o.price = i.price; if (i.section) o.section = i.section; return o; });
 }
 
 function p0(p, cat) { const c = norm(cat); return p.categories.some(x => norm(x) === c || norm(x).indexOf(c) > -1); }
@@ -352,7 +392,12 @@ function search(feed, params, now) {
     const used = new Set([nearest].concat(feats));
     list = [nearest].concat(feats, list.filter(p => !used.has(p)));
   }
-  const out = { count: list.length, places: list.slice(0, limit) };
+  let shown = list.slice(0, limit);
+  if (params.q) {
+    const tkm = tokens(params.q);
+    shown = shown.map(p => { const m = menuHits(p, tkm); return m.length ? Object.assign({}, p, { menuMatches: m }) : p; });
+  }
+  const out = { count: list.length, places: shown };
   if (origin && originName) out.nearPlace = originName;
   if ((params.lat || params.nearPlace) && !origin) out.note = 'Could not work out a starting point, so distances are not included.';
   return out;
@@ -386,7 +431,9 @@ exports.handler = async function (event) {
     const q = event.queryStringParameters || {};
     const hasSearch = q.q || q.category || q.tag || q.open || q.favourites || q.lat || q.nearPlace;
     const body = hasSearch ? search(feed, { q: q.q, category: q.category, tag: q.tag, open: q.open === '1', favourites: q.favourites === '1', limit: q.limit, lat: q.lat, lng: q.lng, radiusKm: q.radiusKm, nearPlace: q.nearPlace }, now) : feed;
-    return reply(200, body, { 'Cache-Control': 'public, max-age=30' });
+    // The full menus stay inside Nomad's search. The public answer only carries the matching items (menuMatches).
+    const lean = body && Array.isArray(body.places) ? Object.assign({}, body, { places: body.places.map(p => { const c = Object.assign({}, p); delete c.menuItems; return c; }) }) : body;
+    return reply(200, lean, { 'Cache-Control': 'public, max-age=30' });
   } catch (err) {
     return reply(500, { error: 'Could not read the directory right now' });
   }
