@@ -475,7 +475,7 @@ let topOnly = new URLSearchParams(location.search).get('top') === '1';
 // Opens that business's card (and its menu) and shows a "Back to On Now" bar.
 const _qs = new URLSearchParams(location.search);
 // ?cat=Cafés opens straight onto that category (used by the Nomad guide's "See all" button)
-{ const _cp=_qs.get('cat'); if(_cp) filter=_cp; }
+{ const _cp=_qs.get('cat'); if(_cp) filter=({'Florists':'Gifts & Flowers','Gift & Novelty':'Gifts & Flowers'})[_cp]||_cp; }
 // ?boost=breakfast,brunch floats matching places to the top of the category (Nomad's "See all" button)
 const BOOST=(_qs.get('boost')||'').split(',').map(x=>x.toLowerCase().trim()).filter(Boolean).slice(0,6);
 const BOOST_LABEL=(_qs.get('boost')||'').split(',')[0].trim();
