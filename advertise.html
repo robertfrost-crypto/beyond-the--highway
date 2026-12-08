@@ -617,6 +617,33 @@ document.getElementById('claimSubmit').addEventListener('click', async () => {
   renderTiers();
   renderRequestCategorySelect();
   renderEditSelect();
+  // Link straight to one business, for example from an email: advertise.html?biz=Business%20Name
+  // (add &dir=local for a Local Business listing). It opens with that listing already picked.
+  try {
+    const biz = new URLSearchParams(location.search).get('biz');
+    if (biz) {
+      const nm = v => String(v || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      const want = nm(biz);
+      const order = currentDir === 'local' ? ['local', 'places'] : ['places', 'local'];
+      for (const dir of order) {
+        const i = liveItemsFor(dir).findIndex(it => nm(it.title) === want);
+        if (i < 0) continue;
+        if (dir !== currentDir) { const db = document.querySelector('.dirBtn[data-dir="' + dir + '"]'); if (db) db.click(); }
+        const sel = document.getElementById('editSelect');
+        sel.value = String(i);
+        sel.dispatchEvent(new Event('change'));
+        document.getElementById('editResults').classList.add('hidden');
+        document.getElementById('editSearch').classList.add('hidden');
+        const pk = document.getElementById('editPicked');
+        pk.innerHTML = escHtml(liveItemsFor(currentDir)[i].title) + ' <a id="editChange">Change</a>';
+        pk.classList.remove('hidden');
+        document.getElementById('editChange').onclick = () => { sel.value = ''; sel.dispatchEvent(new Event('change')); editResetSearch(); document.getElementById('editSearch').focus(); };
+        const cb = document.getElementById('claimBox');
+        if (cb && cb.scrollIntoView) setTimeout(() => cb.scrollIntoView({ behavior: 'smooth', block: 'start' }), 300);
+        break;
+      }
+    }
+  } catch (e) { /* the normal search still works */ }
 })();
 </script>
 <script src="visitor-tracker.js" defer></script>
