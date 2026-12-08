@@ -97,6 +97,8 @@
   .linkrow .lr-sub{display:block; margin-top:1px; font-size:12.5px; color:var(--ink-soft);
     white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
   .linkrow .lr-arrow{flex:0 0 auto; color:var(--blue)}
+  .linkrow.gameday{border-color:var(--gold); background:linear-gradient(180deg,#fffaf0,#fff2d4)}
+  .linkrow.gameday .lr-sub{color:#8a5a00; font-weight:800}
   .linkrow .lr-arrow svg{width:20px; height:20px}
   /* Top Picks: golden glow so it stands out from the plain tiles */
   #tileTopPicks{background:linear-gradient(135deg,#fff3cc 0%,#ffe08a 55%,#f9cf63 100%);
@@ -451,7 +453,48 @@
       var tHtml = tourns.map(function(t){ return row(t, cupIcon); }).join('');
       if (tHtml) html += '<div class="hub-eyebrow">Tournaments in Town</div>' + tHtml;
       slot.innerHTML = html;
+      applyOilBarons();
     }
+
+    // Oil Barons button: shows the next home game, and switches to GAME DAY on the day.
+    var SUPABASE_URL_OB = 'https://ceipylnjdidjqidamkpw.supabase.co', SUPABASE_ANON_KEY_OB = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNlaXB5bG5qZGlkanFpZGFta3B3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODMyOTQ1MjAsImV4cCI6MjA5ODg3MDUyMH0.TGZYRcjscN3ysRfTT5iHSl2pTOIhvMF6dCd-elm7L7g';
+    var obGames = null;
+    function edmNow(){
+      try {
+        var f = new Intl.DateTimeFormat('en-CA', {timeZone:'America/Edmonton', year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', hourCycle:'h23'}).formatToParts(new Date());
+        var o = {}; f.forEach(function(p){ o[p.type] = p.value; });
+        return { date: o.year + '-' + o.month + '-' + o.day, mins: (+o.hour) * 60 + (+o.minute) };
+      } catch (e) { var d = new Date(); return { date: d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2), mins: d.getHours() * 60 + d.getMinutes() }; }
+    }
+    function obTime(t){ var p = String(t || '').split(':'), h = +p[0], m = p[1] || '00'; if (isNaN(h)) return ''; var ap = h >= 12 ? 'pm' : 'am'; h = h % 12 || 12; return h + (m === '00' ? '' : ':' + m) + ' ' + ap; }
+    function obDate(ds){ var q = ds.split('-'), dt = new Date(Date.UTC(+q[0], +q[1] - 1, +q[2])); return ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][dt.getUTCDay()] + ', ' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+q[1] - 1] + ' ' + (+q[2]); }
+    function applyOilBarons(){
+      if (!obGames || !slot) return;
+      var row = slot.querySelector('a.linkrow[href="oil-barons.html"]');
+      if (!row) return;
+      var sub = row.querySelector('.lr-sub');
+      var now = edmNow();
+      var list = (obGames.games || []).filter(function(g){ return g && /^\d{4}-\d{2}-\d{2}$/.test(g.date || ''); }).sort(function(a, b){ return (a.date + (a.time || '')) < (b.date + (b.time || '')) ? -1 : 1; });
+      // A game stays "next" until about 3 hours after it starts.
+      var next = list.filter(function(g){
+        if (g.date > now.date) return true;
+        if (g.date < now.date) return false;
+        var p = String(g.time || '19:00').split(':'); return now.mins <= (+p[0]) * 60 + (+p[1] || 0) + 180;
+      })[0];
+      row.classList.remove('gameday');
+      if (!next || !sub) return;
+      var opp = String(next.opp || '').replace(/^(the )/i, '');
+      if (next.date === now.date) {
+        row.classList.add('gameday');
+        sub.textContent = 'GAME DAY \u00b7 Tonight ' + obTime(next.time) + (opp ? ' vs ' + opp : '');
+      } else {
+        sub.textContent = 'Next home game: ' + obDate(next.date) + ', ' + obTime(next.time) + (opp ? ' vs ' + opp : '');
+      }
+    }
+    fetch(SUPABASE_URL_OB + '/rest/v1/bth_content?key=eq.oilbarons_games&select=data', { headers: { apikey: SUPABASE_ANON_KEY_OB, Authorization: 'Bearer ' + SUPABASE_ANON_KEY_OB } })
+      .then(function(r){ return r.ok ? r.json() : null; })
+      .then(function(rows){ if (rows && rows[0] && rows[0].data) { obGames = rows[0].data; applyOilBarons(); } })
+      .catch(function(){});
     // Fast first paint from whatever's local (same-device preview, then the
     // static fallback file), while the authoritative Supabase copy loads.
     var localData = null;
