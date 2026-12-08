@@ -623,20 +623,23 @@
     <h2 id="shareTitle">Share Beyond the Highway</h2>
     <p>Point a phone camera at the code, or send the link.</p>
     <div id="shareQr" aria-hidden="true"></div>
-    <a id="shareUrl" href="https://beyond-the-hwy-fmwb.com/">beyond-the-hwy-fmwb.com</a>
+    <a id="shareUrl" href="https://beyond-the-hwy-fmwb.com/?utm_source=share&amp;utm_medium=link&amp;utm_campaign=share_link">beyond-the-hwy-fmwb.com</a>
     <div id="shareAct"><button class="pri" id="shareSend" type="button" hidden>Send link</button><button id="shareCopy" type="button">Copy link</button></div>
   </div>
 </div>
 <script>
 (function () {
-  var URL_ = 'https://beyond-the-hwy-fmwb.com/';
+  // Tagged so Visitor Analytics can count scans of the code separately from links people send.
+  var BASE = 'https://beyond-the-hwy-fmwb.com/';
+  var QR_URL = BASE + '?utm_source=share&utm_medium=qr&utm_campaign=share_qr';
+  var URL_ = BASE + '?utm_source=share&utm_medium=link&utm_campaign=share_link';
   var ov = document.getElementById('shareOv'), qr = document.getElementById('shareQr'), btn = document.getElementById('shareBtn');
   var send = document.getElementById('shareSend'), copy = document.getElementById('shareCopy'), loaded = false, drawn = false;
   if (!ov || !btn) return;
   if (navigator.share) send.hidden = false;
   function draw() {
     if (drawn || typeof qrcode !== 'function') return;
-    try { var q = qrcode(0, 'M'); q.addData(URL_); q.make(); qr.innerHTML = q.createSvgTag({ cellSize: 6, margin: 0, scalable: true }); drawn = true; } catch (e) { qr.style.display = 'none'; }
+    try { var q = qrcode(0, 'M'); q.addData(QR_URL); q.make(); qr.innerHTML = q.createSvgTag({ cellSize: 6, margin: 0, scalable: true }); drawn = true; } catch (e) { qr.style.display = 'none'; }
   }
   function loadQr() {
     if (typeof qrcode === 'function') return draw();
