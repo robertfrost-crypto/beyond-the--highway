@@ -123,6 +123,7 @@ function system(now, hasLocation) {
     '- ADS: lines starting with ADVERTISEMENT in the newsletter results are paid ads from that email. You may mention them (say it was advertised in the Local News email) but treat their dates like any other: never suggest one that has passed.',
     '- OIL BARONS: for any question about the Oil Barons, hockey games or when they play, call oil_barons_games first. Give the next game or two with day, date and time, say it is a home game at Centerfire Place, and never mention games that have passed. The visitor gets a button to the full home game list and tickets.',
     '- KIDS AND TEEN PARTIES: for a birthday or party for a child, tween or teen, search for activity venues first (indoor trampoline parks, laser tag, bowling and arcades, climbing, skating, swim and other party packages in Family Fun). Do not lead with restaurants or DJs. Pick options that suit the age they give (a 12 year old fits trampolines, laser tag, climbing, bowling, skating or swimming better than a toddler play centre). Say that party rooms and packages should be confirmed and booked ahead with the venue. If you do not have the age, group size or budget, still show 3 or 4 good options first, then ask.',
+    '- PARTY IDEA: for a kids or teen birthday, also mention one do-it-yourself idea: a birthday scavenger hunt built with Family Adventure Builder, played on phones, which a link under your answer opens. Say it in one short sentence, after the places.',
     '- OPTIONS: when a visitor asks where to eat, stay or go and several places fit, show 3 or 4 of them, not just one. Lead with the best fit, and mention if the top one is closed right now so they have a backup.',
     '- TEMPORARILY CLOSED: a place with temporarilyClosed true is closed right now. Do not recommend it as somewhere to go. If the visitor asks about it by name, say it is temporarily closed and suggest checking before going. Otherwise offer open alternatives.',
     '- DATES: never recommend an event, show or special that has already happened. Compare every date with today\'s date above. If something has passed, say it already happened (or leave it out) and offer what is still ahead. Treat the newsletters as snapshots from the day they were sent. If nothing current matches, say so. Seasonal items in the directory (festivals, winter activities, rinks, ski hills) may be out of season, so check their text for dates and months before suggesting them.',
@@ -410,6 +411,8 @@ exports.handler = async function (event) {
     }
     const text = ((resp && resp.content) || []).filter(b => b.type === 'text').map(b => b.text).join('\n').trim();
     if (!text) return reply(200, { reply: 'Sorry, I could not come up with an answer. Try asking another way?', places: [] });
+    const lastUserMsg = (msgs.filter(m => m.role === 'user').pop() || {}).content || '';
+    if (/\b(birthday|b-?day|party|parties)\b/i.test(lastUserMsg) && /\b(kid|kids|child|children|son|daughter|boy|girl|tween|teen|grandson|granddaughter|grandkid|grandkids|nephew|niece|[0-9]{1,2} ?(yr|year)s?[- ]?old|turning [0-9]{1,2})\b/i.test(lastUserMsg + ' ' + msgs.map(m => m.content).join(' '))) ctx.partyIdea = true;
     const lower = text.toLowerCase();
     // Match names ignoring punctuation and spacing, so "Mr. Mike's Steakhouse" and "MR MIKES Steakhouse" are the same place.
     const flat = s => String(s).toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '');
@@ -430,7 +433,7 @@ exports.handler = async function (event) {
         seeAll = { q: t.q, count: ctx.categories[best], cat: best, catCount: ctx.categories[best], page: ctx.categoryPages[best] || 'places.html', boost: t.boost };
       }
     }
-    return reply(200, { reply: text.replace(/\s*[—–]\s*/g, ', '), places: mentioned, seeAll, newsLink: ctx.newsUsed ? 'local-news.html' : null, gamesLink: ctx.gamesUsed ? 'oil-barons.html' : null, extraLinks: (ctx.parksUsed ? [{ label: 'Check rink and park status (RMWB)', url: 'https://www.rmwb.ca/parks-and-facilities/' }, { label: 'Call 780-743-7000', url: 'tel:+17807437000' }] : []).concat(ctx.eventsUsed ? [{ label: 'Open the MAC Calendar', url: 'https://maccalendar.ca/' }] : []) });
+    return reply(200, { reply: text.replace(/\s*[—–]\s*/g, ', '), places: mentioned, seeAll, newsLink: ctx.newsUsed ? 'local-news.html' : null, gamesLink: ctx.gamesUsed ? 'oil-barons.html' : null, extraLinks: (ctx.partyIdea ? [{ label: 'Plan a birthday scavenger hunt (Family Adventure Builder)', url: 'https://familyadventuregame.com/' }] : []).concat(ctx.parksUsed ? [{ label: 'Check rink and park status (RMWB)', url: 'https://www.rmwb.ca/parks-and-facilities/' }, { label: 'Call 780-743-7000', url: 'tel:+17807437000' }] : []).concat(ctx.eventsUsed ? [{ label: 'Open the MAC Calendar', url: 'https://maccalendar.ca/' }] : []) });
   } catch (err) {
     return reply(502, { error: 'Nomad could not reach its brain just now. Please try again in a moment.' });
   }
