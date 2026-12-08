@@ -26,10 +26,18 @@ let lastError = '';
 async function describe(src, timeoutMs) {
   const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), timeoutMs || 9000);
   try {
+    // Download the picture ourselves (the image host blocks Anthropic's own fetcher), then pass it in directly.
+    const ir = await fetch(src, { signal: ctl.signal, headers: { 'User-Agent': 'Mozilla/5.0 (compatible; BTH-Newsletter-Reader)' } });
+    if (!ir.ok) { lastError = 'image ' + ir.status; return null; }
+    const mt = (ir.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+    if (!/^image\/(jpeg|png|gif|webp)$/.test(mt)) { lastError = 'image type ' + mt; return null; }
+    const buf = Buffer.from(await ir.arrayBuffer());
+    if (buf.length > 4500000) { lastError = 'image too big'; return null; }
+    const img = { type: 'base64', media_type: mt, data: buf.toString('base64') };
     const r = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST', signal: ctl.signal,
       headers: { 'x-api-key': API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-      body: JSON.stringify({ model: MODEL, max_tokens: 220, messages: [{ role: 'user', content: [{ type: 'image', source: { type: 'url', url: src } }, { type: 'text', text: PROMPT }] }] })
+      body: JSON.stringify({ model: MODEL, max_tokens: 220, messages: [{ role: 'user', content: [{ type: 'image', source: img }, { type: 'text', text: PROMPT }] }] })
     });
     if (!r.ok) { lastError = r.status + ' ' + (await r.text()).slice(0, 300); return null; }
     const j = await r.json();
