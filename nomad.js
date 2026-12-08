@@ -115,6 +115,15 @@
     var a = document.createElement('a'); a.className = 'nmAll'; a.href = link; a.textContent = 'See home games and tickets'; a.style.margin = '0 0 12px';
     log.appendChild(a); scroll();
   }
+  function addLinks(list) {
+    (list || []).forEach(function (l) {
+      if (!l || !l.url || !/^(https?:|tel:)/i.test(l.url)) return;
+      var a = document.createElement('a'); a.className = 'nmAll'; a.href = l.url; a.textContent = l.label || 'Open'; a.style.margin = '0 0 12px';
+      if (/^https?:/i.test(l.url)) { a.target = '_blank'; a.rel = 'noopener'; }
+      log.appendChild(a);
+    });
+    if (list && list.length) scroll();
+  }
   function chips(show) {
     var box = $('nmChips'); box.innerHTML = '';
     if (!show) return;
@@ -146,7 +155,7 @@
       .then(function (x) {
         typing.remove();
         if (!x.ok) { add('a', (x.j && x.j.error) || 'Something went wrong. Please try again.', 'err'); msgs.pop(); return; }
-        add('a', x.j.reply); msgs.push({ role: 'assistant', content: x.j.reply }); addPlaces(x.j.places, x.j.seeAll); addNews(x.j.newsLink); addGames(x.j.gamesLink); save();
+        add('a', x.j.reply); msgs.push({ role: 'assistant', content: x.j.reply }); addPlaces(x.j.places, x.j.seeAll); addNews(x.j.newsLink); addGames(x.j.gamesLink); addLinks(x.j.extraLinks); save();
       })
       .catch(function () { typing.remove(); add('a', 'I could not connect. Check your signal and try again.', 'err'); msgs.pop(); })
       .then(function () { busy = false; send.disabled = false; save(); });

@@ -169,7 +169,7 @@ async function dailyOk(now) {
 // ---------- tool ----------
 // Where to check live status for things that open and close with the weather.
 const STATUS_HOW = {
-  parks: 'Open or closed changes day to day and is not on file here. The Regional Municipality of Wood Buffalo lists its parks, spray parks, outdoor rinks and other park activities at https://www.rmwb.ca/parks-and-facilities/ (the Parks and Facilities page, with the live status map), or call them at 780-743-7000. Outdoor rinks are typically open from late November to mid-March, weather permitting, with a break each day for flooding and maintenance. Municipal outdoor rinks have no scheduled games.'
+  parks: 'Open or closed changes day to day and is not on file here. The Regional Municipality of Wood Buffalo lists its parks, spray parks, outdoor rinks and other park activities on its Parks and Facilities page, which has the live status map, or they can call 780-743-7000. Two buttons appear under your answer, one that opens that page and one that calls the number, so tell them to tap the buttons below and do not write out the web address. Outdoor rinks are typically open from late November to mid-March, weather permitting, with a break each day for flooding and maintenance. Municipal outdoor rinks have no scheduled games.'
 };
 
 function compact(p) {
@@ -283,6 +283,7 @@ async function runWhatsOn(input, ctx) {
     const pl = feed.places.find(p => feedLib.sameName(p.name, v.venue));
     if (pl) {
       let c = compact(pl);
+      if (c.statusHow) ctx.parksUsed = true;
       if (ctx.lat !== null && pl.lat !== null) c.distanceKm = Math.round(feedLib.km(ctx.lat, ctx.lng, pl.lat, pl.lng) * 10) / 10;
       ctx.seen.set(c.name, c);
     }
@@ -404,7 +405,7 @@ exports.handler = async function (event) {
         seeAll = { q: t.q, count: ctx.categories[best], cat: best, catCount: ctx.categories[best], page: ctx.categoryPages[best] || 'places.html', boost: t.boost };
       }
     }
-    return reply(200, { reply: text.replace(/\s*[—–]\s*/g, ', '), places: mentioned, seeAll, newsLink: ctx.newsUsed ? 'local-news.html' : null, gamesLink: ctx.gamesUsed ? 'oil-barons.html' : null });
+    return reply(200, { reply: text.replace(/\s*[—–]\s*/g, ', '), places: mentioned, seeAll, newsLink: ctx.newsUsed ? 'local-news.html' : null, gamesLink: ctx.gamesUsed ? 'oil-barons.html' : null, extraLinks: ctx.parksUsed ? [{ label: 'Check rink and park status (RMWB)', url: 'https://www.rmwb.ca/parks-and-facilities/' }, { label: 'Call 780-743-7000', url: 'tel:+17807437000' }] : [] });
   } catch (err) {
     return reply(502, { error: 'Nomad could not reach its brain just now. Please try again in a moment.' });
   }
