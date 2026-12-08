@@ -15,6 +15,7 @@
 const feedLib = require('./places-feed.js');
 const newsLib = require('./_news-core.js');
 const adsLib = require('./_news-ads.js');
+const eventsLib = require('./_events-core.js');
 
 const API_KEY = process.env.ANTHROPIC_API_KEY;
 const MODEL = process.env.NOMAD_MODEL || 'claude-haiku-5-5';
@@ -100,6 +101,12 @@ const TOOL_GAMES = {
   input_schema: { type: 'object', properties: { opponent: { type: 'string', description: 'Optional, e.g. "Whitecourt".' } } }
 };
 
+const TOOL_EVENTS = {
+  name: 'community_events',
+  description: 'Upcoming community events from the MAC Calendar (maccalendar.ca): festivals, concerts, kids and family events, markets, fundraisers, seniors and community-centre events, across Fort McMurray and the rural communities. Dates are exact but start times are often not listed, so send people to the link for the time. Use it for "what is happening", "events this weekend", "things to do with kids this week", Christmas or holiday events, and anything about a community event. Pass a keyword to narrow it, and days to say how far ahead (default 14).',
+  input_schema: { type: 'object', properties: { keyword: { type: 'string', description: 'Optional, e.g. "christmas", "kids", "market", "Anzac".' }, days: { type: 'number', description: 'How many days ahead to look. Default 14, at most 90.' } } }
+};
+
 function system(now, hasLocation) {
   const when = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, dateStyle: 'full', timeStyle: 'short' }).format(now);
   return [
@@ -109,6 +116,7 @@ function system(now, hasLocation) {
     'RULES',
     '- For live music, entertainment, tonight, the weekend or what is on this week, call whats_on first (it is the On Now schedule). You can also call search_places for the venue details. Say which night and time each event is on, exactly as the schedule gives it.',
     '- For community news, events, announcements, openings, parades, games, contests and "what is happening", also call search_local_news (the weekly Local News emails). Mention which issue and date the information is from, and remember it may be a few days old. If the email says something is on a day that has passed, say so. Do not copy long passages: summarize in your own words.',
+    '- COMMUNITY EVENTS: for "what is happening", events this week or weekend, kids and family events, festivals, markets, Christmas or holiday events, also call community_events (the MAC Calendar). Give the name, the date exactly as given and the place, and say the start time is on the event page because it is usually not listed. Never guess a time. A button to the MAC Calendar appears under your answer, so do not write out the web address. If it lists nothing, say so and try the other sources.',
     '- A place with distanceNote has no distance on file. You may still offer it as another option, but say its distance is not known and never call it close or nearby.',
     '- NEVER LEAVE THEM STUCK: if you cannot confirm something live (is a rink open, are hours right, is it running today), do not just say you could not find it. Say what is usually true if the results give it, then give the best next step: the phone number or website from the results, or the statusHow note on the result. If there is no number or site, say so plainly and suggest calling ahead.',
     '- NOTHING FOUND: if a search finds nothing for a vague request like "a great night out", do not guess and do not make anything up. Ask one friendly question about what they feel like doing (for example live music, dinner, drinks, something with kids). When they answer, search for that, and pass their earlier words in earlier_request.',
@@ -308,6 +316,19 @@ async function loadNews() {
   newsCache = built; newsAt = Date.now();
   return newsCache;
 }
+async function runEvents(input, ctx) {
+  const td = today(ctx.now);
+  const days = Math.max(1, Math.min(90, Math.round(+input.days || 14)));
+  const all = await eventsLib.loadEvents();
+  const todayIs = DAYNAMES[td.dow] + ' ' + dateLabel(td.n).split(' ').slice(1).join(' ') + ', ' + td.y;
+  if (!all.length) return { todayIs, events: [], note: 'The MAC Calendar could not be reached right now. Send the visitor to maccalendar.ca.' };
+  ctx.eventsUsed = true;
+  const rows = eventsLib.upcoming(all, input.keyword, td.n, td.n + days, dnum, 8);
+  const label = r => r.sn === r.en ? dateLabel(r.sn) : dateLabel(r.sn) + ' to ' + dateLabel(r.en);
+  const events = rows.map(r => ({ name: r.title, when: label(r), startsInDays: Math.max(0, r.sn - td.n), happeningNow: r.sn <= td.n && r.en >= td.n, where: r.where || undefined, details: r.details || undefined, link: r.link }));
+  return { todayIs, lookedAheadDays: days, events, note: events.length ? 'From the MAC Calendar. Dates are exact. Start times usually are not listed here, so say the time is on the event page and the visitor gets a button to the calendar. Never invent a time.' : 'Nothing on the MAC Calendar matches in that window. Offer a wider window or other searches.' };
+}
+
 async function runGames(input, ctx) {
   const d = await feedLib.getKey('oilbarons_games');
   const td = today(ctx.now);
@@ -340,7 +361,7 @@ async function callClaude(messages, now, hasLocation) {
   const r = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: { 'x-api-key': API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-    body: JSON.stringify({ model: MODEL, max_tokens: 700, system: system(now, hasLocation), tools: [TOOL, TOOL_ON_NOW, TOOL_NEWS, TOOL_GAMES], messages })
+    body: JSON.stringify({ model: MODEL, max_tokens: 700, system: system(now, hasLocation), tools: [TOOL, TOOL_ON_NOW, TOOL_NEWS, TOOL_GAMES, TOOL_EVENTS], messages })
   });
   if (!r.ok) throw new Error('claude ' + r.status);
   return r.json();
@@ -381,7 +402,7 @@ exports.handler = async function (event) {
       for (const b of resp.content) {
         if (b.type !== 'tool_use') continue;
         let out;
-        try { out = b.name === 'whats_on' ? await runWhatsOn(b.input || {}, ctx) : b.name === 'oil_barons_games' ? await runGames(b.input || {}, ctx) : b.name === 'search_local_news' ? await runNews(b.input || {}, ctx) : await runSearch(b.input || {}, ctx); } catch (e) { out = { error: 'Directory search failed.' }; }
+        try { out = b.name === 'whats_on' ? await runWhatsOn(b.input || {}, ctx) : b.name === 'oil_barons_games' ? await runGames(b.input || {}, ctx) : b.name === 'community_events' ? await runEvents(b.input || {}, ctx) : b.name === 'search_local_news' ? await runNews(b.input || {}, ctx) : await runSearch(b.input || {}, ctx); } catch (e) { out = { error: 'Directory search failed.' }; }
         results.push({ type: 'tool_result', tool_use_id: b.id, content: JSON.stringify(out) });
       }
       convo.push({ role: 'user', content: results });
@@ -405,7 +426,7 @@ exports.handler = async function (event) {
         seeAll = { q: t.q, count: ctx.categories[best], cat: best, catCount: ctx.categories[best], page: ctx.categoryPages[best] || 'places.html', boost: t.boost };
       }
     }
-    return reply(200, { reply: text.replace(/\s*[—–]\s*/g, ', '), places: mentioned, seeAll, newsLink: ctx.newsUsed ? 'local-news.html' : null, gamesLink: ctx.gamesUsed ? 'oil-barons.html' : null, extraLinks: ctx.parksUsed ? [{ label: 'Check rink and park status (RMWB)', url: 'https://www.rmwb.ca/parks-and-facilities/' }, { label: 'Call 780-743-7000', url: 'tel:+17807437000' }] : [] });
+    return reply(200, { reply: text.replace(/\s*[—–]\s*/g, ', '), places: mentioned, seeAll, newsLink: ctx.newsUsed ? 'local-news.html' : null, gamesLink: ctx.gamesUsed ? 'oil-barons.html' : null, extraLinks: (ctx.parksUsed ? [{ label: 'Check rink and park status (RMWB)', url: 'https://www.rmwb.ca/parks-and-facilities/' }, { label: 'Call 780-743-7000', url: 'tel:+17807437000' }] : []).concat(ctx.eventsUsed ? [{ label: 'Open the MAC Calendar', url: 'https://maccalendar.ca/' }] : []) });
   } catch (err) {
     return reply(502, { error: 'Nomad could not reach its brain just now. Please try again in a moment.' });
   }
