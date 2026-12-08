@@ -732,6 +732,9 @@ function toggleAdmin(){
 }
 
 $('search').oninput=()=>{ if ($('search').value.trim()) setTopOnly(false); else render(); };
+// Log what people search for (waits until they stop typing, ignores very short entries).
+(function(){ let t; $('search').addEventListener('input',function(){ clearTimeout(t); t=setTimeout(function(){ try{ const q=$('search').value.trim(); if(q.length<3||!window.BTHTrack||!window.BTHTrack.search) return; const m=($('countText').textContent||'').match(/^(\d+)/); window.BTHTrack.search({query:q,source:'local-business',results:m?Number(m[1]):null}); }catch(e){} },1500); }); })();
+
 $('search').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();this.blur();var d=document.getElementById('directory');if(d)d.scrollIntoView({behavior:'smooth',block:'start'});}});
 $('clearBtn').onclick=()=>{$('search').value=''; filter='All'; setTopOnly(false);};
 $('quickTop').onclick=()=>{ if(!topOnly){ $('search').value=''; filter='All'; } setTopOnly(!topOnly); };

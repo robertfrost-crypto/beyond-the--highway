@@ -275,9 +275,10 @@ async function load(){
   const days = Number($('rangeSelect').value);
   $('content').innerHTML = '<div class="loading">Loading data…</div>';
   try {
-    const [visitsFetched, clicksRaw] = await Promise.all([
+    const [visitsFetched, clicksRaw, searchesRaw] = await Promise.all([
       fetchRows('site_visits','created_at,entry_page,country,region,city,ip_address,visitor_id,location_source,in_town,distance_km,referrer_domain,referrer_page,source_type,utm_source,utm_campaign,user_agent', days),
-      fetchRows('place_clicks','created_at,place_title,category,tier,click_type,visitor_id,user_agent', days).catch(()=>[])
+      fetchRows('place_clicks','created_at,place_title,category,tier,click_type,visitor_id,user_agent', days).catch(()=>[]),
+      fetchRows('search_log','created_at,query,source,results_count,found,page,visitor_id,user_agent', days).catch(()=>[])
     ]);
     // Drop admin/analytics page-loads before anything else touches this data.
     const visitsRaw = visitsFetched.filter(v => !INTERNAL_PAGES.has(pageBase(v.entry_page)));
@@ -285,7 +286,7 @@ async function load(){
     const label = days === 0 ? 'All time' : `Last ${days} days`;
     $('rangeLabel').textContent = `${label} · generated ${new Date().toLocaleString()}`;
 
-    if (!visitsRaw.length && !clicksRaw.length) {
+    if (!visitsRaw.length && !clicksRaw.length && !searchesRaw.length) {
       $('content').innerHTML = '<div class="empty">No data recorded yet for this range.</div>';
       return;
     }
@@ -295,6 +296,8 @@ async function load(){
     const excludeBots = $('botFilterToggle').checked;
     const visits = excludeBots ? visitsRaw.filter(v => !allBotIds.has(v.visitor_id)) : visitsRaw;
     const clicks = excludeBots ? clicksRaw.filter(c => !allBotIds.has(c.visitor_id)) : clicksRaw;
+    const searches = (excludeBots ? searchesRaw.filter(x => !allBotIds.has(x.visitor_id) && !isBotUA(x.user_agent)) : searchesRaw)
+      .filter(x => !INTERNAL_PAGES.has(pageBase(x.page)));
 
     const rawTotal = visitsRaw.filter(v => (v.location_source||'ip')==='ip').length;
     const flaggedTotal = visitsRaw.filter(v => (v.location_source||'ip')==='ip' && allBotIds.has(v.visitor_id)).length;
@@ -437,6 +440,44 @@ async function load(){
         </div>`;
     }
 
+    // ---- Searches (site search boxes + Nomad) ----
+    const SEARCH_SRC = {'places':'Things to Do search','local-business':'Local Business search','nomad':'Nomad (AI guide)'};
+    let searchPanel;
+    if (!searches.length) {
+      searchPanel = `<div class="panel"><h2>Searches</h2><p class="hint">No searches recorded for this range yet. Searches in the Things to Do box, the Local Business box and Nomad are counted from the day this was switched on.</p></div>`;
+    } else {
+      const bySrc={}, byQuery={}, missed={};
+      let notFound=0, known=0;
+      searches.forEach(x=>{
+        const src=SEARCH_SRC[x.source]||x.source||'Site';
+        bySrc[src]=(bySrc[src]||0)+1;
+        const q=String(x.query||'').trim().toLowerCase();
+        if(q) byQuery[q]=(byQuery[q]||0)+1;
+        if(x.found===false){ notFound++; if(q) missed[q]=(missed[q]||0)+1; }
+        if(x.found!==null && x.found!==undefined) known++;
+      });
+      const uniqSearchers = new Set(searches.map(x=>x.visitor_id)).size;
+      const nomadCount = searches.filter(x=>x.source==='nomad').length;
+      searchPanel = `
+        <div class="panel">
+          <h2>Searches</h2>
+          <p class="hint">${searches.length} search${searches.length===1?'':'es'} by ${uniqSearchers} visitor${uniqSearchers===1?'':'s'} in this range (${nomadCount} to Nomad). ${known ? `${notFound} of ${known} found nothing (${Math.round((notFound/known)*100)}%).` : ''} Repeats of the same search by the same person within 30 seconds are counted once.</p>
+          <table><tr><th>Where</th><th>Searches</th><th></th></tr>${renderBars(topN(bySrc,6), searches.length)}</table>
+        </div>
+        <div class="panel">
+          <h2>Top searches</h2>
+          <table><tr><th>Search</th><th>Times</th><th></th></tr>${renderBars(topN(byQuery,15), searches.length)}</table>
+        </div>`;
+      if (Object.keys(missed).length) {
+        searchPanel += `
+        <div class="panel">
+          <h2>Searches that found nothing</h2>
+          <p class="hint">Words people want that the site did not match. Good candidates for new tags or Nomad word lists.</p>
+          <table><tr><th>Search</th><th>Times</th><th></th></tr>${renderBars(topN(missed,15), notFound)}</table>
+        </div>`;
+      }
+    }
+
     // ---- In-town vs away (GPS only, one reading per visitor) ----
     const perVisitor = {};
     gpsVisits.forEach(v=>{ if(!(v.visitor_id in perVisitor)) perVisitor[v.visitor_id] = v; });
@@ -503,11 +544,13 @@ async function load(){
         <div class="stat"><div class="num">${totalVisits}</div><div class="lbl">Total visits</div></div>
         <div class="stat"><div class="num">${uniqueVisitors}</div><div class="lbl">Unique visitors</div></div>
         <div class="stat"><div class="num">${clicks.length}</div><div class="lbl">Listing clicks</div></div>
+        <div class="stat"><div class="num">${searches.length}</div><div class="lbl">Searches</div></div>
         <div class="stat"><div class="num">${Object.keys(byCity).length}</div><div class="lbl">Cities/regions</div></div>
       </div>
       ${botPanel}
       ${sourcePanel}
       ${aiPanel}
+      ${searchPanel}
       ${locationPanel}
       ${clicksPanel}
       <div class="panel">

@@ -14,7 +14,9 @@
 //      user-agent and never logged at all. Every row that IS logged now also
 //      stores the raw user_agent string, so the admin analytics view can do
 //      its own (more thorough) filtering on top of this.
-//   5. NEW (v4): when the visitor arrived via a link on another BTH page,
+//   6. NEW (v5): window.BTHTrack.search() logs what people type into the site
+//      search boxes and into Nomad (query, source, how many results, found or not).
+//   5. (v4): when the visitor arrived via a link on another BTH page,
 //      logs WHICH page sent them (referrer_page), not just that it was
 //      internal navigation — so the admin view can show "how people reached
 //      Local News" broken down by the button/tile they came from.
@@ -236,6 +238,32 @@
         user_agent: userAgent
       });
     }
+  };
+
+  // ---- 4. Search logging (site search boxes + Nomad) ----
+  // Called with { query, source: 'places' | 'local-business' | 'nomad', results: number }.
+  // Same query from the same visitor within 30 seconds is only logged once.
+  const recentSearches = {};
+  window.BTHTrack.search = function (s) {
+    try {
+      if (isBot || !s || !s.query) return;
+      const q = String(s.query).trim().slice(0, 200);
+      if (q.length < 2) return;
+      const key = (s.source || 'site') + '|' + q.toLowerCase();
+      const now = Date.now();
+      if (recentSearches[key] && now - recentSearches[key] < 30000) return;
+      recentSearches[key] = now;
+      const n = (typeof s.results === 'number') ? s.results : null;
+      post('search_log', {
+        query: q,
+        source: s.source || 'site',
+        results_count: n,
+        found: n === null ? null : n > 0,
+        page: normalizePage(location.pathname),
+        visitor_id: visitorId,
+        user_agent: userAgent
+      });
+    } catch (e) { /* never break the page */ }
   };
 
   if (!isBot) {

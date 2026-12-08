@@ -155,6 +155,7 @@
       .then(function (x) {
         typing.remove();
         if (!x.ok) { add('a', (x.j && x.j.error) || 'Something went wrong. Please try again.', 'err'); msgs.pop(); return; }
+        try { if (window.BTHTrack && window.BTHTrack.search) window.BTHTrack.search({ query: text, source: 'nomad', results: (x.j.places || []).length + (x.j.newsLink ? 1 : 0) + (x.j.gamesLink ? 1 : 0) + (x.j.extraLinks || []).length }); } catch (e) {}
         add('a', x.j.reply); msgs.push({ role: 'assistant', content: x.j.reply }); addPlaces(x.j.places, x.j.seeAll); addNews(x.j.newsLink); addGames(x.j.gamesLink); addLinks(x.j.extraLinks); save();
       })
       .catch(function () { typing.remove(); add('a', 'I could not connect. Check your signal and try again.', 'err'); msgs.pop(); })
