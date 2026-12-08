@@ -31,7 +31,7 @@
 <body>
 <header>
   <h1>Edit link requests</h1>
-  <p>Owners who asked for a private edit link from the Get Featured page. Check it is really them, then send the link from the Sales kit.</p>
+  <p>Owners who asked for a private edit link from the Get Featured page. Check it is really them, then tap Send link by email.</p>
   <p><a href="admin.html">&larr; Back to admin</a></p>
 </header>
 <main id="main"></main>
@@ -82,6 +82,21 @@
       c.appendChild(el('div', 'tip', 'Check it is really the owner before you send the link, for example by calling the business or matching the email to its website.'));
       var row = el('div', 'row');
       var open = el('a', 'btn ok', 'Open in Sales kit'); open.href = 'sales.html?q=' + encodeURIComponent(r.business); row.appendChild(open);
+      if (/@/.test(r.contact)) {
+        var snd = el('button', 'ok', 'Send link by email');
+        snd.onclick = function () {
+          if (!window.confirm('Email the private edit link for ' + r.business + ' to ' + r.contact + '?')) return;
+          Array.prototype.forEach.call(row.querySelectorAll('button'), function (b) { b.disabled = true; });
+          snd.textContent = 'Sending...';
+          call({ action: 'send', id: r.id }).then(function (x) {
+            if (x.ok) { load(true); return; }
+            snd.textContent = 'Send link by email';
+            Array.prototype.forEach.call(row.querySelectorAll('button'), function (b) { b.disabled = false; });
+            row.appendChild(el('div', 'err', (x.j && x.j.error) || 'That did not work. Try again.'));
+          });
+        };
+        row.insertBefore(snd, row.firstChild);
+      }
       var cp = el('button', 'alt', 'Copy message'); cp.onclick = function () { copyText(message(r), cp); }; row.appendChild(cp);
       var sent = el('button', 'alt', 'Mark sent'); sent.onclick = function () { decide(r.id, 'sent', row); }; row.appendChild(sent);
       var no = el('button', 'no', 'Dismiss'); no.onclick = function () { decide(r.id, 'dismiss', row); }; row.appendChild(no);
