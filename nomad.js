@@ -35,6 +35,12 @@
   '#nmSend{background:#0b6fb8;color:#fff}#nmSend:disabled{opacity:.45}' +
   '#nmNote{font-size:11.5px;color:#5c6f7d;text-align:center;padding:0 14px 6px}#nmGet{display:block;margin-top:3px;color:#0b6fb8;font-weight:700;text-decoration:underline}' +
   '.nmDots span{display:inline-block;width:7px;height:7px;margin:0 2px;border-radius:50%;background:#7aa3c2;animation:nmb 1s infinite}.nmDots span:nth-child(2){animation-delay:.15s}.nmDots span:nth-child(3){animation-delay:.3s}' +
+  '.nmFb{margin:-4px 0 12px;font-size:13px;max-width:92%}.nmFbBtn{border:0;background:none;color:#5c6f7d;font:600 13px system-ui;text-decoration:underline;padding:6px 2px;cursor:pointer}' +
+  '.nmFbForm{background:#fff;border:1px solid #dbe4ec;border-radius:14px;padding:10px 12px}.nmFbForm b{display:block;font-size:14px;margin-bottom:6px}' +
+  '.nmFbChips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}.nmFbChip{border:1px solid #bcd0e0;background:#fff;color:#0b4f82;border-radius:999px;padding:7px 11px;font:600 13px system-ui;cursor:pointer}.nmFbChip.on{background:#0b6fb8;border-color:#0b6fb8;color:#fff}' +
+  '.nmFbNote{width:100%;box-sizing:border-box;resize:none;border:1px solid #bcd0e0;border-radius:12px;padding:8px 10px;font:15px/1.3 system-ui;outline:0}.nmFbRow{display:flex;gap:8px;margin-top:8px;align-items:center}' +
+  '.nmFbSend{border:0;background:#0b6fb8;color:#fff;font:700 14px system-ui;border-radius:999px;padding:9px 16px;cursor:pointer}.nmFbSend:disabled{opacity:.5}.nmFbCancel{border:0;background:none;color:#5c6f7d;font:600 13px system-ui;cursor:pointer;padding:8px}' +
+  '.nmFbDone{color:#2f6b3f;font-weight:600;padding:6px 2px}.nmFbErr{color:#7a2a14;margin-top:6px}' +
   '@keyframes nmb{0%,80%,100%{opacity:.25}40%{opacity:1}}';
   var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
@@ -124,6 +130,55 @@
     });
     if (list && list.length) scroll();
   }
+  // "Not what I wanted": one tap, a quick reason and an optional short note. It is saved for review, and
+  // nothing changes in Nomad until the answer has been checked and approved.
+  var FB_API = '/.netlify/functions/nomad-feedback';
+  var FB_REASONS = [['wrong_kind', 'Wrong kind of place'], ['out_of_date', 'Closed or out of date'], ['missing', 'Missing something'], ['other', 'Something else']];
+  function addFeedback(question, answer, placeList) {
+    var d = el('nmFb'), b = document.createElement('button');
+    b.type = 'button'; b.className = 'nmFbBtn'; b.textContent = 'Not what I wanted';
+    var prior = msgs.filter(function (m) { return m.role === 'user'; }).slice(-3, -1).map(function (m) { return m.content; }).join(' | ');
+    d.setAttribute('data-q', String(question).slice(0, 500)); d.setAttribute('data-a', String(answer).slice(0, 1500));
+    d.setAttribute('data-p', JSON.stringify((placeList || []).map(function (p) { return p.name; }).slice(0, 8))); d.setAttribute('data-h', prior.slice(0, 500));
+    d.appendChild(b); log.appendChild(d); scroll();
+  }
+  function openFeedbackForm(d) {
+    d.innerHTML = '';
+    var f = el('nmFbForm'), t = document.createElement('b'); t.textContent = 'What went wrong?'; f.appendChild(t);
+    var chipBox = el('nmFbChips');
+    FB_REASONS.forEach(function (r) { var c = document.createElement('button'); c.type = 'button'; c.className = 'nmFbChip'; c.setAttribute('data-r', r[0]); c.textContent = r[1]; chipBox.appendChild(c); });
+    f.appendChild(chipBox);
+    var ta = document.createElement('textarea'); ta.className = 'nmFbNote'; ta.rows = 2; ta.maxLength = 300; ta.placeholder = 'Tell us in a few words (optional)'; f.appendChild(ta);
+    var row = el('nmFbRow'), s = document.createElement('button'); s.type = 'button'; s.className = 'nmFbSend'; s.textContent = 'Send';
+    var c = document.createElement('button'); c.type = 'button'; c.className = 'nmFbCancel'; c.textContent = 'Cancel';
+    row.appendChild(s); row.appendChild(c); f.appendChild(row); d.appendChild(f); scroll();
+  }
+  function sendFeedback(d) {
+    var sel = d.querySelector('.nmFbChip.on'), ta = d.querySelector('.nmFbNote'), s = d.querySelector('.nmFbSend');
+    if (!s || s.disabled) return;
+    s.disabled = true; var old = d.querySelector('.nmFbErr'); if (old) old.remove();
+    var vid = ''; try { vid = localStorage.getItem('bth_visitor_id') || ''; } catch (e) {}
+    var places = []; try { places = JSON.parse(d.getAttribute('data-p') || '[]'); } catch (e) {}
+    fetch(FB_API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
+      question: d.getAttribute('data-q'), answer: d.getAttribute('data-a'), places: places, history: d.getAttribute('data-h'),
+      reason: sel ? sel.getAttribute('data-r') : '', note: ta ? ta.value : '', visitor_id: vid, page: location.pathname.replace(/^\//, '') || 'index.html'
+    }) }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, j: j }; }); })
+      .then(function (x) {
+        if (!x.ok) { s.disabled = false; var e = el('nmFbErr', (x.j && x.j.error) || 'Could not send that. Please try again.'); d.querySelector('.nmFbForm').appendChild(e); return; }
+        d.innerHTML = ''; d.appendChild(el('nmFbDone', 'Thank you. Nomad will learn from this.')); save();
+      })
+      .catch(function () { s.disabled = false; d.querySelector('.nmFbForm').appendChild(el('nmFbErr', 'Could not send that. Check your signal and try again.')); });
+  }
+  // One listener on the chat log, so the buttons keep working after the chat is restored from a page change.
+  log.addEventListener('click', function (e) {
+    var t = e.target; if (!t || !t.closest) return;
+    var d = t.closest('.nmFb'); if (!d) return;
+    if (t.closest('.nmFbBtn')) { openFeedbackForm(d); return; }
+    var chip = t.closest('.nmFbChip');
+    if (chip) { var on = chip.classList.contains('on'); d.querySelectorAll('.nmFbChip').forEach(function (c) { c.classList.remove('on'); }); if (!on) chip.classList.add('on'); return; }
+    if (t.closest('.nmFbSend')) { sendFeedback(d); return; }
+    if (t.closest('.nmFbCancel')) { d.innerHTML = ''; var b = document.createElement('button'); b.type = 'button'; b.className = 'nmFbBtn'; b.textContent = 'Not what I wanted'; d.appendChild(b); }
+  });
   function chips(show) {
     var box = $('nmChips'); box.innerHTML = '';
     if (!show) return;
@@ -156,7 +211,7 @@
         typing.remove();
         if (!x.ok) { add('a', (x.j && x.j.error) || 'Something went wrong. Please try again.', 'err'); msgs.pop(); return; }
         try { if (window.BTHTrack && window.BTHTrack.search) window.BTHTrack.search({ query: text, source: 'nomad', results: (x.j.places || []).length + (x.j.newsLink ? 1 : 0) + (x.j.gamesLink ? 1 : 0) + (x.j.extraLinks || []).length }); } catch (e) {}
-        add('a', x.j.reply); msgs.push({ role: 'assistant', content: x.j.reply }); addPlaces(x.j.places, x.j.seeAll); addNews(x.j.newsLink); addGames(x.j.gamesLink); addLinks(x.j.extraLinks); save();
+        add('a', x.j.reply); msgs.push({ role: 'assistant', content: x.j.reply }); addPlaces(x.j.places, x.j.seeAll); addNews(x.j.newsLink); addGames(x.j.gamesLink); addLinks(x.j.extraLinks); addFeedback(text, x.j.reply, x.j.places); save();
       })
       .catch(function () { typing.remove(); add('a', 'I could not connect. Check your signal and try again.', 'err'); msgs.pop(); })
       .then(function () { busy = false; send.disabled = false; save(); });
