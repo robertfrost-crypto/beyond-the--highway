@@ -303,7 +303,13 @@ function search(feed, params, now) {
     const radius = parseFloat(params.radiusKm);
     if (radius > 0) list = list.filter(p => p.distanceKm <= radius);
   }
-  if (params.category) { const c = norm(params.category); list = list.filter(p => p.categories.some(x => norm(x) === c || norm(x).indexOf(c) > -1)); }
+  if (params.category) {
+    const c = norm(params.category);
+    const hit = list.filter(p => p.categories.some(x => norm(x) === c || norm(x).indexOf(c) > -1));
+    if (hit.length) list = hit;
+    // Not a real category name (for example "Handmade" or "Handicrafts"): treat it as everyday words and search with them instead of finding nothing.
+    else { params = Object.assign({}, params, { q: params.q ? params.q + ' ' + params.category : params.category, category: undefined }); }
+  }
   if (params.tag) { const t = String(params.tag).toLowerCase(); list = list.filter(p => p.tags.some(x => x.toLowerCase() === t)); }
   if (params.favourites) list = list.filter(p => p.localFavourite);
   if (params.open) list = list.filter(p => p.openNow && p.openNow.open);
