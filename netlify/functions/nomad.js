@@ -410,7 +410,10 @@ exports.handler = async function (event) {
     const text = ((resp && resp.content) || []).filter(b => b.type === 'text').map(b => b.text).join('\n').trim();
     if (!text) return reply(200, { reply: 'Sorry, I could not come up with an answer. Try asking another way?', places: [] });
     const lower = text.toLowerCase();
-    const mentionedFull = Array.from(ctx.seen.values()).filter(p => lower.indexOf(p.name.toLowerCase()) > -1).slice(0, 5);
+    // Match names ignoring punctuation and spacing, so "Mr. Mike's Steakhouse" and "MR MIKES Steakhouse" are the same place.
+    const flat = s => String(s).toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '');
+    const flatText = flat(text);
+    const mentionedFull = Array.from(ctx.seen.values()).filter(p => { const f = flat(p.name); return f.length > 2 && flatText.indexOf(f) > -1; }).slice(0, 5);
     const mentioned = mentionedFull.map(p => ({
       name: p.name, page: p.page, localFavourite: p.localFavourite, tier: p.tier, phone: p.phone || '', website: p.website || '',
       distanceKm: p.distanceKm !== undefined ? p.distanceKm : null, open: p.openNow ? !!p.openNow.open : null
