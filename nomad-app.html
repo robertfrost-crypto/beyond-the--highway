@@ -37,7 +37,7 @@
     var dismissed = localStorage.getItem('nomad_app_tip') === '1' && !/[?&]install=1/.test(location.search);
     var ios = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     var steps = ios
-      ? '<ol><li>Tap the <b>Share</b> button (the square with an arrow) in Safari.</li><li>Tap <b>Add to Home Screen</b>.</li><li>Tap <b>Add</b>.</li></ol>'
+      ? '<div style="margin:4px 0 8px"><b>Quickest way:</b> keep Nomad as a tab. Tap the <b>two squares</b> in the bottom right corner to see all your open tabs, and you can find Nomad there any time.</div><div><b>Or add it to your home screen:</b></div><ol><li>Look at the address bar and tap the <b>three lines</b> or the <b>three dots</b>.</li><li>Tap <b>Share</b> (the square with an arrow).</li><li>Tap <b>Add to Home Screen</b>.</li><li>Tap <b>Add</b>.</li></ol>'
       : '<ol><li>Tap the <b>menu</b> (three dots) in your browser.</li><li>Tap <b>Add to Home screen</b> or <b>Install app</b>.</li><li>Tap <b>Add</b>.</li></ol>';
     document.getElementById('tipSteps').innerHTML = steps;
     if (!standalone && !dismissed) {
