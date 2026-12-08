@@ -483,12 +483,12 @@
       })[0];
       row.classList.remove('gameday');
       if (!next || !sub) return;
-      var opp = String(next.opp || '').replace(/^(the )/i, '');
+      var opp = String(next.opp || '').replace(/^(the )/i, '').trim().split(/\s+/); if (opp.length > 1) opp.pop(); opp = opp.join(' ');   // city only, so it fits on one line
       if (next.date === now.date) {
         row.classList.add('gameday');
-        sub.textContent = 'GAME DAY \u00b7 Tonight ' + obTime(next.time) + (opp ? ' vs ' + opp : '');
+        sub.textContent = 'GAME DAY \u00b7 ' + obTime(next.time) + (opp ? ' vs ' + opp : '');
       } else {
-        sub.textContent = 'Next home game: ' + obDate(next.date) + ', ' + obTime(next.time) + (opp ? ' vs ' + opp : '');
+        sub.textContent = 'Next: ' + obDate(next.date) + ', ' + obTime(next.time) + (opp ? ' vs ' + opp : '');
       }
     }
     fetch(SUPABASE_URL_OB + '/rest/v1/bth_content?key=eq.oilbarons_games&select=data', { headers: { apikey: SUPABASE_ANON_KEY_OB, Authorization: 'Bearer ' + SUPABASE_ANON_KEY_OB } })
