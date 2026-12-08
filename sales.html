@@ -85,6 +85,7 @@ async function pull(key){ try{ const r=await fetch(SB+'/rest/v1/bth_content?key=
   const add=(it,dir)=>{ const k=dir+'|'+String(it.title||'').toLowerCase(); if(!map.has(k)) map.set(k,{title:it.title||'',dir,items:[]}); map.get(k).items.push(it); };
   places.forEach(it=>add(it,'places')); locals.forEach(it=>add(it,'local'));
   groups=[...map.values()].filter(g=>g.title.trim());
+  try{ const qp=new URLSearchParams(location.search).get('q'); if(qp) $('q').value=qp; }catch(e){}
   if($('q').value) search();
 })();
 

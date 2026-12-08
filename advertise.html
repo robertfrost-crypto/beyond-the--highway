@@ -115,6 +115,17 @@
       <textarea id="editDetails" placeholder="More detail about your business"></textarea>
       <button class="btn ghost freeCta" id="editSubmit" type="button">Submit changes for review</button>
       <p class="formMsg" id="editMsg"></p>
+      <div id="claimBox" style="margin-top:18px;padding-top:16px;border-top:1px solid #d9e1f4">
+        <h3 style="margin:0 0 4px;font-size:17px">Add photos, hours and tags yourself</h3>
+        <p class="sub" style="margin:0 0 12px">Ask for your private edit link. Once we have checked it is you, we send it so you can make your listing as complete as possible. Tags help locals and Nomad find you.</p>
+        <label for="claimName">Your name</label>
+        <input id="claimName" autocomplete="name" placeholder="Your name">
+        <label for="claimContact">Email or phone (where we send the link)</label>
+        <input id="claimContact" autocomplete="email" placeholder="you@example.com or 780-555-0100">
+        <input id="claimHp" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
+        <button class="btn ghost freeCta" id="claimSubmit" type="button">Ask for my edit link</button>
+        <p class="formMsg" id="claimMsg"></p>
+      </div>
       <div class="upsell" id="upsell"></div>
     </div>
   </div>
@@ -566,6 +577,33 @@ document.getElementById('editSubmit').addEventListener('click', async () => {
     msg.className = 'formMsg err';
   } finally {
     btn.disabled = false; btn.textContent = 'Submit changes for review';
+  }
+});
+
+document.getElementById('claimSubmit').addEventListener('click', async () => {
+  const idx = document.getElementById('editSelect').value;
+  const msg = document.getElementById('claimMsg');
+  const btn = document.getElementById('claimSubmit');
+  const say = (t, ok) => { msg.textContent = t; msg.className = 'formMsg ' + (ok ? 'ok' : 'err'); };
+  if (idx === '') { say('Select your listing first.', false); return; }
+  const name = document.getElementById('claimName').value.trim();
+  const contact = document.getElementById('claimContact').value.trim();
+  if (name.length < 2) { say('Please add your name.', false); return; }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact) && contact.replace(/\D/g, '').length < 7) { say('Please add an email or phone number.', false); return; }
+  const original = liveItemsFor(currentDir)[Number(idx)];
+  btn.disabled = true; btn.textContent = 'Sending...';
+  try {
+    const res = await fetch('/.netlify/functions/claim-request', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ business: original.title, directory: currentDir, name: name, contact: contact, hp: document.getElementById('claimHp').value })
+    });
+    if (res.status === 429) { say('We already have a few requests from you today. We will be in touch.', false); return; }
+    if (!res.ok) throw new Error('request failed');
+    say('Thanks! We will check it is you, then send your private edit link.', true);
+  } catch (e) {
+    say('Something went wrong. Please try again in a moment.', false);
+  } finally {
+    btn.disabled = false; btn.textContent = 'Ask for my edit link';
   }
 });
 
