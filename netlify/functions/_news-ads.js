@@ -22,6 +22,7 @@ async function saveCache(ads) {
 
 const PROMPT = 'This is an advertisement from a Fort McMurray community newsletter. In one to three plain sentences, say who is advertising, what the offer or event is, and any dates, times, place or prices you can read. Only use what is written in the image. If you cannot read it, reply with just UNREADABLE.';
 
+let lastError = '';
 async function describe(src, timeoutMs) {
   const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), timeoutMs || 9000);
   try {
@@ -30,11 +31,11 @@ async function describe(src, timeoutMs) {
       headers: { 'x-api-key': API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
       body: JSON.stringify({ model: MODEL, max_tokens: 220, messages: [{ role: 'user', content: [{ type: 'image', source: { type: 'url', url: src } }, { type: 'text', text: PROMPT }] }] })
     });
-    if (!r.ok) return null;
+    if (!r.ok) { lastError = r.status + ' ' + (await r.text()).slice(0, 300); return null; }
     const j = await r.json();
     const text = (j.content || []).filter(b => b.type === 'text').map(b => b.text).join(' ').trim();
     return text ? text.slice(0, 500) : null;
-  } catch (e) { return null; } finally { clearTimeout(t); }
+  } catch (e) { lastError = String(e && e.message || e).slice(0, 200); return null; } finally { clearTimeout(t); }
 }
 
 // Read any ads we have not read yet (at most `max` per call). Returns the full cache.
@@ -67,4 +68,4 @@ function adLines(n, cache) {
   return out;
 }
 
-module.exports = { ensureAds, adLines, loadCache, domain };
+module.exports = { lastError: () => lastError, ensureAds, adLines, loadCache, domain };

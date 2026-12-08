@@ -9,7 +9,7 @@ async function run() {
   const total = news.reduce((n, x) => n + (x.ads || []).length, 0);
   const cache = await adsLib.ensureAds(news, { max: 12, timeoutMs: 20000 });
   const read = Object.keys(cache).length;
-  return { issues: news.length, adsFound: total, adsSaved: read };
+  return { issues: news.length, adsFound: total, adsSaved: read, error: read ? undefined : adsLib.lastError() || (process.env.ANTHROPIC_API_KEY ? 'none' : 'no API key') };
 }
 
 exports.handler = async function () {
