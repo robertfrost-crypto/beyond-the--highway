@@ -19,6 +19,7 @@
   .wrap a{color:#f2b134;font-weight:700}
   #tip{position:fixed;left:12px;right:12px;top:calc(92px + env(safe-area-inset-top));z-index:9600;display:none;background:#fff;color:#101a3a;border-radius:14px;padding:12px 40px 12px 14px;font-size:14px;line-height:1.35;box-shadow:0 8px 28px rgba(0,0,0,.35)}
   #tip b{color:#0b3a5c}
+  #tipSteps{margin-top:4px}#tipSteps ol{margin:4px 0 0;padding-left:20px}
   #tipX{position:absolute;top:6px;right:8px;border:0;background:none;font-size:22px;line-height:1;color:#4d587a;padding:6px}
 </style>
 </head>
@@ -28,12 +29,17 @@
   <div>Opening Nomad...</div>
   <a href="index.html">Go to Beyond the Highway</a>
 </div>
-<div id="tip" role="note"><b>Keep Nomad on your phone.</b> Tap the Share button, then <b>Add to Home Screen</b>. Next time, one tap opens Nomad.<button id="tipX" type="button" aria-label="Close tip">&times;</button></div>
+<div id="tip" role="note"><b>Keep Nomad on your phone</b><div id="tipSteps"></div><button id="tipX" type="button" aria-label="Close tip">&times;</button></div>
 <script>
 (function () {
   try {
     var standalone = window.navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
-    var dismissed = localStorage.getItem('nomad_app_tip') === '1';
+    var dismissed = localStorage.getItem('nomad_app_tip') === '1' && !/[?&]install=1/.test(location.search);
+    var ios = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    var steps = ios
+      ? '<ol><li>Tap the <b>Share</b> button (the square with an arrow) in Safari.</li><li>Tap <b>Add to Home Screen</b>.</li><li>Tap <b>Add</b>.</li></ol>'
+      : '<ol><li>Tap the <b>menu</b> (three dots) in your browser.</li><li>Tap <b>Add to Home screen</b> or <b>Install app</b>.</li><li>Tap <b>Add</b>.</li></ol>';
+    document.getElementById('tipSteps').innerHTML = steps;
     if (!standalone && !dismissed) {
       var t = document.getElementById('tip'); t.style.display = 'block';
       document.getElementById('tipX').onclick = function () { t.style.display = 'none'; try { localStorage.setItem('nomad_app_tip', '1'); } catch (e) {} };

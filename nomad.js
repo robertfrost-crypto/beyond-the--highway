@@ -33,7 +33,7 @@
   '#nmMic,#nmSend{border:0;border-radius:50%;width:44px;height:44px;font-size:19px;cursor:pointer;flex:none}' +
   '#nmMic{background:#e8f1f8;color:#0b4f82}#nmMic.on{background:#d33;color:#fff}' +
   '#nmSend{background:#0b6fb8;color:#fff}#nmSend:disabled{opacity:.45}' +
-  '#nmNote{font-size:11.5px;color:#5c6f7d;text-align:center;padding:0 14px 6px}' +
+  '#nmNote{font-size:11.5px;color:#5c6f7d;text-align:center;padding:0 14px 6px}#nmGet{display:block;margin-top:3px;color:#0b6fb8;font-weight:700;text-decoration:underline}' +
   '.nmDots span{display:inline-block;width:7px;height:7px;margin:0 2px;border-radius:50%;background:#7aa3c2;animation:nmb 1s infinite}.nmDots span:nth-child(2){animation-delay:.15s}.nmDots span:nth-child(3){animation-delay:.3s}' +
   '@keyframes nmb{0%,80%,100%{opacity:.25}40%{opacity:1}}';
   var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
@@ -41,7 +41,7 @@
   var btn = document.createElement('button'); btn.id = 'nmBtn'; btn.type = 'button'; btn.textContent = 'Ask Nomad';
   var sheet = document.createElement('div'); sheet.id = 'nmSheet'; sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-label', 'Nomad guide');
   sheet.innerHTML = '<div id="nmHead"><div><b>Nomad</b><small>Your trusted guide beyond the highway</small></div><button id="nmNew" type="button">New chat</button><button id="nmClose" type="button" aria-label="Close">&times;</button></div>' +
-    '<div id="nmLog"></div><div id="nmChips"></div><div id="nmNote">Nomad can make mistakes. Check hours with the business.</div>' +
+    '<div id="nmLog"></div><div id="nmChips"></div><div id="nmNote">Nomad can make mistakes. Check hours with the business.<a id="nmGet" href="nomad-app.html?install=1">Add Nomad to your home screen</a></div>' +
     '<div id="nmBar"><button id="nmMic" type="button" aria-label="Speak your question">&#127908;</button><textarea id="nmIn" rows="1" placeholder="Ask Nomad anything" maxlength="500"></textarea><button id="nmSend" type="button" aria-label="Send">&#10148;</button></div>';
   document.body.appendChild(btn); document.body.appendChild(sheet);
   // Keep clear of other round buttons in the same corner (for example the Trails admin button).
@@ -180,6 +180,7 @@
   }
   window.addEventListener('pageshow', function (e) { if (e.persisted) { var d = restore(); if (d && d.open) open(); } });
   // The home-screen version (nomad-app.html) opens straight into the chat; its close button goes to the app home.
+  try { if (document.documentElement.getAttribute('data-nomad-app') || window.navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches)) { var g = document.getElementById('nmGet'); if (g) g.style.display = 'none'; } } catch (e) {}
   if (document.documentElement.getAttribute('data-nomad-app')) { $('nmClose').onclick = function () { stopMic(); location.href = 'index.html'; }; open(); }
   send.onclick = function () { if (typeof stopMic === 'function') stopMic(); ask(inp.value); };
   inp.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); ask(inp.value); } });
