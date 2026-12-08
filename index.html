@@ -64,6 +64,20 @@
     transition:transform .12s ease, background .12s ease}
   .iconbtn:active{transform:scale(.94); background:var(--tint)}
   .iconbtn svg{width:22px; height:22px}
+  button.iconbtn{font:inherit; padding:0; cursor:pointer; -webkit-appearance:none; appearance:none}
+  #shareOv{position:fixed; inset:0; z-index:9800; display:none; align-items:center; justify-content:center; padding:20px; background:rgba(16,26,58,.55)}
+  #shareOv.open{display:flex}
+  #shareCard{position:relative; width:min(92vw,360px); background:var(--card); border:1px solid #111; border-radius:20px; padding:22px 20px 18px; text-align:center; box-shadow:0 18px 40px -12px rgba(16,26,58,.6)}
+  #shareCard h2{margin:0 24px 4px; font-family:var(--serif); font-weight:800; font-size:21px; color:var(--ink)}
+  #shareCard p{margin:0 0 12px; font-size:14px; color:var(--ink-soft)}
+  #shareX{position:absolute; top:8px; right:8px; width:38px; height:38px; border:0; border-radius:50%; background:var(--tint); color:var(--ink); font-size:22px; line-height:1; cursor:pointer}
+  #shareQr{margin:0 auto 12px; width:min(64vw,240px); background:#fff; padding:12px; border-radius:14px; border:1px solid #111}
+  #shareQr svg{display:block; width:100%; height:auto}
+  #shareUrl{display:block; margin:0 0 12px; padding:9px 10px; border-radius:12px; background:var(--tint); border:1px solid var(--line); color:var(--blue); font-weight:700; font-size:15px; word-break:break-all; text-decoration:none}
+  #shareAct{display:flex; gap:8px}
+  #shareAct button{flex:1; border:0; border-radius:14px; padding:13px 10px; font:700 15px/1 inherit; font-family:inherit; cursor:pointer; background:var(--tint); color:var(--navy); border:1px solid var(--line)}
+  #shareAct button.pri{background:var(--blue); color:#fff; border-color:var(--blue)}
+  #shareAct button:active{transform:scale(.97)}
 
   /* ---------- Hero: photo fades into the white title ---------- */
   .hero{margin-bottom:20px; background:var(--card); border:1px solid #111; border-radius:20px; overflow:hidden;
@@ -185,7 +199,7 @@
 </head>
 <body>
 <div class="wrap">
-  <div class="ver" id="verTag">v74 &middot; Dec 2</div>
+  <div class="ver" id="verTag">v75 &middot; Dec 8</div>
 
   <header class="topbar">
     <div class="brandmark" aria-hidden="true">
@@ -195,6 +209,9 @@
       <span class="b1">Beyond</span> <span class="b2">the Highway</span>
       <span class="b3">Fort McMurray</span>
     </div>
+    <button class="iconbtn" id="shareBtn" type="button" aria-label="Share Beyond the Highway with a QR code and link">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v13"/></svg>
+    </button>
     <a class="iconbtn" href="stories.html" aria-label="Stories">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg>
     </a>
@@ -600,5 +617,48 @@
 </script>
 <script src="visitor-tracker.js" defer></script>
 <script src="nomad.js" defer></script>
+<div id="shareOv" role="dialog" aria-modal="true" aria-labelledby="shareTitle">
+  <div id="shareCard">
+    <button id="shareX" type="button" aria-label="Close">&times;</button>
+    <h2 id="shareTitle">Share Beyond the Highway</h2>
+    <p>Point a phone camera at the code, or send the link.</p>
+    <div id="shareQr" aria-hidden="true"></div>
+    <a id="shareUrl" href="https://beyond-the-hwy-fmwb.com/">beyond-the-hwy-fmwb.com</a>
+    <div id="shareAct"><button class="pri" id="shareSend" type="button" hidden>Send link</button><button id="shareCopy" type="button">Copy link</button></div>
+  </div>
+</div>
+<script>
+(function () {
+  var URL_ = 'https://beyond-the-hwy-fmwb.com/';
+  var ov = document.getElementById('shareOv'), qr = document.getElementById('shareQr'), btn = document.getElementById('shareBtn');
+  var send = document.getElementById('shareSend'), copy = document.getElementById('shareCopy'), loaded = false, drawn = false;
+  if (!ov || !btn) return;
+  if (navigator.share) send.hidden = false;
+  function draw() {
+    if (drawn || typeof qrcode !== 'function') return;
+    try { var q = qrcode(0, 'M'); q.addData(URL_); q.make(); qr.innerHTML = q.createSvgTag({ cellSize: 6, margin: 0, scalable: true }); drawn = true; } catch (e) { qr.style.display = 'none'; }
+  }
+  function loadQr() {
+    if (typeof qrcode === 'function') return draw();
+    if (loaded) return; loaded = true;
+    var sc = document.createElement('script'); sc.src = 'assets/qrcode.js'; sc.onload = draw; sc.onerror = function () { qr.style.display = 'none'; };
+    document.head.appendChild(sc);
+  }
+  function open() { ov.classList.add('open'); loadQr(); setTimeout(function () { document.getElementById('shareX').focus(); }, 50); }
+  function close() { ov.classList.remove('open'); btn.focus(); }
+  btn.addEventListener('click', open);
+  document.getElementById('shareX').addEventListener('click', close);
+  ov.addEventListener('click', function (e) { if (e.target === ov) close(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && ov.classList.contains('open')) close(); });
+  send.addEventListener('click', function () {
+    try { navigator.share({ title: 'Beyond the Highway', text: 'Find what is on, where to eat and who to call in Fort McMurray.', url: URL_ }).catch(function () {}); } catch (e) {}
+  });
+  copy.addEventListener('click', function () {
+    function done() { copy.textContent = 'Copied'; setTimeout(function () { copy.textContent = 'Copy link'; }, 1800); }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(URL_).then(done, function () { window.prompt('Copy this link', URL_); });
+    else window.prompt('Copy this link', URL_);
+  });
+})();
+</script>
 </body>
 </html>
