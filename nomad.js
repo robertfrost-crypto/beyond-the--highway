@@ -10,9 +10,9 @@
   '#nmBtn:active{transform:scale(.97)}' +
   '#nmSheet{position:fixed;inset:0;z-index:9500;display:none;flex-direction:column;background:#f4f7fa;font:16px/1.4 system-ui,-apple-system,sans-serif;color:#10222f}' +
   '#nmSheet.open{display:flex}' +
-  '#nmHead{display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;background:linear-gradient(135deg,#0b3a5c,#0b6fb8);color:#fff}' +
+  '#nmHead{display:block;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;background:linear-gradient(135deg,#0b3a5c,#0b6fb8);color:#fff}' +
   '#nmHead b{font-size:18px}#nmHead small{display:block;opacity:.85;font-size:12.5px;margin-top:1px}' +
-  '#nmNew{margin-left:auto;white-space:nowrap;border:0;background:rgba(255,255,255,.18);color:#fff;font:600 13px system-ui;border-radius:999px;padding:8px 12px;cursor:pointer}#nmClose{border:0;background:rgba(255,255,255,.18);color:#fff;font-size:22px;line-height:1;width:38px;height:38px;border-radius:50%;cursor:pointer}' +
+  '#nmNew{margin-left:auto;white-space:nowrap;border:0;background:rgba(255,255,255,.18);color:#fff;font:600 13px system-ui;border-radius:999px;padding:8px 12px;cursor:pointer}#nmClose{border:0;background:rgba(255,255,255,.18);color:#fff;font:600 13px system-ui;white-space:nowrap;border-radius:999px;padding:8px 12px;cursor:pointer}#nmTop{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}' +
   '#nmLog{flex:1;overflow-y:auto;padding:14px;-webkit-overflow-scrolling:touch}' +
   '.nmMsg{max-width:88%;margin:0 0 10px;padding:10px 13px;border-radius:16px;white-space:pre-wrap;word-wrap:break-word}' +
   '.nmMsg.u{margin-left:auto;background:#0b6fb8;color:#fff;border-bottom-right-radius:5px}' +
@@ -46,7 +46,7 @@
 
   var btn = document.createElement('button'); btn.id = 'nmBtn'; btn.type = 'button'; btn.textContent = 'Ask Nomad';
   var sheet = document.createElement('div'); sheet.id = 'nmSheet'; sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-label', 'Nomad guide');
-  sheet.innerHTML = '<div id="nmHead"><div><b>Nomad</b><small>Your trusted guide beyond the highway</small></div><button id="nmNew" type="button">New chat</button><button id="nmClose" type="button" aria-label="Close">&times;</button></div>' +
+  sheet.innerHTML = '<div id="nmHead"><div id="nmTop"><button id="nmClose" type="button" aria-label="Back to Beyond the Highway">&larr; Beyond the Highway</button><button id="nmNew" type="button">New chat</button></div><div><b>Nomad</b><small>Your trusted guide beyond the highway</small></div></div>' +
     '<div id="nmLog"></div><div id="nmChips"></div><div id="nmNote">Nomad can make mistakes. Check hours with the business.<a id="nmGet" href="nomad-app.html?install=1">Add Nomad to your home screen</a></div>' +
     '<div id="nmBar"><button id="nmMic" type="button" aria-label="Speak your question">&#127908;</button><textarea id="nmIn" rows="1" placeholder="Ask Nomad anything" maxlength="500"></textarea><button id="nmSend" type="button" aria-label="Send">&#10148;</button></div>';
   document.body.appendChild(btn); document.body.appendChild(sheet);
