@@ -63,6 +63,9 @@
   .freeCard label{display:block; font:800 11px/1 var(--sans); letter-spacing:.12em; text-transform:uppercase; color:var(--ink-soft); margin:0 0 7px}
   .freeCard input,.freeCard select,.freeCard textarea{margin-bottom:13px}
   .freeCta{width:100%}
+  .upHead{margin:26px 4px 12px}
+  .upHead h2{margin:0 0 4px;font-family:var(--serif);font-size:21px;color:var(--ink)}
+  .upHead p{margin:0;font-size:14px;color:var(--ink-soft)}
   .formMsg{font-size:14px; margin:12px 0 0; text-align:center; font-weight:600}
   .formMsg.ok{color:#1a7f37}
   .formMsg.err{color:#b3261e}
@@ -97,11 +100,11 @@
     <div class="brandtext"><span class="b1">Get Featured</span><span class="b3">Beyond the Highway</span></div>
   </div>
 
-  <p class="intro">Find your business to update it, or add it free. Then upgrade for a top spot in your category.</p>
+  <p class="intro">Listing your business here is free. Check your details below, or add your business if it is not listed yet. Upgrades are at the bottom if you ever want one.</p>
 
-  <div class="card freeCard">
+  <div class="card freeCard" id="findCard">
     <h2>Find your business</h2>
-    <p class="sub">Already listed? Search for your business to update your info or upgrade. Not listed yet? <a href="#reqName" id="notListed">Add it free below.</a></p>
+    <p class="sub">Already listed? Search for your business to check and update your info. It is free. Not listed yet? <a href="#reqName" id="notListed">Add it free below.</a></p>
         <input id="editSearch" type="search" autocomplete="off" autocapitalize="none" placeholder="Start typing your business name…">
     <div id="editResults" class="editResults hidden"></div>
     <p class="picked hidden" id="editPicked"></p>
@@ -116,8 +119,8 @@
       <button class="btn ghost freeCta" id="editSubmit" type="button">Submit changes for review</button>
       <p class="formMsg" id="editMsg"></p>
       <div id="claimBox" style="margin-top:18px;padding-top:16px;border-top:1px solid #d9e1f4">
-        <h3 style="margin:0 0 4px;font-size:17px">Build your full card</h3>
-        <p class="sub" style="margin:0 0 12px">Ask for your private edit link. Once we have checked it is you, we send it so you can build your card with a photo, description and menu. Your card shows to visitors with a Top Pick or Featured spot. Free listings stay a standard entry.</p>
+        <details id="claimDetails"><summary style="cursor:pointer;font-weight:700;font-size:15px">Already have a Top Pick or Featured spot? Ask for your edit link</summary>
+        <p class="sub" style="margin:10px 0 12px">Ask for your private edit link. Once we have checked it is you, we send it so you can build your card with a photo, description and menu. Your card shows to visitors with a Top Pick or Featured spot. Free listings stay a standard entry.</p>
         <label for="claimName">Your name</label>
         <input id="claimName" autocomplete="name" placeholder="Your name">
         <label for="claimContact">Email or phone (where we send the link)</label>
@@ -125,6 +128,7 @@
         <input id="claimHp" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
         <button class="btn ghost freeCta" id="claimSubmit" type="button">Ask for my edit link</button>
         <p class="formMsg" id="claimMsg"></p>
+        </details>
       </div>
       <div class="upsell" id="upsell"></div>
     </div>
@@ -132,31 +136,15 @@
 
   <div class="card">
     <span class="lbl">Where should your business appear?</span>
-    <p class="sub">Places is what visitors browse. Local Business is the directory for people who live here.</p>
+    <p class="sub">Places is what visitors browse. Local Business is the directory for people who live here. This applies to the free listing below and to any upgrade.</p>
     <div class="seg" id="dirToggle">
       <button type="button" class="dirBtn active" data-dir="places">Places</button>
       <button type="button" class="dirBtn" data-dir="local">Local Business</button>
     </div>
   </div>
 
-  <div class="card">
-    <label class="lbl" for="category">Your category</label>
-    <select id="category"></select>
-    <p class="sub" id="spotsLeft" style="margin:10px 0 0"></p>
-  </div>
-
-  <div class="card">
-    <span class="lbl">Choose a placement</span>
-    <div class="tiers" id="tiers"></div>
-  </div>
-
-  <button class="btn cta" id="ctaBtn" disabled>Select a placement to continue</button>
-  <p class="discount">Have a discount code? You'll be able to enter it at checkout.</p>
-
-  <div class="divider">or</div>
-
   <div class="card freeCard">
-    <h2>Just want to be listed?</h2>
+    <h2>Not listed yet? Add your business free</h2>
     <p class="sub">Free. No placement boost, just a standard entry in <strong class="dirName">Places</strong>. It goes live right away.</p>
     <label for="reqName">Business name</label>
     <input id="reqName" placeholder="e.g. Riverside Farmers Market">
@@ -173,6 +161,25 @@
     <p class="formMsg" id="reqMsg"></p>
     <div class="upsell" id="reqUpsell"></div>
   </div>
+
+  <div class="upHead">
+    <h2>Optional: stand out</h2>
+    <p>Your free listing is yours to keep. If you ever want a top spot in your category, these are the options.</p>
+  </div>
+
+  <div class="card">
+    <label class="lbl" for="category">Your category</label>
+    <select id="category"></select>
+    <p class="sub" id="spotsLeft" style="margin:10px 0 0"></p>
+  </div>
+
+  <div class="card">
+    <span class="lbl">Choose a placement</span>
+    <div class="tiers" id="tiers"></div>
+  </div>
+
+  <button class="btn cta" id="ctaBtn" disabled>Select a placement to continue</button>
+  <p class="discount">Have a discount code? You'll be able to enter it at checkout.</p>
 
   <div class="foot"><p>Beyond the Highway &middot; Fort McMurray Wood Buffalo</p></div>
 </div>
@@ -494,7 +501,7 @@ function renderUpsell(it, boxId){
   const full = topPickCount(cat) >= 3 && it.tier !== topName;
   const cur = it.tier || 'Standard';
   if (cur === topName){ box.innerHTML = '<h3>You are a ' + topName + ' business</h3><p style="margin:0">Thank you for backing Beyond the Highway. Your listing gets the top spot in its category and a place in the home page banner.</p>'; return; }
-  box.innerHTML = '<h3>Want to stand out?</h3><p>Get a ' + topName + ' or Featured spot, with your own photo, description and menu.</p>'
+  box.innerHTML = '<h3>If you ever want to stand out</h3><p>A ' + topName + ' or Featured spot, with your own photo, description and menu.</p>'
     + '<a class="gold' + (full ? ' full' : '') + '" href="' + (full ? '#' : link('topPick')) + '">' + topName + (full ? ' (all 3 spots taken in ' + escHtml(cat) + ')' : '') + '<span>' + top.periods.annual.price + ' · first in your category and in the home page banner</span></a>'
     + (cur === 'Featured' ? '' : '<a href="' + link('featured') + '">Featured<span>' + feat.periods.annual.price + ' · badge and a boost up the list</span></a>');
 }
@@ -538,7 +545,7 @@ document.getElementById('editSelect').addEventListener('change', () => {
   const fields = document.getElementById('editFields');
   if (idx === '') { fields.classList.add('hidden'); renderUpsell(null); return; }
   const it = liveItemsFor(currentDir)[Number(idx)];
-  renderUpsell(it);
+  renderUpsell(null);
   document.getElementById('editWebsite').value = it.website || '';
   document.getElementById('editSummary').value = it.summary || '';
   document.getElementById('editDetails').value = it.details || '';
@@ -569,6 +576,7 @@ document.getElementById('editSubmit').addEventListener('click', async () => {
     const res = await cloudPush(pendingKey, pending);
     if (!res.ok) throw new Error('save failed');
     notifyAdmin('edit', original.title);
+    renderUpsell(original);
     msg.textContent = 'Thanks! Your changes are pending admin approval.';
     msg.className = 'formMsg ok';
     const eu = document.getElementById('upsell'); if (eu && eu.innerHTML && eu.scrollIntoView) setTimeout(() => eu.scrollIntoView({ behavior: 'smooth', block: 'center' }), 150);
@@ -638,8 +646,9 @@ document.getElementById('claimSubmit').addEventListener('click', async () => {
         pk.innerHTML = escHtml(liveItemsFor(currentDir)[i].title) + ' <a id="editChange">Change</a>';
         pk.classList.remove('hidden');
         document.getElementById('editChange').onclick = () => { sel.value = ''; sel.dispatchEvent(new Event('change')); editResetSearch(); document.getElementById('editSearch').focus(); };
-        const cb = document.getElementById('claimBox');
-        if (cb && cb.scrollIntoView) setTimeout(() => cb.scrollIntoView({ behavior: 'smooth', block: 'start' }), 300);
+        const fc = document.getElementById('findCard');
+        if (fc && fc.scrollIntoView) setTimeout(() => fc.scrollIntoView({ behavior: 'smooth', block: 'start' }), 300);
+        const hb = document.querySelector('.brandtext .b1'); if (hb) hb.textContent = 'Your listing';
         break;
       }
     }
