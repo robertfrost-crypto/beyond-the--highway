@@ -94,6 +94,12 @@ const TOOL_NEWS = {
   input_schema: { type: 'object', properties: { keyword: { type: 'string', description: 'What to look for, e.g. "santa claus parade", "oil barons", "new store", "arena".' } } }
 };
 
+const TOOL_GAMES = {
+  name: 'oil_barons_games',
+  description: 'The Fort McMurray Oil Barons (Junior A hockey) HOME game schedule: dates, puck drop times and opponents, already limited to games still ahead. Use it for any question about when the Oil Barons play, hockey games in town, or the next home game. Away games are not included.',
+  input_schema: { type: 'object', properties: { opponent: { type: 'string', description: 'Optional, e.g. "Whitecourt".' } } }
+};
+
 function system(now, hasLocation) {
   const when = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, dateStyle: 'full', timeStyle: 'short' }).format(now);
   return [
@@ -106,6 +112,7 @@ function system(now, hasLocation) {
     '- A place with distanceNote has no distance on file. You may still offer it as another option, but say its distance is not known and never call it close or nearby.',
     '- NOTHING FOUND: if a search finds nothing for a vague request like "a great night out", do not guess and do not make anything up. Ask one friendly question about what they feel like doing (for example live music, dinner, drinks, something with kids). When they answer, search for that, and pass their earlier words in earlier_request.',
     '- ADS: lines starting with ADVERTISEMENT in the newsletter results are paid ads from that email. You may mention them (say it was advertised in the Local News email) but treat their dates like any other: never suggest one that has passed.',
+    '- OIL BARONS: for any question about the Oil Barons, hockey games or when they play, call oil_barons_games first. Give the next game or two with day, date and time, say it is a home game at Centerfire Place, and never mention games that have passed. The visitor gets a button to the full home game list and tickets.',
     '- OPTIONS: when a visitor asks where to eat, stay or go and several places fit, show 3 or 4 of them, not just one. Lead with the best fit, and mention if the top one is closed right now so they have a backup.',
     '- TEMPORARILY CLOSED: a place with temporarilyClosed true is closed right now. Do not recommend it as somewhere to go. If the visitor asks about it by name, say it is temporarily closed and suggest checking before going. Otherwise offer open alternatives.',
     '- DATES: never recommend an event, show or special that has already happened. Compare every date with today\'s date above. If something has passed, say it already happened (or leave it out) and offer what is still ahead. Treat the newsletters as snapshots from the day they were sent. If nothing current matches, say so. Seasonal items in the directory (festivals, winter activities, rinks, ski hills) may be out of season, so check their text for dates and months before suggesting them.',
@@ -293,6 +300,20 @@ async function loadNews() {
   newsCache = built; newsAt = Date.now();
   return newsCache;
 }
+async function runGames(input, ctx) {
+  const d = await feedLib.getKey('oilbarons_games');
+  const td = today(ctx.now);
+  const all = d && Array.isArray(d.games) ? d.games : [];
+  const opp = String(input.opponent || '').toLowerCase().trim();
+  const ahead = all.filter(g => g && /^\d{4}-\d{2}-\d{2}$/.test(g.date || '')).map(g => { const p = g.date.split('-'); return Object.assign({}, g, { n: dnum(+p[0], +p[1] - 1, +p[2]) }); })
+    .filter(g => g.n >= td.n).sort((a, b) => a.n - b.n || String(a.time).localeCompare(String(b.time)));
+  const fmt = t => { const p = String(t || '').split(':'); let h = +p[0]; if (isNaN(h)) return ''; const ap = h >= 12 ? 'pm' : 'am'; h = h % 12 || 12; return h + ':' + (p[1] || '00') + ' ' + ap; };
+  const list = ahead.filter(g => !opp || String(g.opp || '').toLowerCase().indexOf(opp) > -1).slice(0, 6).map(g => ({ when: dateLabel(g.n) + ', ' + fmt(g.time), opponent: g.opp, note: g.note || undefined, daysAway: g.n - td.n }));
+  ctx.gamesUsed = true;
+  return { todayIs: DAYNAMES[td.dow] + ' ' + dateLabel(td.n).split(' ').slice(1).join(' ') + ', ' + td.y, venue: (d && d.venue) || 'Centerfire Place', homeGamesLeftOnFile: ahead.length, games: list,
+    note: list.length ? 'Home games only. Tickets are sold on the Oil Barons ticket site, and the visitor gets a button to our Oil Barons page.' : (ahead.length ? 'No upcoming home game against that team is on file.' : 'No more home games are on file right now. Say so and point to the team site.') };
+}
+
 async function runNews(input, ctx) {
   const news = await loadNews();
   if (!news.length) return { note: 'There are no Local News emails posted right now.' };
@@ -311,7 +332,7 @@ async function callClaude(messages, now, hasLocation) {
   const r = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: { 'x-api-key': API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-    body: JSON.stringify({ model: MODEL, max_tokens: 700, system: system(now, hasLocation), tools: [TOOL, TOOL_ON_NOW, TOOL_NEWS], messages })
+    body: JSON.stringify({ model: MODEL, max_tokens: 700, system: system(now, hasLocation), tools: [TOOL, TOOL_ON_NOW, TOOL_NEWS, TOOL_GAMES], messages })
   });
   if (!r.ok) throw new Error('claude ' + r.status);
   return r.json();
@@ -352,7 +373,7 @@ exports.handler = async function (event) {
       for (const b of resp.content) {
         if (b.type !== 'tool_use') continue;
         let out;
-        try { out = b.name === 'whats_on' ? await runWhatsOn(b.input || {}, ctx) : b.name === 'search_local_news' ? await runNews(b.input || {}, ctx) : await runSearch(b.input || {}, ctx); } catch (e) { out = { error: 'Directory search failed.' }; }
+        try { out = b.name === 'whats_on' ? await runWhatsOn(b.input || {}, ctx) : b.name === 'oil_barons_games' ? await runGames(b.input || {}, ctx) : b.name === 'search_local_news' ? await runNews(b.input || {}, ctx) : await runSearch(b.input || {}, ctx); } catch (e) { out = { error: 'Directory search failed.' }; }
         results.push({ type: 'tool_result', tool_use_id: b.id, content: JSON.stringify(out) });
       }
       convo.push({ role: 'user', content: results });
@@ -376,7 +397,7 @@ exports.handler = async function (event) {
         seeAll = { q: t.q, count: ctx.categories[best], cat: best, catCount: ctx.categories[best], page: ctx.categoryPages[best] || 'places.html', boost: t.boost };
       }
     }
-    return reply(200, { reply: text.replace(/\s*[—–]\s*/g, ', '), places: mentioned, seeAll, newsLink: ctx.newsUsed ? 'local-news.html' : null });
+    return reply(200, { reply: text.replace(/\s*[—–]\s*/g, ', '), places: mentioned, seeAll, newsLink: ctx.newsUsed ? 'local-news.html' : null, gamesLink: ctx.gamesUsed ? 'oil-barons.html' : null });
   } catch (err) {
     return reply(502, { error: 'Nomad could not reach its brain just now. Please try again in a moment.' });
   }

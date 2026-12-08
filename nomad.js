@@ -110,6 +110,11 @@
     var a = document.createElement('a'); a.className = 'nmAll'; a.href = link; a.textContent = 'Read the full newsletter'; a.style.margin = '0 0 12px';
     log.appendChild(a); scroll();
   }
+  function addGames(link) {
+    if (!link) return;
+    var a = document.createElement('a'); a.className = 'nmAll'; a.href = link; a.textContent = 'See home games and tickets'; a.style.margin = '0 0 12px';
+    log.appendChild(a); scroll();
+  }
   function chips(show) {
     var box = $('nmChips'); box.innerHTML = '';
     if (!show) return;
@@ -141,7 +146,7 @@
       .then(function (x) {
         typing.remove();
         if (!x.ok) { add('a', (x.j && x.j.error) || 'Something went wrong. Please try again.', 'err'); msgs.pop(); return; }
-        add('a', x.j.reply); msgs.push({ role: 'assistant', content: x.j.reply }); addPlaces(x.j.places, x.j.seeAll); addNews(x.j.newsLink); save();
+        add('a', x.j.reply); msgs.push({ role: 'assistant', content: x.j.reply }); addPlaces(x.j.places, x.j.seeAll); addNews(x.j.newsLink); addGames(x.j.gamesLink); save();
       })
       .catch(function () { typing.remove(); add('a', 'I could not connect. Check your signal and try again.', 'err'); msgs.pop(); })
       .then(function () { busy = false; send.disabled = false; save(); });

@@ -5,8 +5,8 @@ window.HUB_LINKS = {
   "teams": [
     {
       "name": "Oil Barons",
-      "sub": "Junior A hockey · game schedule",
-      "url": "https://www.fortmcmurrayoilbarons.ca/stats/schedule"
+      "sub": "Junior A hockey · home games",
+      "url": "oil-barons.html"
     },
     {
       "name": "Giants",
