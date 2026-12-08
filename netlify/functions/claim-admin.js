@@ -55,7 +55,7 @@ function emailBody(claim, link) {
   const text = noDash(
     'Hi ' + first + ',\n\n' +
     'Thanks for asking. Here is the private link to update your ' + biz + ' listing on Beyond the Highway:\n\n' + link + '\n\n' +
-    'You can add photos, your hours and a few tags, so locals, visitors and Nomad (our Fort McMurray search guide) can find you. ' +
+    'It lets you build your card with a photo, a short description and your menu. A card shows to visitors with a Top Pick or Featured spot, and a free listing stays a standard entry. ' +
     'The link is just for you, so please do not share it. If you want a hand, reply to this email.\n\n' +
     'Bob\nBeyond the Highway\n\n' +
     'You are getting this because someone asked for an edit link for ' + biz + ' on the Get Featured page.');
@@ -63,7 +63,7 @@ function emailBody(claim, link) {
     '<p>Hi ' + esc(first) + ',</p>' +
     '<p>Thanks for asking. Here is the private link to update your <b>' + esc(biz) + '</b> listing on Beyond the Highway.</p>' +
     '<p><a href="' + esc(link) + '" style="background:#2a55e0;color:#fff;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:999px;display:inline-block">Edit my listing</a></p>' +
-    '<p>You can add photos, your hours and a few tags, so locals, visitors and Nomad (our Fort McMurray search guide) can find you. The link is just for you, so please do not share it. If you want a hand, reply to this email.</p>' +
+    '<p>It lets you build your card with a photo, a short description and your menu. A card shows to visitors with a Top Pick or Featured spot, and a free listing stays a standard entry. The link is just for you, so please do not share it. If you want a hand, reply to this email.</p>' +
     '<p>Bob<br>Beyond the Highway</p>' +
     '<p style="font-size:12.5px;color:#5c6f7d">You are getting this because someone asked for an edit link for ' + esc(biz) + ' on the Get Featured page.</p></div>';
   return { text, html, subject: noDash('Your private link to edit ' + biz + ' on Beyond the Highway') };
