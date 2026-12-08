@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en" data-nomad-app="1">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ask Nomad | Beyond the Highway</title>
+<meta name="description" content="Ask Nomad, your trusted guide beyond the highway in Fort McMurray.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Ask Nomad">
+<link rel="apple-touch-icon" href="nomad-icon-180.png">
+<link rel="icon" href="nomad-icon-192.png">
+<link rel="manifest" href="manifest-nomad.json">
+<meta name="theme-color" content="#0b3a5c">
+<style>
+  html,body{margin:0;height:100%;background:linear-gradient(160deg,#0b2a44,#0b3a5c 55%,#14614f);color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}
+  .wrap{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center}
+  .wrap img{width:120px;height:120px;border-radius:26px;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+  .wrap a{color:#f2b134;font-weight:700}
+  #tip{position:fixed;left:12px;right:12px;top:calc(92px + env(safe-area-inset-top));z-index:9600;display:none;background:#fff;color:#101a3a;border-radius:14px;padding:12px 40px 12px 14px;font-size:14px;line-height:1.35;box-shadow:0 8px 28px rgba(0,0,0,.35)}
+  #tip b{color:#0b3a5c}
+  #tipX{position:absolute;top:6px;right:8px;border:0;background:none;font-size:22px;line-height:1;color:#4d587a;padding:6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <img src="nomad-icon-192.png" alt="Ask Nomad" width="120" height="120">
+  <div>Opening Nomad...</div>
+  <a href="index.html">Go to Beyond the Highway</a>
+</div>
+<div id="tip" role="note"><b>Keep Nomad on your phone.</b> Tap the Share button, then <b>Add to Home Screen</b>. Next time, one tap opens Nomad.<button id="tipX" type="button" aria-label="Close tip">&times;</button></div>
+<script>
+(function () {
+  try {
+    var standalone = window.navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+    var dismissed = localStorage.getItem('nomad_app_tip') === '1';
+    if (!standalone && !dismissed) {
+      var t = document.getElementById('tip'); t.style.display = 'block';
+      document.getElementById('tipX').onclick = function () { t.style.display = 'none'; try { localStorage.setItem('nomad_app_tip', '1'); } catch (e) {} };
+    }
+  } catch (e) {}
+})();
+</script>
+<script src="nomad.js" defer></script>
+</body>
+</html>

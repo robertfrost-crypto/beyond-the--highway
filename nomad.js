@@ -179,6 +179,8 @@
     if (prev.open && nav.type === 'back_forward') open();
   }
   window.addEventListener('pageshow', function (e) { if (e.persisted) { var d = restore(); if (d && d.open) open(); } });
+  // The home-screen version (nomad-app.html) opens straight into the chat; its close button goes to the app home.
+  if (document.documentElement.getAttribute('data-nomad-app')) { $('nmClose').onclick = function () { stopMic(); location.href = 'index.html'; }; open(); }
   send.onclick = function () { if (typeof stopMic === 'function') stopMic(); ask(inp.value); };
   inp.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); ask(inp.value); } });
   inp.addEventListener('input', function () { inp.style.height = 'auto'; inp.style.height = Math.min(110, inp.scrollHeight) + 'px'; });
