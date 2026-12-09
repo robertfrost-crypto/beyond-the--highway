@@ -129,6 +129,9 @@ function buildFeed(data, now) {
     const ab = clean(stockClean(it.details), 600); if (ab.length > p.about.length) p.about = ab;
     if (!p.phone && it.phone) p.phone = clean(it.phone, 30);
     if (!p.website && it.website) p.website = clean(it.website, 200);
+    if (!p.facebook && it.facebook) p.facebook = clean(it.facebook, 200);
+    if (!p.instagram && it.instagram) p.instagram = clean(it.instagram, 200);
+    if (!p.address && it.address) p.address = clean(it.address, 160);
     if (p.lat === null && Number.isFinite(+it.lat) && it.lat) { p.lat = +it.lat; p.lng = +it.lng; }
     if (it.onNow) p.onNow = true;
     if (it.patio) p.patio = true;
@@ -138,7 +141,7 @@ function buildFeed(data, now) {
   const places = [];
   byName.forEach((p, k) => {
     const c = p.card || {};
-    const BL = bizLinks.resolve({ website: p.website }, data.links && typeof data.links === 'object' ? data.links[k] : null);
+    const BL = bizLinks.resolve({ website: p.website }, Object.assign({}, p.facebook ? { facebook: p.facebook } : {}, p.instagram ? { instagram: p.instagram } : {}, p.address ? { address: p.address } : {}, data.links && typeof data.links === 'object' ? data.links[k] : null));
     const tags = cleanTags(p.tags.concat(c.tags || []));
     const own = clean(c.about, 600);
     const place = {

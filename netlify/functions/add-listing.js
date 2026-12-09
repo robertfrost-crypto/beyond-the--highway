@@ -69,6 +69,10 @@ exports.handler = async (event) => {
   if (!emailOk && !phoneOk) return json(400, { error: 'contact' });
   if ((summary.match(/https?:\/\//gi) || []).length > 1) return json(400, { error: 'links' });
 
+  const socialOk = (u, re) => { u = clean(u, 200); if (!u) return ''; if (!/^https?:\/\//i.test(u)) u = 'https://' + u.replace(/^\/\//, ''); try { const h = new URL(u).hostname.replace(/^www\./, ''); return re.test(h) ? u : ''; } catch (e) { return ''; } };
+  const facebook = socialOk(b.facebook, /(^|\.)(facebook\.com|fb\.com|fb\.me)$/i);
+  const instagram = socialOk(b.instagram, /(^|\.)instagram\.com$/i);
+  const address = clean(b.address, 160);
   const isPhone = /^[+\d\s().-]{7,}$/.test(siteRaw);
   let website = '', phone = '';
   if (isPhone) phone = siteRaw;
@@ -93,6 +97,9 @@ exports.handler = async (event) => {
     map: 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(name + ' Fort McMurray AB'),
     selfServe: true, addedAt: now
   };
+  if (facebook) item.facebook = facebook;
+  if (instagram) item.instagram = instagram;
+  if (address) item.address = address;
   if (dir === 'local') item.categories = [category];
 
   const liveKey = dir === 'local' ? 'local_business_items' : 'places_items';

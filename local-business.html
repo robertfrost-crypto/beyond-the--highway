@@ -520,7 +520,7 @@ function bLinks(it){
   const L=BLINKS[bKey(it.title)]||{}; const ok=u=>/^https?:\/\//i.test(u||'')?String(u).trim():'';
   const src=ok(it.website), h=bHost(src); const fbH=/(^|\.)(facebook\.com|fb\.com|fb\.me)$/.test(h), igH=/(^|\.)instagram\.com$/.test(h);
   const own=src&&!SRC_ONLY.test(h)&&!fbH&&!igH?src:'';
-  return {src, srcOnly:!!src&&!own&&!fbH&&!igH, site:ok(L.site)||own, fb:ok(L.facebook)||(fbH?src:''), ig:ok(L.instagram)||(igH?src:''), address:String(L.address||'').trim(), phone:String(L.phone||'').trim()};
+  return {src, srcOnly:!!src&&!own&&!fbH&&!igH, site:ok(L.site)||own, fb:ok(L.facebook)||ok(it.facebook)||(fbH?src:''), ig:ok(L.instagram)||ok(it.instagram)||(igH?src:''), address:String(L.address||it.address||'').trim(), phone:String(L.phone||'').trim()};
 }
 async function linksPull(){
   try{const r=await fetch(`${SUPABASE_URL}/rest/v1/bth_content?key=eq.business_links&select=data`,{headers:{apikey:SUPABASE_ANON_KEY,Authorization:`Bearer ${SUPABASE_ANON_KEY}`}});

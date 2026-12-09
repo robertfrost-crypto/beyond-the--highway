@@ -116,6 +116,12 @@
     <div id="editFields" class="hidden" style="margin-top:13px">
       <label for="editWebsite">Website or phone number</label>
       <input id="editWebsite" placeholder="https://... or 780-555-0100">
+      <label for="editFacebook">Facebook page (optional)</label>
+      <input id="editFacebook" placeholder="https://facebook.com/yourbusiness">
+      <label for="editInstagram">Instagram (optional)</label>
+      <input id="editInstagram" placeholder="https://instagram.com/yourbusiness">
+      <label for="editAddress">Street address (optional)</label>
+      <input id="editAddress" placeholder="e.g. 123 Franklin Avenue">
       <label for="editSummary">Short summary</label>
       <textarea id="editSummary" placeholder="One or two lines about the business"></textarea>
       <label for="editDetails">About (shown when expanded)</label>
@@ -161,6 +167,12 @@
     <select id="reqCategory"></select>
     <label for="reqWebsite">Website or phone number</label>
     <input id="reqWebsite" placeholder="https://... or 780-555-0100">
+    <label for="reqFacebook">Facebook page (optional)</label>
+    <input id="reqFacebook" placeholder="https://facebook.com/yourbusiness">
+    <label for="reqInstagram">Instagram (optional)</label>
+    <input id="reqInstagram" placeholder="https://instagram.com/yourbusiness">
+    <label for="reqAddress">Street address (optional)</label>
+    <input id="reqAddress" placeholder="e.g. 123 Franklin Avenue">
     <label for="reqSummary">Short summary (optional)</label>
     <textarea id="reqSummary" placeholder="One or two lines about the business"></textarea>
     <label for="reqContact">Your email (private, only we see it)</label>
@@ -280,6 +292,8 @@ function normalizeWebsiteOrPhone(v){
   if (/^\/\//.test(v)) return 'https:' + v;
   return 'https://' + v;
 }
+// Social fields: a full link, or a bare handle/domain turned into a link. Empty stays empty.
+function normalizeSocial(v){ v=(v||'').trim(); if(!v) return ''; if(/^https?:\/\//i.test(v)) return v; return 'https://'+v.replace(/^\/\//,''); }
 const ADMIN_PIN = '2005'; // shared Supabase bth_save_content PIN used across the site
 function cloudPull(key){
   return fetch(`${SUPABASE_URL}/rest/v1/bth_content?key=eq.${encodeURIComponent(key)}&select=data`, {
@@ -453,7 +467,7 @@ document.getElementById('reqSubmit').addEventListener('click', async () => {
   try{
     const res = await fetch('/.netlify/functions/add-listing', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name, category, website, summary, contact, directory: currentDir, hp: document.getElementById('reqHp').value })
+      body: JSON.stringify({ name, category, website, summary, contact, facebook: normalizeSocial(document.getElementById('reqFacebook').value), instagram: normalizeSocial(document.getElementById('reqInstagram').value), address: document.getElementById('reqAddress').value.trim(), directory: currentDir, hp: document.getElementById('reqHp').value })
     });
     const out = await res.json().catch(() => ({}));
     if (res.status === 409){ msg.textContent = 'That business is already listed. Search for it at the top of the page to update it.'; msg.className = 'formMsg err'; return; }
@@ -464,6 +478,7 @@ document.getElementById('reqSubmit').addEventListener('click', async () => {
     msg.className = 'formMsg ok';
     document.getElementById('reqName').value = '';
     document.getElementById('reqWebsite').value = '';
+    ['reqFacebook','reqInstagram','reqAddress'].forEach(function(i){ document.getElementById(i).value=''; });
     document.getElementById('reqSummary').value = '';
     document.getElementById('reqContact').value = '';
     renderUpsell({ title: name, category: category, tier: 'Standard', categories: [category] }, 'reqUpsell');
@@ -556,6 +571,9 @@ document.getElementById('editSelect').addEventListener('change', () => {
   const it = liveItemsFor(currentDir)[Number(idx)];
   renderUpsell(null);
   document.getElementById('editWebsite').value = it.website || '';
+  document.getElementById('editFacebook').value = it.facebook || '';
+  document.getElementById('editInstagram').value = it.instagram || '';
+  document.getElementById('editAddress').value = it.address || '';
   document.getElementById('editSummary').value = it.summary || '';
   document.getElementById('editDetails').value = it.details || '';
   fields.classList.remove('hidden');
@@ -568,6 +586,9 @@ document.getElementById('editSubmit').addEventListener('click', async () => {
   const original = liveItemsFor(currentDir)[Number(idx)];
   const patch = {
     website: normalizeWebsiteOrPhone(document.getElementById('editWebsite').value.trim()),
+    facebook: normalizeSocial(document.getElementById('editFacebook').value),
+    instagram: normalizeSocial(document.getElementById('editInstagram').value),
+    address: document.getElementById('editAddress').value.trim().slice(0,160),
     summary: document.getElementById('editSummary').value.trim(),
     details: document.getElementById('editDetails').value.trim()
   };
