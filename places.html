@@ -247,6 +247,7 @@ a.hubStrip{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-we
 .richBtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:26px}
 .richBtns .btn{flex:1 1 calc(50% - 8px);text-align:center;justify-content:center}
 .richBtns .btn.primary{flex:1 1 100%;background:#2a55e0!important;color:#fff!important;border:1px solid #111!important;font-size:15px;padding:13px 14px}
+.lnRow.lnPast{opacity:.5}.lnRow.lnPast i{font-size:11px}
 .mapMock{display:block;position:relative;margin-top:26px;border:1px solid #101a3a;border-radius:14px;overflow:hidden;background:#fff;text-decoration:none;color:#101a3a}
 .mapMock svg{display:block;width:100%;height:auto}
 .mapMock .mapDist{display:none;align-items:center;justify-content:center;gap:8px;padding:10px 12px;border-top:1px solid rgba(16,26,58,.18);font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#101a3a}
@@ -725,9 +726,28 @@ function lineupFor(title){
   if(!ev.length&&!up.length)return null;
   return {range:String(ONNOW.range||'').slice(0,40),ev,up};
 }
+// Turn "FRI/SAT" or "SUNDAYS" into "Fri Dec 4, Sat Dec 5" using the lineup's week range, so a Wednesday visitor
+// does not read "Fri/Sat" as this coming weekend. Days already gone this week are dimmed.
+const LN_MON=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'], LN_WD=['sun','mon','tue','wed','thu','fri','sat'];
+function lnWeekDates(range){
+  const m=String(range||'').match(/([A-Za-z]{3})[a-z]*\.?\s+(\d{1,2})\s*[\u2013\u2014-]\s*(?:([A-Za-z]{3})[a-z]*\.?\s+)?(\d{1,2}),?\s*(\d{4})?/); if(!m) return null;
+  const mi=LN_MON.indexOf(m[1].toLowerCase()); if(mi<0) return null;
+  const y=+(m[5]||new Date().getFullYear()); const out=[]; const st=new Date(y,mi,+m[2]);
+  for(let i=0;i<7;i++){ const d=new Date(st.getFullYear(),st.getMonth(),st.getDate()+i); out.push(d); }
+  return out;
+}
+function lnDated(label,range){
+  const days=lnWeekDates(range); const raw=String(label||''); if(!days||!raw) return {text:raw,past:false};
+  if(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s*\d/i.test(raw)||/\d/.test(raw)) return {text:raw,past:false};
+  const parts=raw.split(/\s*[\/,&]\s*|\s+(?:and|to)\s+/i).map(x=>x.trim()).filter(Boolean); const out=[]; let allPast=true; const today=new Date(); today.setHours(0,0,0,0);
+  for(const t of parts){ const wd=LN_WD.indexOf(t.slice(0,3).toLowerCase()); if(wd<0) return {text:raw,past:false};
+    const d=days.find(x=>x.getDay()===wd); if(!d) return {text:raw,past:false};
+    out.push(LN_WD[wd][0].toUpperCase()+LN_WD[wd].slice(1)+' '+LN_MON[d.getMonth()][0].toUpperCase()+LN_MON[d.getMonth()].slice(1)+' '+d.getDate()); if(d>=today) allPast=false; }
+  return {text:out.join(', '),past:allPast};
+}
 function lineupHTML(title){
   const L=lineupFor(title); if(!L)return '';
-  const row=e=>`<div class="lnRow"><b>${esc(e.d||'')}</b><span>${esc(e.n)}</span></div>`;
+  const row=e=>{ const x=lnDated(e.d,L.range); return `<div class="lnRow${x.past?' lnPast':''}"><b>${esc(x.text)}</b><span>${esc(e.n)}${x.past?' <i>(earlier this week)</i>':''}</span></div>`; };
   return `<div class="lineup"><h4>This week at ${esc(title)}</h4>${L.range&&L.ev.length?`<p class="lnRange">${esc(L.range)}</p>`:''}${L.ev.map(row).join('')}${L.up.length?`<h4 style="margin-top:12px">Coming up</h4>${L.up.map(row).join('')}`:''}<a class="lnLink" href="onnow.html">See everything On Now \u2192</a></div>`;
 }
 async function onnowPull(){
