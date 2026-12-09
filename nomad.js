@@ -89,15 +89,18 @@
   function el(cls, text) { var d = document.createElement('div'); d.className = cls; if (text != null) d.textContent = text; return d; }
   function scroll() { log.scrollTop = log.scrollHeight; }
   // iPhone: when the keyboard opens, the page stays full height and the keyboard covers the typing box.
-  // Follow the visible area so the box sits just above the keyboard.
+  // While the keyboard is up, shrink the sheet to the visible area. When it closes, go back to full screen.
   function fitKeyboard() {
     var v = window.visualViewport; if (!v) return;
-    sheet.style.bottom = 'auto'; sheet.style.top = v.offsetTop + 'px'; sheet.style.height = v.height + 'px';
-    scroll();
+    if (v.height < window.innerHeight - 80) {
+      sheet.style.bottom = 'auto'; sheet.style.top = v.offsetTop + 'px'; sheet.style.height = v.height + 'px';
+      scroll();
+    } else { sheet.style.top = ''; sheet.style.bottom = ''; sheet.style.height = ''; }
   }
   if (window.visualViewport) {
     window.visualViewport.addEventListener('resize', fitKeyboard);
     window.visualViewport.addEventListener('scroll', fitKeyboard);
+    sheet.addEventListener('focusout', function () { setTimeout(fitKeyboard, 150); setTimeout(fitKeyboard, 500); });
   }
   // Show **bold** and "- " list lines nicely, without ever inserting raw HTML.
   // Only our own add-your-business page becomes a tappable link. Any other web address stays plain text.
