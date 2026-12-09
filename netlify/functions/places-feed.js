@@ -290,6 +290,19 @@ function hay(s) { return ' ' + norm(s) + ' '; }
 // Menu text keeps what is in brackets, because that is often the useful part, e.g. "(Gluten-Free)".
 function hayM(s) { return ' ' + norm(String(s || '').replace(/[()]/g, ' ')) + ' '; }
 
+// True when two words differ by at most one letter (or two for long words).
+function near(a, b) {
+  if (a === b) return true;
+  const max = Math.max(a.length, b.length) >= 8 ? 2 : 1;
+  if (Math.abs(a.length - b.length) > max) return false;
+  let prev = []; for (let j = 0; j <= b.length; j++) prev.push(j);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= b.length; j++) cur.push(Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)));
+    prev = cur;
+  }
+  return prev[b.length] <= max;
+}
 function scorePlace(p, tk, now) {
   let s = 0;
   const name = hay(p.name), cats = hay(p.categories.join(' ')), tags = hay(p.tags.join(' ')),
@@ -310,6 +323,18 @@ function scorePlace(p, tk, now) {
     if (mName.indexOf(' ' + parts) > -1) s += 2.5; if (mDesc.indexOf(' ' + parts) > -1) s += 1;
     if (tags.indexOf(' ' + parts) > -1) s += 3; if (cats.indexOf(' ' + parts) > -1) s += 2.5; if (text.indexOf(' ' + parts) > -1) s += 1; if (rec.indexOf(' ' + parts) > -1) s += 1.5; if (show.indexOf(' ' + parts) > -1) s += 3;
   });
+  // Business names people type loosely: "trav triv" for TravTriv, "tim hortens" for Tim Hortons.
+  // Spaces are ignored, and a name word that is one small typo away still counts.
+  const q0 = tk.main.filter(t => t.length > 1);
+  if (q0.length) {
+    const nameC = name.replace(/ /g, ''), qC = q0.join('');
+    if (qC.length >= 5 && nameC.indexOf(qC) > -1) s += 8;
+    const nameWords = name.trim().split(' ').filter(Boolean);
+    q0.forEach(t => {
+      if (t.length < 4 || hit(name, t)) return;
+      if (nameWords.some(w => w.length >= 4 && near(t, w))) s += 4;
+    });
+  }
   if (s <= 0) return 0;
   if (p.localFavourite) s += 3;
   if (p.tier === 'Top Pick' || p.tier === 'Spotlight') s += 1.5; else if (p.tier === 'Featured') s += 1;
