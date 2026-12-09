@@ -221,11 +221,15 @@ function detectRapidFireIds(rows, keyField){
   const suspects = new Set();
   Object.entries(byKey).forEach(([key, times])=>{
     times.sort((a,b)=>a-b);
-    let streak = 1;
+    let streak = 1, hit = false, fast = 0;
     for(let i=1;i<times.length;i++){
-      if(times[i]-times[i-1] < 3000) streak++; else streak = 1;
-      if(streak >= 4){ suspects.add(key); break; }
+      if(times[i]-times[i-1] < 3000){ streak++; fast++; } else streak = 1;
+      if(streak >= 4) hit = true;
     }
+    // A real, engaged visitor (or the site owner testing) can have a quick
+    // burst now and then. Only flag when fast hits are a big share of ALL
+    // their hits, which is what scripted traffic looks like.
+    if(hit && fast / Math.max(1, times.length - 1) >= 0.4) suspects.add(key);
   });
   return suspects;
 }
