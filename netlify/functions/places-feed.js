@@ -329,6 +329,12 @@ function scorePlace(p, tk, now) {
   if (q0.length) {
     const nameC = name.replace(/ /g, ''), qC = q0.join('');
     if (qC.length >= 5 && nameC.indexOf(qC) > -1) s += 8;
+    // Run-together or misspelled names, e.g. "blackonix" for "The Black Onyx Boutique".
+    else if (qC.length >= 6) {
+      let close = false;
+      for (let i = 0; i + qC.length - 1 <= nameC.length && !close; i++) for (let L = qC.length - 1; L <= qC.length + 1 && !close; L++) if (i + L <= nameC.length && near(qC, nameC.substr(i, L))) close = true;
+      if (close) s += 6;
+    }
     const nameWords = name.trim().split(' ').filter(Boolean);
     q0.forEach(t => {
       if (t.length < 4 || hit(name, t)) return;
