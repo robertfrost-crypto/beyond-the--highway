@@ -114,6 +114,7 @@ function system(now, hasLocation, extra) {
     'It is ' + when + ' in Fort McMurray. ' + (hasLocation ? 'The visitor has shared their location, so near_me works.' : 'The visitor has not shared their location. If they ask for something close to them, search normally and mention they can tap "Near me" to share their location, or name a place they are near.'),
     '',
     'RULES',
+    '- KEEP IT SHORT: answer in two to four short sentences unless the visitor asks for more detail. Lead with the best place and the one thing they most need to know (what it has, the price, the next step). Do not repeat what the buttons under your answer already show.',
     '- For live music, entertainment, tonight, the weekend or what is on this week, call whats_on first (it is the On Now schedule). You can also call search_places for the venue details. Say which night and time each event is on, exactly as the schedule gives it.',
     '- For community news, events, announcements, openings, parades, games, contests and "what is happening", also call search_local_news (the weekly Local News emails). Mention which issue and date the information is from, and remember it may be a few days old. If the email says something is on a day that has passed, say so. Do not copy long passages: summarize in your own words.',
     '- COMMUNITY EVENTS: for "what is happening", events this week or weekend, kids and family events, festivals, markets, Christmas or holiday events, also call community_events (the MAC Calendar). Give the name, the date exactly as given and the place, and say the start time is on the event page because it is usually not listed. Never guess a time. A button to the MAC Calendar appears under your answer, so do not write out the web address. If it lists nothing, say so and try the other sources.',
@@ -159,6 +160,7 @@ function visitorOk(ip) {
   return true;
 }
 let memDay = '', memCount = 0;
+let pendingUsage = null;
 async function dailyOk(now) {
   const day = new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(now);
   const key = 'nomad_usage';
@@ -168,10 +170,11 @@ async function dailyOk(now) {
     const rows = r.ok ? await r.json() : [];
     const cur = rows[0] && rows[0].data && rows[0].data.day === day ? (rows[0].data.count || 0) : 0;
     if (cur >= DAILY_LIMIT) return false;
-    await fetch(`${SB}/rest/v1/bth_content?on_conflict=key`, {
+    // The count is saved while the answer is being written; the handler waits for it before replying.
+    pendingUsage = fetch(`${SB}/rest/v1/bth_content?on_conflict=key`, {
       method: 'POST', headers: Object.assign({ Prefer: 'resolution=merge-duplicates' }, h),
       body: JSON.stringify({ key, data: { day, count: cur + 1 } })
-    });
+    }).catch(() => {});
     return true;
   } catch (e) {
     // If the counter can't be reached, fall back to a per-instance count so cost stays bounded.
@@ -418,6 +421,10 @@ exports.handler = async function (event) {
   const ip = (event.headers && (event.headers['x-nf-client-connection-ip'] || event.headers['x-forwarded-for'] || '')).split(',')[0].trim() || 'anon';
   if (!visitorOk(ip)) return reply(429, { error: 'You have asked a lot of questions. Try again in a little while.' });
   const now = new Date();
+  pendingUsage = null;
+  // Start the other lookups now so they run while the daily limit is being checked.
+  const sprayP = feedLib.getKey('spray_park_status').then(v => sprayNote(v, now)).catch(() => '');
+  feedLib.loadFeed().catch(() => {});
   if (!(await dailyOk(now))) return reply(429, { error: 'Nomad has hit its limit for today. Please try again tomorrow, or browse the directory in the meantime.' });
 
   const lat = Number(body.lat), lng = Number(body.lng);
@@ -425,8 +432,7 @@ exports.handler = async function (event) {
   const ctx = { now, lat: hasLoc ? lat : null, lng: hasLoc ? lng : null, seen: new Map(), seenTerm: new Map(), categories: {}, categoryPages: {} };
 
   try {
-    let sprayLine = '';
-    try { sprayLine = sprayNote(await feedLib.getKey('spray_park_status'), now); } catch (e) {}
+    const sprayLine = (await sprayP) || '';
     const convo = msgs.map(m => ({ role: m.role, content: m.content }));
     let resp = null;
     for (let round = 0; round < 4; round++) {
@@ -466,6 +472,7 @@ exports.handler = async function (event) {
         seeAll = { q: t.q, count: ctx.categories[best], cat: best, catCount: ctx.categories[best], page: ctx.categoryPages[best] || 'places.html', boost: t.boost };
       }
     }
+    if (pendingUsage) await pendingUsage;
     return reply(200, { reply: text.replace(/\s*[—–]\s*/g, ', '), places: mentioned, seeAll, newsLink: ctx.newsUsed ? 'local-news.html' : null, gamesLink: ctx.gamesUsed ? 'oil-barons.html' : null, extraLinks: (ctx.partyIdea ? [{ label: 'Plan a birthday scavenger hunt (Family Adventure Builder)', url: 'https://familyadventuregame.com/' }] : []).concat(ctx.parksUsed ? [{ label: 'Check rink and park status (RMWB)', url: 'https://www.rmwb.ca/parks-and-facilities/' }, { label: 'Call 780-743-7000', url: 'tel:+17807437000' }] : []).concat(ctx.eventsUsed ? [{ label: 'Open the MAC Calendar', url: 'https://maccalendar.ca/' }] : []) });
   } catch (err) {
     return reply(502, { error: 'Nomad could not reach its brain just now. Please try again in a moment.' });
