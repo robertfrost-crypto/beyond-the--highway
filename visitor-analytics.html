@@ -300,8 +300,10 @@ async function load(){
     const excludeBots = $('botFilterToggle').checked;
     const visits = excludeBots ? visitsRaw.filter(v => !allBotIds.has(v.visitor_id)) : visitsRaw;
     const clicks = excludeBots ? clicksRaw.filter(c => !allBotIds.has(c.visitor_id)) : clicksRaw;
-    const searches = (excludeBots ? searchesRaw.filter(x => !allBotIds.has(x.visitor_id) && !isBotUA(x.user_agent)) : searchesRaw)
+    const searchesWithTopics = (excludeBots ? searchesRaw.filter(x => !allBotIds.has(x.visitor_id) && !isBotUA(x.user_agent)) : searchesRaw)
       .filter(x => !INTERNAL_PAGES.has(pageBase(x.page)));
+    const searches = searchesWithTopics.filter(x => x.source !== 'nomad-topic');
+    const topicRows = searchesWithTopics.filter(x => x.source === 'nomad-topic');
 
     const rawTotal = visitsRaw.filter(v => (v.location_source||'ip')==='ip').length;
     const flaggedTotal = visitsRaw.filter(v => (v.location_source||'ip')==='ip' && allBotIds.has(v.visitor_id)).length;
@@ -472,6 +474,15 @@ async function load(){
           <h2>Top searches</h2>
           <table><tr><th>Search</th><th>Times</th><th></th></tr>${renderBars(topN(byQuery,15), searches.length)}</table>
         </div>`;
+    if (topicRows.length) {
+      const byTopic = {}; topicRows.forEach(x=>{ const q=String(x.query||'').trim().toLowerCase(); if(q) byTopic[q]=(byTopic[q]||0)+1; });
+      searchPanel += `
+        <div class="panel">
+          <h2>Topics Nomad looked up</h2>
+          <p class="hint">What Nomad actually searched the directory for after understanding the question. Category in [brackets].</p>
+          <table><tr><th>Topic</th><th>Times</th><th></th></tr>${renderBars(topN(byTopic,15), topicRows.length)}</table>
+        </div>`;
+    }
       if (Object.keys(missed).length) {
         searchPanel += `
         <div class="panel">

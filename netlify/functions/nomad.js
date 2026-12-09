@@ -296,6 +296,7 @@ async function runSearch(input, ctx) {
   const places = res.places.map(compact);
   places.forEach(p => ctx.seen.set(p.name, p));
   const term = String(input.q || input.category || '').trim().slice(0, 60);
+  if (term) (ctx.topics = ctx.topics || []).push({ q: String(input.q || '').trim().slice(0, 60), category: String(input.category || '').trim().slice(0, 40), n: res.count || 0 });
   if (res.count > 0 && input.earlier_request) await learnPhrase(String(input.earlier_request), places, feed, ctx);
   if (res.count === 0 && term) await logMiss(term, new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(ctx.now));
   // Remember which search found each place, so the "See all" button matches what the answer actually mentions.
@@ -506,7 +507,7 @@ exports.handler = async function (event) {
         fetch(SB + '/rest/v1/search_log', {
           method: 'POST',
           headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
-          body: JSON.stringify({ query: lastQ, source: 'nomad', results_count: mentioned.length, found: mentioned.length > 0, page: 'nomad-app.html', user_agent: String((event.headers && event.headers['user-agent']) || '').slice(0, 300) })
+          body: JSON.stringify([{ query: lastQ, source: 'nomad', results_count: mentioned.length, found: mentioned.length > 0, page: 'nomad-app.html', user_agent: String((event.headers && event.headers['user-agent']) || '').slice(0, 300) }].concat((ctx.topics || []).slice(0, 6).map(t => ({ query: (t.q && t.category ? t.q + ' [' + t.category + ']' : (t.q || t.category)), source: 'nomad-topic', results_count: t.n, found: t.n > 0, page: 'nomad-app.html', user_agent: String((event.headers && event.headers['user-agent']) || '').slice(0, 300) }))))
         }),
         new Promise(r => setTimeout(r, 1500))
       ]);
