@@ -461,7 +461,7 @@ exports.handler = async function (event) {
     if (!text) return reply(200, { reply: 'Sorry, I could not come up with an answer. Try asking another way?', places: [] });
     const lastUserMsg = (msgs.filter(m => m.role === 'user').pop() || {}).content || '';
     ctx.weatherAsk = /\b(weather|forecast|temperature|temp|wind ?chill|snow(ing)?|rain(ing)?|cold|freezing|humidex)\b/i.test(lastUserMsg);
-    ctx.roadsAsk = /\b(road conditions?|highway|hwy|hiway|highway ?63|hwy ?63|road closures?|roads? (open|closed|icy|bad|clear)|driving conditions|511)\b/i.test(lastUserMsg);
+    ctx.roadsAsk = /\b(road conditions?|highway|hwy|hiway|highway ?63|hwy ?63|road closures?|roads?\b[^.?!]{0,40}\b(open|closed|icy|bad|clear|safe)|driving conditions|511)\b/i.test(lastUserMsg);
     if (/\b(birthday|b-?day|party|parties)\b/i.test(lastUserMsg) && /\b(kid|kids|child|children|son|daughter|boy|girl|tween|teen|grandson|granddaughter|grandkid|grandkids|nephew|niece|[0-9]{1,2} ?(yr|year)s?[- ]?old|turning [0-9]{1,2})\b/i.test(lastUserMsg + ' ' + msgs.map(m => m.content).join(' '))) ctx.partyIdea = true;
     const lower = text.toLowerCase();
     // Match names ignoring punctuation and spacing, so "Mr. Mike's Steakhouse" and "MR MIKES Steakhouse" are the same place.
