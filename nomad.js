@@ -88,6 +88,17 @@
 
   function el(cls, text) { var d = document.createElement('div'); d.className = cls; if (text != null) d.textContent = text; return d; }
   function scroll() { log.scrollTop = log.scrollHeight; }
+  // iPhone: when the keyboard opens, the page stays full height and the keyboard covers the typing box.
+  // Follow the visible area so the box sits just above the keyboard.
+  function fitKeyboard() {
+    var v = window.visualViewport; if (!v) return;
+    sheet.style.bottom = 'auto'; sheet.style.top = v.offsetTop + 'px'; sheet.style.height = v.height + 'px';
+    scroll();
+  }
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', fitKeyboard);
+    window.visualViewport.addEventListener('scroll', fitKeyboard);
+  }
   // Show **bold** and "- " list lines nicely, without ever inserting raw HTML.
   // Only our own add-your-business page becomes a tappable link. Any other web address stays plain text.
   function linkText(d, part) {
