@@ -89,12 +89,19 @@
   function el(cls, text) { var d = document.createElement('div'); d.className = cls; if (text != null) d.textContent = text; return d; }
   function scroll() { log.scrollTop = log.scrollHeight; }
   // Show **bold** and "- " list lines nicely, without ever inserting raw HTML.
+  // Only our own add-your-business page becomes a tappable link. Any other web address stays plain text.
+  function linkText(d, part) {
+    part.split(/(https:\/\/beyond-the-hwy-fmwb\.com\/advertise\.html)/).forEach(function (seg, k) {
+      if (k % 2) { var a = document.createElement('a'); a.href = seg; a.textContent = 'Add your business (free)'; a.target = '_blank'; a.rel = 'noopener'; a.style.fontWeight = '700'; d.appendChild(a); }
+      else if (seg) d.appendChild(document.createTextNode(seg));
+    });
+  }
   function fill(d, text) {
     String(text).split('\n').forEach(function (line, i) {
       if (i) d.appendChild(document.createElement('br'));
       var m = /^\s*[-*\u2022]\s+(.*)$/.exec(line); if (m) { d.appendChild(document.createTextNode('\u2022 ')); line = m[1]; }
       line.split(/\*\*(.+?)\*\*/).forEach(function (part, j) {
-        if (j % 2) { var b = document.createElement('strong'); b.textContent = part; d.appendChild(b); } else if (part) d.appendChild(document.createTextNode(part));
+        if (j % 2) { var b = document.createElement('strong'); b.textContent = part; d.appendChild(b); } else if (part) linkText(d, part);
       });
     });
   }
