@@ -16,6 +16,7 @@ const feedLib = require('./places-feed.js');
 const newsLib = require('./_news-core.js');
 const adsLib = require('./_news-ads.js');
 const eventsLib = require('./_events-core.js');
+const weatherLib = require('./_weather.js');
 
 const API_KEY = process.env.ANTHROPIC_API_KEY;
 const MODEL = process.env.NOMAD_MODEL || 'claude-haiku-5-5';
@@ -101,6 +102,12 @@ const TOOL_GAMES = {
   input_schema: { type: 'object', properties: { opponent: { type: 'string', description: 'Optional, e.g. "Whitecourt".' } } }
 };
 
+const TOOL_WEATHER = {
+  name: 'get_weather',
+  description: 'Live Fort McMurray weather from Environment Canada: current temperature, conditions, wind and wind chill, the next few forecast periods and any warnings. Use it for any question about the weather, forecast, temperature, snow, rain or what to wear.',
+  input_schema: { type: 'object', properties: {} }
+};
+
 const TOOL_EVENTS = {
   name: 'community_events',
   description: 'Upcoming community events from the MAC Calendar (maccalendar.ca): festivals, concerts, kids and family events, markets, fundraisers, seniors and community-centre events, across Fort McMurray and the rural communities. Dates are exact but start times are often not listed, so send people to the link for the time. Use it for "what is happening", "events this weekend", "things to do with kids this week", Christmas or holiday events, and anything about a community event. Pass a keyword to narrow it, and days to say how far ahead (default 14).',
@@ -114,7 +121,7 @@ function system(now, hasLocation, extra) {
     'It is ' + when + ' in Fort McMurray. ' + (hasLocation ? 'The visitor has shared their location, so near_me works.' : 'The visitor has not shared their location. If they ask for something close to them, search normally and mention they can tap "Near me" to share their location, or name a place they are near.'),
     '',
     'RULES',
-    '- WEATHER AND ROADS: you have no live weather or road data. For a weather or forecast question, say so in one short sentence and that the Environment Canada forecast button is under your answer. For highway or road conditions, say so and point to the Alberta 511 button. Do not call search_local_news for these questions, and do not quote the newsletter about roads. Never go back and correct or retract an earlier answer unless the visitor asks about it. Add a short practical tip only (dress for the cold, allow extra time).',
+    '- WEATHER AND ROADS: for any weather, forecast, temperature, snow or what-to-wear question, call get_weather and answer from it (current conditions first, then the next period, any warning first of all). If it is unavailable, say so and point to the Environment Canada button. You have no live road data: for highway or road conditions, say so and point to the Alberta 511 button. Do not call search_local_news for these questions, and do not quote the newsletter about roads. Never go back and correct or retract an earlier answer unless the visitor asks about it. Add a short practical tip only (dress for the cold, allow extra time).',
     '- KEEP IT SHORT: answer in two to four short sentences unless the visitor asks for more detail. Lead with the best place and the one thing they most need to know (what it has, the price, the next step). Do not repeat what the buttons under your answer already show.',
     '- For live music, entertainment, tonight, the weekend or what is on this week, call whats_on first (it is the On Now schedule). You can also call search_places for the venue details. Say which night and time each event is on, exactly as the schedule gives it.',
     '- ON NOW WEEK: always read todayIs against the schedule\'s range and covers fields before answering. The schedule changes every Thursday. If the days the visitor asks about fall after the range ends, the answer is that the new lineup is not posted yet, even if the same venue had an act on that weekday last week. Never say an act is playing on a day the schedule does not cover.',
@@ -349,6 +356,12 @@ async function loadNews() {
   newsCache = built; newsAt = Date.now();
   return newsCache;
 }
+async function runWeather(input, ctx) {
+  const w = await weatherLib.getWeather();
+  if (!w) return { error: 'Live weather could not be reached right now. Say so and point the visitor to the Environment Canada forecast button.' };
+  ctx.weatherUsed = true;
+  return Object.assign({}, w, { note: 'Temperatures are in degrees Celsius. Give the current temperature and conditions, then the next period or two, and mention any warning first. Name Environment Canada as the source.' });
+}
 async function runEvents(input, ctx) {
   const td = today(ctx.now);
   const days = Math.max(1, Math.min(90, Math.round(+input.days || 14)));
@@ -406,7 +419,7 @@ async function callClaude(messages, now, hasLocation, extra) {
   const r = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: { 'x-api-key': API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-    body: JSON.stringify({ model: MODEL, max_tokens: 700, system: system(now, hasLocation, extra), tools: [TOOL, TOOL_ON_NOW, TOOL_NEWS, TOOL_GAMES, TOOL_EVENTS], messages })
+    body: JSON.stringify({ model: MODEL, max_tokens: 700, system: system(now, hasLocation, extra), tools: [TOOL, TOOL_ON_NOW, TOOL_NEWS, TOOL_GAMES, TOOL_EVENTS, TOOL_WEATHER], messages })
   });
   if (!r.ok) throw new Error('claude ' + r.status);
   return r.json();
@@ -452,7 +465,7 @@ exports.handler = async function (event) {
       for (const b of resp.content) {
         if (b.type !== 'tool_use') continue;
         let out;
-        try { out = b.name === 'whats_on' ? await runWhatsOn(b.input || {}, ctx) : b.name === 'oil_barons_games' ? await runGames(b.input || {}, ctx) : b.name === 'community_events' ? await runEvents(b.input || {}, ctx) : b.name === 'search_local_news' ? await runNews(b.input || {}, ctx) : await runSearch(b.input || {}, ctx); } catch (e) { out = { error: 'Directory search failed.' }; }
+        try { out = b.name === 'whats_on' ? await runWhatsOn(b.input || {}, ctx) : b.name === 'oil_barons_games' ? await runGames(b.input || {}, ctx) : b.name === 'community_events' ? await runEvents(b.input || {}, ctx) : b.name === 'get_weather' ? await runWeather(b.input || {}, ctx) : b.name === 'search_local_news' ? await runNews(b.input || {}, ctx) : await runSearch(b.input || {}, ctx); } catch (e) { out = { error: 'Directory search failed.' }; }
         results.push({ type: 'tool_result', tool_use_id: b.id, content: JSON.stringify(out) });
       }
       convo.push({ role: 'user', content: results });
