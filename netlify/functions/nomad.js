@@ -114,6 +114,7 @@ function system(now, hasLocation, extra) {
     'It is ' + when + ' in Fort McMurray. ' + (hasLocation ? 'The visitor has shared their location, so near_me works.' : 'The visitor has not shared their location. If they ask for something close to them, search normally and mention they can tap "Near me" to share their location, or name a place they are near.'),
     '',
     'RULES',
+    '- WEATHER AND ROADS: you have no live weather or road data. For a weather or forecast question, say so in one short sentence and that the Environment Canada forecast button is under your answer. For highway or road conditions, say so and point to the Alberta 511 button. Do not call search_local_news for these questions, and do not quote the newsletter about roads. Never go back and correct or retract an earlier answer unless the visitor asks about it. Add a short practical tip only (dress for the cold, allow extra time).',
     '- KEEP IT SHORT: answer in two to four short sentences unless the visitor asks for more detail. Lead with the best place and the one thing they most need to know (what it has, the price, the next step). Do not repeat what the buttons under your answer already show.',
     '- For live music, entertainment, tonight, the weekend or what is on this week, call whats_on first (it is the On Now schedule). You can also call search_places for the venue details. Say which night and time each event is on, exactly as the schedule gives it.',
     '- ON NOW WEEK: always read todayIs against the schedule\'s range and covers fields before answering. The schedule changes every Thursday. If the days the visitor asks about fall after the range ends, the answer is that the new lineup is not posted yet, even if the same venue had an act on that weekday last week. Never say an act is playing on a day the schedule does not cover.',
@@ -459,6 +460,8 @@ exports.handler = async function (event) {
     const text = ((resp && resp.content) || []).filter(b => b.type === 'text').map(b => b.text).join('\n').trim();
     if (!text) return reply(200, { reply: 'Sorry, I could not come up with an answer. Try asking another way?', places: [] });
     const lastUserMsg = (msgs.filter(m => m.role === 'user').pop() || {}).content || '';
+    ctx.weatherAsk = /\b(weather|forecast|temperature|temp|wind ?chill|snow(ing)?|rain(ing)?|cold|freezing|humidex)\b/i.test(lastUserMsg);
+    ctx.roadsAsk = /\b(road conditions?|highway|hwy|hiway|highway ?63|hwy ?63|road closures?|roads? (open|closed|icy|bad|clear)|driving conditions|511)\b/i.test(lastUserMsg);
     if (/\b(birthday|b-?day|party|parties)\b/i.test(lastUserMsg) && /\b(kid|kids|child|children|son|daughter|boy|girl|tween|teen|grandson|granddaughter|grandkid|grandkids|nephew|niece|[0-9]{1,2} ?(yr|year)s?[- ]?old|turning [0-9]{1,2})\b/i.test(lastUserMsg + ' ' + msgs.map(m => m.content).join(' '))) ctx.partyIdea = true;
     const lower = text.toLowerCase();
     // Match names ignoring punctuation and spacing, so "Mr. Mike's Steakhouse" and "MR MIKES Steakhouse" are the same place.
@@ -481,7 +484,7 @@ exports.handler = async function (event) {
       }
     }
     if (pendingUsage) await pendingUsage;
-    return reply(200, { reply: text.replace(/\s*[—–]\s*/g, ', '), places: mentioned, seeAll, newsLink: ctx.newsUsed ? 'local-news.html' : null, gamesLink: ctx.gamesUsed ? 'oil-barons.html' : null, extraLinks: (ctx.partyIdea ? [{ label: 'Plan a birthday scavenger hunt (Family Adventure Builder)', url: 'https://familyadventuregame.com/' }] : []).concat(ctx.parksUsed ? [{ label: 'Check rink and park status (RMWB)', url: 'https://www.rmwb.ca/parks-and-facilities/' }, { label: 'Call 780-743-7000', url: 'tel:+17807437000' }] : []).concat(ctx.eventsUsed ? [{ label: 'Open the MAC Calendar', url: 'https://maccalendar.ca/' }] : []) });
+    return reply(200, { reply: text.replace(/\s*[—–]\s*/g, ', '), places: mentioned, seeAll, newsLink: ctx.newsUsed ? 'local-news.html' : null, gamesLink: ctx.gamesUsed ? 'oil-barons.html' : null, extraLinks: (ctx.partyIdea ? [{ label: 'Plan a birthday scavenger hunt (Family Adventure Builder)', url: 'https://familyadventuregame.com/' }] : []).concat(ctx.parksUsed ? [{ label: 'Check rink and park status (RMWB)', url: 'https://www.rmwb.ca/parks-and-facilities/' }, { label: 'Call 780-743-7000', url: 'tel:+17807437000' }] : []).concat(ctx.eventsUsed ? [{ label: 'Open the MAC Calendar', url: 'https://maccalendar.ca/' }] : []).concat(ctx.weatherAsk ? [{ label: 'Fort McMurray forecast (Environment Canada)', url: 'https://weather.gc.ca/en/location/index.html?coords=56.727,-111.387' }] : []).concat(ctx.roadsAsk ? [{ label: 'Live road conditions (Alberta 511)', url: 'https://511.alberta.ca/' }] : []) });
   } catch (err) {
     return reply(502, { error: 'Nomad could not reach its brain just now. Please try again in a moment.' });
   }
