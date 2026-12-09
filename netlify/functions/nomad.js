@@ -201,6 +201,9 @@ function compact(p) {
   if (p.tags && p.tags.length) o.tags = p.tags.slice(0, 10);
   if (p.phone) o.phone = p.phone;
   if (p.website) o.website = p.website;
+  if (p.facebook) o.facebook = p.facebook;
+  if (p.instagram) o.instagram = p.instagram;
+  if (p.address) o.address = p.address;
   if (p.distanceKm !== undefined) o.distanceKm = p.distanceKm;
   if (p.distanceUnknown) o.distanceNote = 'exact location not on file, so distance is unknown';
   if (p.hours && (p.hours.text || p.openNow)) o.hours = p.hours.text;
@@ -463,7 +466,7 @@ exports.handler = async function (event) {
     const flatText = flat(text);
     const mentionedFull = Array.from(ctx.seen.values()).filter(p => { const f = flat(p.name); return f.length > 2 && flatText.indexOf(f) > -1; }).slice(0, 5);
     const mentioned = mentionedFull.map(p => ({
-      name: p.name, page: p.page, localFavourite: p.localFavourite, tier: p.tier, phone: p.phone || '', website: p.website || '',
+      name: p.name, page: p.page, localFavourite: p.localFavourite, tier: p.tier, phone: p.phone || '', website: p.website || '', facebook: p.facebook || '', instagram: p.instagram || '', address: p.address || '',
       distanceKm: p.distanceKm !== undefined ? p.distanceKm : null, open: p.openNow ? !!p.openNow.open : null
     }));
     let seeAll = null;

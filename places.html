@@ -757,6 +757,7 @@ function openMenu(title,c){
 document.getElementById('menuX').onclick=()=>document.getElementById('menuSheet').classList.remove('show');
 document.getElementById('menuSheet').addEventListener('click',e=>{if(e.target.id==='menuSheet')e.currentTarget.classList.remove('show');});
 cardsPull();
+linksPull();
 onnowPull();
 
 // ---------- Admin: private edit link for a paid card ----------
@@ -823,6 +824,38 @@ function mapsLink(it){
   return 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent((it.title||'')+' '+loc);
 }
 function hostLabel(url){try{return new URL(url).hostname.replace(/^www\./,'');}catch(e){return 'Official site';}}
+
+// Researched links for the business itself (website, Facebook, Instagram, address, phone), kept apart from the listing so editing a listing never wipes them.
+const BLINKS={};
+const SRC_ONLY=/(^|\.)(fmwb\.ca|skipthedishes\.com|ubereats\.com|doordash\.com|tripadvisor\.[a-z.]+|yelp\.[a-z.]+|yellowpages\.ca|google\.[a-z.]+|goo\.gl|wikipedia\.org|exploringalberta\.com|travelalberta\.com|restaurantji\.com|opentable\.[a-z.]+)$/i;
+function bKey(s){return String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\([^)]*\)/g,' ').replace(/&/g,' and ').replace(/['’]/g,'').replace(/\bthe\b/g,' ').replace(/[^a-z0-9]+/g,' ').trim();}
+function bHost(u){try{return new URL(u).hostname.replace(/^www\./,'').toLowerCase();}catch(e){return '';}}
+function bLinks(it){
+  const L=BLINKS[bKey(it.title)]||{}; const ok=u=>/^https?:\/\//i.test(u||'')?String(u).trim():'';
+  const src=ok(it.website), h=bHost(src); const fbH=/(^|\.)(facebook\.com|fb\.com|fb\.me)$/.test(h), igH=/(^|\.)instagram\.com$/.test(h);
+  const own=src&&!SRC_ONLY.test(h)&&!fbH&&!igH?src:'';
+  return {src, srcOnly:!!src&&!own&&!fbH&&!igH, site:ok(L.site)||own, fb:ok(L.facebook)||(fbH?src:''), ig:ok(L.instagram)||(igH?src:''), address:String(L.address||'').trim(), phone:String(L.phone||'').trim()};
+}
+async function linksPull(){
+  try{const r=await fetch(`${SUPABASE_URL}/rest/v1/bth_content?key=eq.business_links&select=data`,{headers:{apikey:SUPABASE_ANON_KEY,Authorization:`Bearer ${SUPABASE_ANON_KEY}`}});
+    if(!r.ok) return; const rows=await r.json(); const d=rows&&rows[0]&&rows[0].data;
+    if(d&&typeof d==='object'&&!Array.isArray(d)){Object.keys(BLINKS).forEach(k=>delete BLINKS[k]); Object.assign(BLINKS,d); try{render();}catch(e){}}}catch(e){console.warn('[links] pull failed',e);}
+}
+function linkBtns(BL){
+  let h=''; if(BL.site) h+=`<a class="btn" data-track="website" target="_blank" rel="noopener" href="${esc(BL.site)}">Website ↗</a>`;
+  if(BL.fb) h+=`<a class="btn" data-track="facebook" target="_blank" rel="noopener" href="${esc(BL.fb)}">Facebook ↗</a>`;
+  if(BL.ig) h+=`<a class="btn" data-track="instagram" target="_blank" rel="noopener" href="${esc(BL.ig)}">Instagram ↗</a>`;
+  if(BL.srcOnly) h+=`<a class="btn" target="_blank" rel="noopener" href="${esc(BL.src)}">Source ↗</a>`;
+  return h;
+}
+function linkBoxes(BL){
+  let h='';
+  if(BL.site) h+=`<div class="detailBox"><div class="label">Website</div><div class="value">${esc(hostLabel(BL.site))}<div class="buttonRow"><a class="btn" target="_blank" rel="noopener" href="${esc(BL.site)}">Visit website ↗</a></div></div></div>`;
+  if(BL.fb||BL.ig) h+=`<div class="detailBox"><div class="label">Social</div><div class="value"><div class="buttonRow">${BL.fb?`<a class="btn" target="_blank" rel="noopener" href="${esc(BL.fb)}">Facebook ↗</a>`:''}${BL.ig?`<a class="btn" target="_blank" rel="noopener" href="${esc(BL.ig)}">Instagram ↗</a>`:''}</div></div></div>`;
+  if(BL.srcOnly) h+=`<div class="detailBox"><div class="label">Source</div><div class="value">${esc(hostLabel(BL.src))}<div class="buttonRow"><a class="btn" target="_blank" rel="noopener" href="${esc(BL.src)}">View Source ↗</a></div></div></div>`;
+  if(!h) h=`<div class="detailBox"><div class="label">Source</div><div class="value">Google Maps listing</div></div>`;
+  return h;
+}
 function firstLine(s){return String(s||'').split('\n')[0];}
 
 function renderChips(){
@@ -1030,6 +1063,7 @@ function richDetails(it,card,ic,loc,maps,site,phone,tierBadge,editMode,prevIdx,n
   if(ph&&b.call!==false) btns.push(`<a class="btn" data-track="call" href="tel:${esc(ph.replace(/[^0-9+]/g,''))}">Call</a>`);
   if(b.directions!==false&&!hasMap) btns.push(`<a class="btn" data-track="directions" target="_blank" rel="noopener" href="${esc(maps)}">Directions ↗</a>`);
   if(site&&b.website!==false) btns.push(`<a class="btn" data-track="website" target="_blank" rel="noopener" href="${esc(site)}">Website ↗</a>`);
+  { const _bl=bLinks(it); if(!site&&_bl.site&&b.website!==false) btns.push(`<a class="btn" data-track="website" target="_blank" rel="noopener" href="${esc(_bl.site)}">Website ↗</a>`); if(_bl.fb) btns.push(`<a class="btn" data-track="facebook" target="_blank" rel="noopener" href="${esc(_bl.fb)}">Facebook ↗</a>`); if(_bl.ig) btns.push(`<a class="btn" data-track="instagram" target="_blank" rel="noopener" href="${esc(_bl.ig)}">Instagram ↗</a>`); }
   const admin=editMode?`<div class="richBtns"><button class="btn edit-card" type="button" data-idx="${it.idx}">Edit</button><button class="btn gold open-editor" type="button" data-idx="${it.idx}">Edit card ↗</button><button class="btn move-up" type="button" data-idx="${it.idx}" data-swap="${prevIdx}" ${prevIdx<0?'disabled':''}>↑ Move up</button><button class="btn move-down" type="button" data-idx="${it.idx}" data-swap="${nextIdx}" ${nextIdx<0?'disabled':''}>↓ Move down</button></div>`:'';
   return `<div class="details">
     <div class="richHero${photo?(card.photoFull?' full':''):' noimg'}">${photo?`<img src="${esc(photo)}" alt="" style="object-position:${card.photoFull?50:_px}% ${card.photoFull?50:_py}%" loading="lazy" decoding="async">`:ic}<button class="closeBtn" type="button" aria-label="Close">×</button>${it.localFav?'<div class="favSeal"><b>\u2605</b><span>Local<br>Favourite</span></div>':''}</div>
@@ -1077,17 +1111,15 @@ function render(){
   $('cards').innerHTML = shown.map((it,pos)=>{
     const prevIdx = pos>0 ? shown[pos-1].idx : -1;
     const nextIdx = pos<shown.length-1 ? shown[pos+1].idx : -1;
-    const ic=iconFor(it.category), maps=mapsLink(it), site=(it.website||'').trim(), host=hostLabel(site);
-    const loc=esc(it.location||'Fort McMurray Wood Buffalo');
-    const phone=(it.phone||'').trim();
+    const ic=iconFor(it.category), maps=mapsLink(it), BL=bLinks(it), site=BL.site, host=hostLabel(site);
+    const loc=esc(BL.address||it.location||'Fort McMurray Wood Buffalo');
+    const phone=(it.phone||'').trim()||BL.phone;
     const tier=it.tier||'Standard';
     const tierBadge = tier==='Top Pick' ? `<span class="tierBadge tierTop">★ Beyond the Highway Top Pick</span>` : tier==='Featured' ? `<span class="tierBadge tierFeatured">Beyond the Highway Featured</span>` : tier==='Ambassador' ? `<span class="tierBadge tierAmbassador">Beyond the Highway Ambassador</span>` : '';
-    const sourceBox = site
-      ? `<div class="detailBox"><div class="label">Source</div><div class="value">${esc(host)}<div class="buttonRow"><a class="btn" target="_blank" rel="noopener" href="${esc(site)}">View Source ↗</a></div></div></div>`
-      : `<div class="detailBox"><div class="label">Source</div><div class="value">Google Maps listing</div></div>`;
+    const sourceBox = linkBoxes(BL);
     const phoneBox = phone
       ? `<div class="detailBox"><div class="label">Phone</div><div class="value"><a class="btn" href="tel:${esc(phone.replace(/[^0-9+]/g,''))}">${esc(phone)}</a></div></div>` : '';
-    const siteBtn = site ? `<a class="btn" data-track="website" target="_blank" rel="noopener" href="${esc(site)}">${esc(it.button||'Official / Source')} ↗</a>` : '';
+    const siteBtn = linkBtns(BL);
     const isPaid=(tier==='Top Pick'||tier==='Featured'); const card=(it.cardId&&CARDS[it.cardId])||{};
     return boostHead(it,pos)+secHead(it,pos)+`<article class="facility-wrap${isPaid?' paid':''}${tier==='Top Pick'?' topCard':''}${tier==='Featured'?' featCard':''}" data-category="${esc(it.category)}" data-track-title="${esc(it.title)}" data-track-tier="${esc(tier)}">
       <div class="facility" role="button" tabindex="0" aria-expanded="false">

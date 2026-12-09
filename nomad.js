@@ -112,11 +112,12 @@
       var meta = [];
       if (p.distanceKm != null) meta.push(p.distanceKm + ' km away');
       if (p.open === true) meta.push('Open now'); else if (p.open === false) meta.push('Closed now');
+      if (p.address) meta.push(p.address);
       if (meta.length) c.appendChild(el('nmMeta', meta.join(', ')));
       var act = el('nmAct');
       var sc = document.createElement('a'); sc.className = 'sc'; sc.href = (p.page === 'local-business.html' ? 'local-business.html' : 'places.html') + '?place=' + encodeURIComponent(p.name); sc.textContent = 'Show card'; act.appendChild(sc);
       if (p.phone) { var a = document.createElement('a'); a.href = telHref(p.phone); a.textContent = 'Call'; act.appendChild(a); }
-      if (/^https?:\/\//i.test(p.website || '')) { var w = document.createElement('a'); w.href = p.website; w.target = '_blank'; w.rel = 'noopener'; w.textContent = 'Website'; act.appendChild(w); }
+      [['website', 'Website'], ['facebook', 'Facebook'], ['instagram', 'Instagram']].forEach(function (L) { if (/^https?:\/\//i.test(p[L[0]] || '')) { var w = document.createElement('a'); w.href = p[L[0]]; w.target = '_blank'; w.rel = 'noopener'; w.textContent = L[1]; act.appendChild(w); } });
       var m = document.createElement('a'); m.href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(p.name + ' Fort McMurray'); m.target = '_blank'; m.rel = 'noopener'; m.textContent = 'Map'; act.appendChild(m);
       c.appendChild(act); wrap.appendChild(c);
     });

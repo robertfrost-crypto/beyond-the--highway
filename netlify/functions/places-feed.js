@@ -97,6 +97,7 @@ function cleanTags(list) {
   });
   return out;
 }
+const bizLinks = require('./_bizlinks');
 function slug(s) { return norm(s).replace(/\s+/g, '-').slice(0, 60) || 'place'; }
 
 function buildFeed(data, now) {
@@ -137,6 +138,7 @@ function buildFeed(data, now) {
   const places = [];
   byName.forEach((p, k) => {
     const c = p.card || {};
+    const BL = bizLinks.resolve({ website: p.website }, data.links && typeof data.links === 'object' ? data.links[k] : null);
     const tags = cleanTags(p.tags.concat(c.tags || []));
     const own = clean(c.about, 600);
     const place = {
@@ -150,8 +152,9 @@ function buildFeed(data, now) {
       about: own || p.about,
       tags,
       notes: p.notes.join(' '),
-      phone: clean(c.phone, 30) || p.phone,
-      website: p.website,
+      phone: clean(c.phone, 30) || p.phone || clean(BL.phone, 30),
+      website: BL.site,
+      facebook: BL.facebook, instagram: BL.instagram, address: clean(BL.address, 160),
       lat: p.lat, lng: p.lng,
       hasPatio: p.patio,
       hasMenu: !!(c.menu && ((c.menu.sections && c.menu.sections.length) || (c.menu.photos && c.menu.photos.length)))
@@ -413,9 +416,9 @@ async function getKey(key) {
 let cache = null, cacheAt = 0;
 async function loadFeed() {
   if (cache && Date.now() - cacheAt < 60 * 1000) return cache;
-  const [items, local, cards, onnow, recs, learned] = await Promise.all([getKey('places_items'), getKey('local_business_items'), getKey('places_cards'), getKey('onnow_content'), getKey('recommendations_live'), getKey('nomad_synonyms').catch(() => null)]);
+  const [items, local, cards, onnow, recs, learned, links] = await Promise.all([getKey('places_items'), getKey('local_business_items'), getKey('places_cards'), getKey('onnow_content'), getKey('recommendations_live'), getKey('nomad_synonyms').catch(() => null), getKey('business_links').catch(() => null)]);
   setLearned(learned);
-  cache = { raw: { items, local, cards, onnow, recs } }; cacheAt = Date.now();
+  cache = { raw: { items, local, cards, onnow, recs, links } }; cacheAt = Date.now();
   return cache;
 }
 
