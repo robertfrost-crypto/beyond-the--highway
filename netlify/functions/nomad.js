@@ -500,6 +500,17 @@ exports.handler = async function (event) {
       }
     }
     if (pendingUsage) await pendingUsage;
+    try {
+      const lastQ = msgs[msgs.length - 1].content.slice(0, 200);
+      await Promise.race([
+        fetch(SB + '/rest/v1/search_log', {
+          method: 'POST',
+          headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+          body: JSON.stringify({ query: lastQ, source: 'nomad', results_count: mentioned.length, found: mentioned.length > 0, page: 'nomad-app.html', user_agent: String((event.headers && event.headers['user-agent']) || '').slice(0, 300) })
+        }),
+        new Promise(r => setTimeout(r, 1500))
+      ]);
+    } catch (e) { /* logging must never break a reply */ }
     return reply(200, { reply: text.replace(/\s*[—–]\s*/g, ', '), places: mentioned, seeAll, newsLink: ctx.newsUsed ? 'local-news.html' : null, gamesLink: ctx.gamesUsed ? 'oil-barons.html' : null, extraLinks: (ctx.partyIdea ? [{ label: 'Plan a birthday scavenger hunt (Family Adventure Builder)', url: 'https://familyadventuregame.com/' }] : []).concat(ctx.parksUsed ? [{ label: 'Check rink and park status (RMWB)', url: 'https://www.rmwb.ca/parks-and-facilities/' }, { label: 'Call 780-743-7000', url: 'tel:+17807437000' }] : []).concat(ctx.eventsUsed ? [{ label: 'Open the MAC Calendar', url: 'https://maccalendar.ca/' }] : []).concat(ctx.weatherAsk ? [{ label: 'Fort McMurray forecast (Environment Canada)', url: 'https://weather.gc.ca/en/location/index.html?coords=56.727,-111.387' }] : []).concat(ctx.roadsAsk ? [{ label: 'Live road conditions (Alberta 511)', url: 'https://511.alberta.ca/' }] : []) });
   } catch (err) {
     return reply(502, { error: 'Nomad could not reach its brain just now. Please try again in a moment.' });
