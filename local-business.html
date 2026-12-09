@@ -624,6 +624,7 @@ function paintDist(){ if(!lastPos) return; document.querySelectorAll('.facility-
 function startDist(){ if(distWatch!==null||!navigator.geolocation||!document.querySelector('.facility-wrap.open .mapMock')) return;
   try{ distWatch=navigator.geolocation.watchPosition(p=>{lastPos={lat:p.coords.latitude,lng:p.coords.longitude};paintDist();},()=>{stopDist();},{enableHighAccuracy:false,maximumAge:20000,timeout:20000}); }catch(e){} }
 function stopDist(){ if(distWatch!==null){ try{navigator.geolocation.clearWatch(distWatch);}catch(e){} distWatch=null; } }
+function mapPanel(it,maps){ const hasXY=!!(Number.isFinite(+it.lat)&&Number.isFinite(+it.lng)&&it.lat&&it.lng); return `<a class="mapMock" data-track="directions" target="_blank" rel="noopener" href="${esc(maps)}" ${hasXY?`data-lat="${+it.lat}" data-lng="${+it.lng}"`:''} aria-label="Open directions to ${esc(it.title)}"><span class="mapTag">Map &amp; directions ↗</span><svg viewBox="0 7 400 104" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect y="0" width="400" height="130" fill="#e6eefc"/><rect x="262" y="0" width="138" height="30" fill="#d3e6cb"/><rect x="0" y="34" width="400" height="14" fill="#fff"/><rect x="0" y="92" width="400" height="14" fill="#fff"/><rect x="84" y="0" width="14" height="130" fill="#fff"/><rect x="250" y="0" width="14" height="130" fill="#fff"/><path d="M56 99 H257 V56" fill="none" stroke="#2a55e0" stroke-width="4" stroke-linecap="round" stroke-dasharray="1 10"/><circle class="youDot" cx="56" cy="99" r="8" fill="#fff" stroke="#101a3a" stroke-width="3"/><path d="M257 58 c-13-13-18-20-18-29 a18 18 0 0136 0 c0 9-5 16-18 29z" fill="#f2b134" stroke="#101a3a" stroke-width="3"/><circle cx="257" cy="29" r="6" fill="#fff"/></svg><div class="mapDist"><i></i><span class="mapDistTxt"></span></div></a>`; }
 function richDetails(it,card,ic,loc,maps,site,phone,tierBadge,editMode,prevIdx,nextIdx){
   const b=card.buttons||{}; const ph=(card.phone||phone||'').trim();
   const photo=card.photo||''; const _pp=card.photoPos||{}; const _px=Number.isFinite(+_pp.x)?Math.max(0,Math.min(100,+_pp.x)):50, _py=Number.isFinite(+_pp.y)?Math.max(0,Math.min(100,+_pp.y)):50; const tag=card.tagline||it.summary||''; const hrs=(card.hours||'').trim();
@@ -728,8 +729,8 @@ function render(){
           ${sourceBox}
           ${phoneBox}
         </div>
+        ${mapPanel(it,maps)}
         <div class="buttonRow">
-          <a class="btn gold" data-track="directions" target="_blank" rel="noopener" href="${esc(maps)}">Get Directions ↗</a>
           ${siteBtn}
           ${editMode?`<button class="btn edit-card" type="button" data-idx="${it.idx}">Edit</button>`:''}
           ${editMode?`<button class="btn move-up" type="button" data-idx="${it.idx}" data-swap="${prevIdx}" ${prevIdx<0?'disabled':''} title="Move up">↑ Move up</button><button class="btn move-down" type="button" data-idx="${it.idx}" data-swap="${nextIdx}" ${nextIdx<0?'disabled':''} title="Move down">↓ Move down</button>`:''}
