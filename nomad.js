@@ -41,12 +41,24 @@
   '.nmFbNote{width:100%;box-sizing:border-box;resize:none;border:1px solid #bcd0e0;border-radius:12px;padding:8px 10px;font:15px/1.3 system-ui;outline:0}.nmFbRow{display:flex;gap:8px;margin-top:8px;align-items:center}' +
   '.nmFbSend{border:0;background:#0b6fb8;color:#fff;font:700 14px system-ui;border-radius:999px;padding:9px 16px;cursor:pointer}.nmFbSend:disabled{opacity:.5}.nmFbCancel{border:0;background:none;color:#5c6f7d;font:600 13px system-ui;cursor:pointer;padding:8px}' +
   '.nmFbDone{color:#2f6b3f;font-weight:600;padding:6px 2px}.nmFbErr{color:#7a2a14;margin-top:6px}' +
+  '#nmHead{position:relative}' +
+  '#nmPal{position:absolute;right:16px;bottom:3px;width:45px;height:60px;background:url(/nomad-mascot.webp?v=1) 100% 0/400% 100% no-repeat;cursor:pointer;-webkit-tap-highlight-color:transparent;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}' +
+  '#nmPal.hop{animation:nmHop .5s ease-out}' +
+  '.nmWalker{position:relative;display:flex;align-items:flex-end;gap:12px;padding:0 2px}' +
+  '.nmWalker:after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;border-radius:2px;background:repeating-linear-gradient(90deg,#b7c9d8 0 12px,transparent 12px 24px);animation:nmGround .6s linear infinite}' +
+  '.nmWalk{flex:none;width:63px;height:84px;margin-bottom:3px;background:url(/nomad-mascot.webp?v=1) 0 0/400% 100% no-repeat;animation:nmStep .72s steps(1,end) infinite,nmBob .36s ease-in-out infinite}' +
+  '.nmWalkTxt{font-size:14px;color:#4a5d6b;padding-bottom:20px}' +
+  '@keyframes nmStep{0%{background-position:0 0}25%{background-position:33.3333% 0}50%{background-position:66.6667% 0}75%{background-position:100% 0}100%{background-position:100% 0}}' +
+  '@keyframes nmBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}' +
+  '@keyframes nmGround{to{background-position:-24px 0}}' +
+  '@keyframes nmHop{0%,100%{transform:translateY(0)}40%{transform:translateY(-10px)}}' +
+  '@media (prefers-reduced-motion:reduce){.nmWalk,.nmWalker:after,#nmPal.hop{animation:none}}' +
   '@keyframes nmb{0%,80%,100%{opacity:.25}40%{opacity:1}}';
   var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
   var btn = document.createElement('button'); btn.id = 'nmBtn'; btn.type = 'button'; btn.textContent = 'Ask Nomad';
   var sheet = document.createElement('div'); sheet.id = 'nmSheet'; sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-label', 'Nomad guide');
-  sheet.innerHTML = '<div id="nmHead"><div id="nmTop"><button id="nmClose" type="button" aria-label="Back to Beyond the Highway">&larr; Beyond the Highway</button><button id="nmNew" type="button">New chat</button></div><div><b>Nomad</b><small>Your trusted guide beyond the highway</small></div></div>' +
+  sheet.innerHTML = '<div id="nmHead"><div id="nmTop"><button id="nmClose" type="button" aria-label="Back to Beyond the Highway">&larr; Beyond the Highway</button><button id="nmNew" type="button">New chat</button></div><div><b>Nomad</b><small>Your trusted guide beyond the highway</small></div><div id="nmPal" aria-hidden="true"></div></div>' +
     '<div id="nmLog"></div><div id="nmChips"></div><div id="nmNote">Nomad can make mistakes. Check hours with the business.<a id="nmGet" href="nomad-app.html?install=1">Add Nomad to your home screen</a></div>' +
     '<div id="nmBar"><button id="nmMic" type="button" aria-label="Speak your question">&#127908;</button><textarea id="nmIn" rows="1" placeholder="Ask Nomad anything" maxlength="500"></textarea><button id="nmSend" type="button" aria-label="Send">&#10148;</button></div>';
   document.body.appendChild(btn); document.body.appendChild(sheet);
@@ -201,7 +213,7 @@
     if (!text || busy) return;
     busy = true; send.disabled = true; inp.value = ''; inp.style.height = 'auto'; chips(false);
     add('user', text); msgs.push({ role: 'user', content: text });
-    var typing = el('nmMsg a'); typing.innerHTML = '<span class="nmDots"><span></span><span></span><span></span></span>'; log.appendChild(typing); scroll();
+    var typing = el('nmMsg a'); typing.setAttribute('role', 'status'); typing.setAttribute('aria-label', 'Nomad is looking'); typing.innerHTML = '<div class="nmWalker" aria-hidden="true"><div class="nmWalk"></div><div class="nmWalkTxt">Looking around town...</div></div>'; log.appendChild(typing); scroll();
     (wantsNear(text) ? getLoc() : Promise.resolve(loc)).then(function (l) {
       var payload = { messages: msgs.slice(-8) };
       if (l) { payload.lat = l.lat; payload.lng = l.lng; }
@@ -226,6 +238,7 @@
   }
   function close() { sheet.classList.remove('open'); btn.style.display = ''; document.documentElement.style.overflow = ''; stopMic(); save(false); }
   btn.onclick = open; $('nmClose').onclick = close; $('nmNew').onclick = reset;
+  $('nmPal').onclick = function () { var p = this; p.classList.remove('hop'); void p.offsetWidth; p.classList.add('hop'); };
   // Links inside the chat (Show card, See all, Map) leave the page: remember that the chat was open.
   log.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('a'); if (a) save(!a.target); });
   var prev = restore();
