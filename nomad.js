@@ -41,6 +41,10 @@
   '.nmFbNote{width:100%;box-sizing:border-box;resize:none;border:1px solid #bcd0e0;border-radius:12px;padding:8px 10px;font:15px/1.3 system-ui;outline:0}.nmFbRow{display:flex;gap:8px;margin-top:8px;align-items:center}' +
   '.nmFbSend{border:0;background:#0b6fb8;color:#fff;font:700 14px system-ui;border-radius:999px;padding:9px 16px;cursor:pointer}.nmFbSend:disabled{opacity:.5}.nmFbCancel{border:0;background:none;color:#5c6f7d;font:600 13px system-ui;cursor:pointer;padding:8px}' +
   '.nmFbDone{color:#2f6b3f;font-weight:600;padding:6px 2px}.nmFbErr{color:#7a2a14;margin-top:6px}' +
+  '.nmPvWrap{margin:-2px 0 12px;max-width:94%}.nmPv{background:#fff;border:1px solid #dbe4ec;border-radius:18px;box-shadow:0 2px 12px rgba(16,26,58,.10);overflow:hidden}' +
+  '.nmPvImg{position:relative;background:#dbe4ec;min-height:80px}.nmPvImg img{display:block;width:100%;height:170px;object-fit:cover}.nmPvImg:after{content:"";position:absolute;left:0;right:0;bottom:0;height:62%;background:linear-gradient(to bottom,rgba(255,255,255,0),#fff)}' +
+  '.nmPvBody{padding:14px 16px 16px;margin-top:-30px;position:relative}.nmPvBody h3{font:700 23px/1.1 Georgia,"Iowan Old Style",serif;margin:0;color:#101a3a}.nmPvBody h3:after{content:"";display:block;width:26px;height:3px;border-radius:3px;margin-top:7px;background:#f2b134}' +
+  '.nmPvBy{margin:8px 0 0;font-size:14px;font-style:italic;color:#4d587a}.nmPvPlace{margin:4px 0 0;font-size:13px;color:#4d587a}.nmPvStory{margin-top:12px;font-size:15.5px;line-height:1.5;color:#101a3a}.nmPvStory .p{margin:0 0 10px;white-space:pre-wrap}.nmPvStory audio{width:100%;margin:0 0 10px}.nmPvMap{display:block;width:100%;border-radius:12px;margin-top:12px}' +
   '.nmMapBox{height:260px;border-radius:12px;overflow:hidden;margin:6px 0;border:1px solid #dbe4ec}' +
   '.nmRec{margin:-2px 0 12px;max-width:92%}.nmRecBtn{border:0;background:#0b6fb8;color:#fff;font:700 14px system-ui;border-radius:999px;padding:10px 16px;cursor:pointer}.nmRecBtn.alt{background:#e8f1f8;color:#0b4f82}.nmRecBtn:disabled{opacity:.5}' +
   '.nmRecBox{background:#fff;border:1px solid #dbe4ec;border-radius:14px;padding:12px}.nmRecStat{font-size:14px;color:#33434f;margin-bottom:4px}.nmRecTime{font-size:22px;font-weight:800;color:#10222f;margin:2px 0 8px}.nmRecRow{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}' +
@@ -236,11 +240,13 @@
   function ask(text) {
     text = String(text || '').trim();
     if (!text || busy) return;
+    var conf = confirmNext; confirmNext = false;
     busy = true; send.disabled = true; inp.value = ''; inp.style.height = 'auto'; chips(false);
     add('user', text); msgs.push({ role: 'user', content: text });
     var typing = el('nmMsg a'); typing.setAttribute('role', 'status'); typing.setAttribute('aria-label', 'Nomad is looking'); typing.innerHTML = '<div class="nmWalker" aria-hidden="true"><div class="nmWalk"></div><div class="nmWalkTxt">Looking around town...</div></div>'; log.appendChild(typing); scroll();
     (wantsNear(text) ? getLoc() : Promise.resolve(loc)).then(function (l) {
       var payload = { messages: msgs.slice(-8) };
+      if (conf) payload.confirmed = true;
       if (pendingAudio) payload.audio_url = pendingAudio;
       if (pendingImage) payload.image_url = pendingImage;
       if (pendingPin) { payload.pin_lat = pendingPin.lat; payload.pin_lng = pendingPin.lng; }
@@ -254,6 +260,7 @@
         if (x.j.offerRecord) addRecordOffer();
         if (x.j.offerPhoto) addPhotoOffer();
         if (x.j.offerMap) addMapOffer();
+        if (x.j.preview) addPreview(x.j.preview);
       })
       .catch(function () { typing.remove(); add('a', 'I could not connect. Check your signal and try again.', 'err'); msgs.pop(); })
       .then(function () { busy = false; send.disabled = false; save(); });
@@ -390,6 +397,32 @@
       if (pt.lat < 54.5 || pt.lat > 58.5 || pt.lng < -114.5 || pt.lng > -109.5) { stat.textContent = 'That is outside the Fort McMurray area. Move the pin closer.'; return; }
       setPin(pt); if (map) map.remove(); box.remove(); add('a', 'Pinned on the map.'); ask('I placed my story on the map.');
     };
+  }
+
+  // ---- Preview: the finished story card, shown before anything is sent to Bob ----
+  var confirmNext = false;
+  function addPreview(p) {
+    var wrap = el('nmPvWrap'), card = el('nmPv'), im = el('nmPvImg');
+    if (p.image) { var img = document.createElement('img'); img.src = p.image; img.alt = ''; im.appendChild(img); }
+    var body = el('nmPvBody'), h = document.createElement('h3'); h.textContent = p.title || 'Your title';
+    body.appendChild(h);
+    if (p.author) body.appendChild(el('p nmPvBy', 'Story by ' + p.author));
+    body.appendChild(el('p nmPvPlace', p.place || 'A story from a local'));
+    var st = el('div nmPvStory');
+    if (p.audio) { var au = document.createElement('audio'); au.controls = true; au.preload = 'none'; au.src = p.audio; st.appendChild(au); }
+    if (p.story) st.appendChild(el('p', p.story));
+    body.appendChild(st);
+    if (p.lat != null && p.lng != null) {
+      var mi = document.createElement('img'); mi.className = 'nmPvMap'; mi.alt = 'Map spot';
+      mi.src = 'https://api.mapbox.com/styles/v1/mapbox/outdoors-v12/static/pin-s+f2b134(' + p.lng + ',' + p.lat + ')/' + p.lng + ',' + p.lat + ',13.5,0/600x220@2x?access_token=' + MB_TOKEN;
+      mi.onerror = function () { mi.remove(); };
+      body.appendChild(mi); body.appendChild(el('p nmPvPlace', 'Placed on the Hidden Gems map'));
+    }
+    card.appendChild(im); card.appendChild(body); wrap.appendChild(card);
+    var row = el('nmRecRow'), go = mkBtn('nmRecBtn', 'Send to Bob'), chg = mkBtn('nmRecBtn alt', 'Change something');
+    row.appendChild(go); row.appendChild(chg); wrap.appendChild(row); log.appendChild(wrap); scroll();
+    go.onclick = function () { go.disabled = chg.disabled = true; confirmNext = true; ask('Yes, send it.'); };
+    chg.onclick = function () { go.disabled = chg.disabled = true; add('a', 'Sure. What would you like to change? You can also add a photo or a map spot.'); inp.focus(); };
   }
 
   function open() {
