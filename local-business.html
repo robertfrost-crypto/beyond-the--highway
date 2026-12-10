@@ -526,7 +526,7 @@ const SRC_ONLY=/(^|\.)(fmwb\.ca|skipthedishes\.com|ubereats\.com|doordash\.com|t
 function bKey(s){return String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\([^)]*\)/g,' ').replace(/&/g,' and ').replace(/['’]/g,'').replace(/\bthe\b/g,' ').replace(/[^a-z0-9]+/g,' ').trim();}
 function bHost(u){try{return new URL(u).hostname.replace(/^www\./,'').toLowerCase();}catch(e){return '';}}
 function bLinks(it){
-  const L=BLINKS[bKey(it.title)]||{}; const ok=u=>/^https?:\/\//i.test(u||'')?String(u).trim():'';
+  const L=BLINKS[bKey(it.title)]||{}; const ok=u=>/^https?:\/\//i.test(u||'')?String(u).replace(/\s+/g,''):'';
   const src=ok(it.website), h=bHost(src); const fbH=/(^|\.)(facebook\.com|fb\.com|fb\.me)$/.test(h), igH=/(^|\.)instagram\.com$/.test(h);
   const own=src&&!SRC_ONLY.test(h)&&!fbH&&!igH?src:'';
   return {src, srcOnly:!!src&&!own&&!fbH&&!igH, site:ok(L.site)||own, fb:ok(L.facebook)||ok(it.facebook)||(fbH?src:''), ig:ok(L.instagram)||ok(it.instagram)||(igH?src:''), address:String(L.address||it.address||'').trim(), phone:String(L.phone||'').trim()};
@@ -624,7 +624,7 @@ function paintDist(){ if(!lastPos) return; document.querySelectorAll('.facility-
 function startDist(){ if(distWatch!==null||!navigator.geolocation||!document.querySelector('.facility-wrap.open .mapMock')) return;
   try{ distWatch=navigator.geolocation.watchPosition(p=>{lastPos={lat:p.coords.latitude,lng:p.coords.longitude};paintDist();},()=>{stopDist();},{enableHighAccuracy:false,maximumAge:20000,timeout:20000}); }catch(e){} }
 function stopDist(){ if(distWatch!==null){ try{navigator.geolocation.clearWatch(distWatch);}catch(e){} distWatch=null; } }
-function siteHref(u){u=(u||'').trim(); if(!u) return ''; if(/^https?:\/\//i.test(u)) return u; return 'https://'+u.replace(/^\/+/,'');}
+function siteHref(u){u=(u||'').replace(/\s+/g,''); if(!u) return ''; if(/^https?:\/\//i.test(u)) return u; return 'https://'+u.replace(/^\/+/,'');}
 function richDetails(it,card,ic,loc,maps,site,phone,tierBadge,editMode,prevIdx,nextIdx){
   site=siteHref(card.website)||site;
   const _ad=String(card.address||'').trim();

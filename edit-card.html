@@ -604,7 +604,7 @@ $('featNew').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preven
 /* ---------- saving ---------- */
 function say(t,err){var s=$('saved');s.textContent=t;s.className='saved'+(err?' err':'');}
 function save(){
-  var upd={photo:card.photo||'',photoPos:{x:pos.x,y:pos.y},photoFull:$('photoFull').checked,tagline:$('tagline').value.trim(),about:$('aboutTxt').value.trim().slice(0,600),hours:currentHoursText(),hoursWeek:hwAny()?hw:null,hoursNote:$('hoursNote').value.trim(),hoursSpecial:spSaved(),phone:$('phone').value.trim(),website:$('website').value.trim(),address:$('address').value.trim(),email:$('email').value.trim(),bookUrl:$('bookUrl').value.trim(),bookLabel:$('bookLabel').value,
+  var upd={photo:card.photo||'',photoPos:{x:pos.x,y:pos.y},photoFull:$('photoFull').checked,tagline:$('tagline').value.trim(),about:$('aboutTxt').value.trim().slice(0,600),hours:currentHoursText(),hoursWeek:hwAny()?hw:null,hoursNote:$('hoursNote').value.trim(),hoursSpecial:spSaved(),phone:$('phone').value.trim(),website:$('website').value.replace(/\s+/g,''),address:$('address').value.trim(),email:$('email').value.trim(),bookUrl:$('bookUrl').value.trim(),bookLabel:$('bookLabel').value,
     buttons:{book:$('bBook').checked,menu:$('bMenu').checked,call:$('bCall').checked,directions:$('bDir').checked,website:$('bWeb').checked,email:$('bEmail').checked},
     menu:{sections:cleanMenu(),photos:menuPhotos,showPhotos:$('mShowPics').checked,hidePrices:!$('mPrices').checked,updatedAt:new Date().toISOString()}};
   if(featPreset)upd.tags=tags.slice();
@@ -672,7 +672,7 @@ function init(){
       $('ttl').textContent=place.title||card.placeTitle||'Your card';
       $('tagline').value=card.tagline||(place.summary||'').slice(0,140);
       $('aboutTxt').value=String(card.about||'').slice(0,600);
-      $('hours').value=card.hours||'';$('phone').value=card.phone||place.phone||'';$('website').value=card.website||place.website||'';$('email').value=card.email||'';$('address').value=card.address||'';
+      $('hours').value=card.hours||'';$('phone').value=card.phone||place.phone||'';$('website').value=String(card.website||place.website||'').replace(/\s+/g,'');$('email').value=card.email||'';$('address').value=card.address||'';
       $('bookUrl').value=card.bookUrl||'';if(card.bookLabel)$('bookLabel').value=card.bookLabel;
       var b=card.buttons||{};$('bBook').checked=b.book!==false;$('bMenu').checked=b.menu!==false;$('bCall').checked=b.call!==false;$('bDir').checked=b.directions!==false;$('bWeb').checked=b.website!==false;$('bEmail').checked=b.email!==false;
       var p=card.photoPos||{};pos={x:isFinite(+p.x)?clamp(+p.x):50,y:isFinite(+p.y)?clamp(+p.y):50};$('photoFull').checked=!!card.photoFull;
