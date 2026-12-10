@@ -239,10 +239,14 @@ details.more .in{padding:0 14px 14px}
       <input id="hoursNote" type="text" maxlength="90" placeholder="Closed Christmas Day">
 
       <details class="more">
-        <summary>Phone and buttons (optional)</summary>
+        <summary>Contact and buttons (optional)</summary>
         <div class="in">
           <label class="f" for="phone">Phone</label>
           <input id="phone" type="tel" placeholder="780-555-0100">
+          <label class="f" for="website">Website</label>
+          <input id="website" type="text" inputmode="url" autocapitalize="off" placeholder="yourplace.com">
+          <label class="f" for="email">Email</label>
+          <input id="email" type="email" autocapitalize="off" placeholder="you@yourplace.com">
           <label class="f" for="bookUrl">Booking or ordering link (or a phone number)</label>
           <input id="bookUrl" type="text" inputmode="url" placeholder="https://yourplace.com/reserve">
           <label class="f" for="bookLabel">The booking button says</label>
@@ -253,6 +257,7 @@ details.more .in{padding:0 14px 14px}
           <label class="chk"><input id="bCall" type="checkbox" checked> Call</label>
           <label class="chk"><input id="bDir" type="checkbox" checked> Directions</label>
           <label class="chk"><input id="bWeb" type="checkbox" checked> Website</label>
+          <label class="chk"><input id="bEmail" type="checkbox" checked> Email</label>
         </div>
       </details>
     </div>
@@ -543,13 +548,14 @@ function refreshPreview(){
   if($('bMenu').checked&&(cleanMenu().length||menuPhotos.length))b.push('<span>View Menu</span>');
   if($('bCall').checked&&$('phone').value.trim())b.push('<span>Call</span>');
   if($('bDir').checked)b.push('<span>Directions</span>');
-  if($('bWeb').checked&&(place.website||'').trim())b.push('<span>Website</span>');
+  if($('bWeb').checked&&($('website').value.trim()||(place.website||'').trim()))b.push('<span>Website</span>');
+  if($('bEmail').checked&&$('email').value.trim())b.push('<span>Email</span>');
   var pf=$('pvFeat'); pf.hidden=!(tags&&tags.length); pf.innerHTML=(tags||[]).map(function(t){return '<span>'+esc(t)+'</span>';}).join('');
   $('pvBtns').innerHTML=b.join('');
   $('tagCnt').textContent=(140-$('tagline').value.length)+' left';
   $('aboutCnt').textContent=(600-$('aboutTxt').value.length)+' left';
 }
-['tagline','aboutTxt','hours','phone','bookUrl','bookLabel','bBook','bMenu','bCall','bDir','bWeb'].forEach(function(id){$(id).addEventListener('input',refreshPreview);$(id).addEventListener('change',refreshPreview);});
+['tagline','aboutTxt','hours','phone','website','email','bookUrl','bookLabel','bBook','bMenu','bCall','bDir','bWeb','bEmail'].forEach(function(id){$(id).addEventListener('input',refreshPreview);$(id).addEventListener('change',refreshPreview);});
 
 /* ---------- feature tags ---------- */
 var MAX_TAGS=14, tags=[], featPreset=null;
@@ -593,8 +599,8 @@ $('featNew').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preven
 /* ---------- saving ---------- */
 function say(t,err){var s=$('saved');s.textContent=t;s.className='saved'+(err?' err':'');}
 function save(){
-  var upd={photo:card.photo||'',photoPos:{x:pos.x,y:pos.y},photoFull:$('photoFull').checked,tagline:$('tagline').value.trim(),about:$('aboutTxt').value.trim().slice(0,600),hours:currentHoursText(),hoursWeek:hwAny()?hw:null,hoursNote:$('hoursNote').value.trim(),hoursSpecial:spSaved(),phone:$('phone').value.trim(),bookUrl:$('bookUrl').value.trim(),bookLabel:$('bookLabel').value,
-    buttons:{book:$('bBook').checked,menu:$('bMenu').checked,call:$('bCall').checked,directions:$('bDir').checked,website:$('bWeb').checked},
+  var upd={photo:card.photo||'',photoPos:{x:pos.x,y:pos.y},photoFull:$('photoFull').checked,tagline:$('tagline').value.trim(),about:$('aboutTxt').value.trim().slice(0,600),hours:currentHoursText(),hoursWeek:hwAny()?hw:null,hoursNote:$('hoursNote').value.trim(),hoursSpecial:spSaved(),phone:$('phone').value.trim(),website:$('website').value.trim(),email:$('email').value.trim(),bookUrl:$('bookUrl').value.trim(),bookLabel:$('bookLabel').value,
+    buttons:{book:$('bBook').checked,menu:$('bMenu').checked,call:$('bCall').checked,directions:$('bDir').checked,website:$('bWeb').checked,email:$('bEmail').checked},
     menu:{sections:cleanMenu(),photos:menuPhotos,showPhotos:$('mShowPics').checked,hidePrices:!$('mPrices').checked,updatedAt:new Date().toISOString()}};
   if(featPreset)upd.tags=tags.slice();
   say('Saving...');
@@ -661,9 +667,9 @@ function init(){
       $('ttl').textContent=place.title||card.placeTitle||'Your card';
       $('tagline').value=card.tagline||(place.summary||'').slice(0,140);
       $('aboutTxt').value=String(card.about||'').slice(0,600);
-      $('hours').value=card.hours||'';$('phone').value=card.phone||place.phone||'';
+      $('hours').value=card.hours||'';$('phone').value=card.phone||place.phone||'';$('website').value=card.website||place.website||'';$('email').value=card.email||'';
       $('bookUrl').value=card.bookUrl||'';if(card.bookLabel)$('bookLabel').value=card.bookLabel;
-      var b=card.buttons||{};$('bBook').checked=b.book!==false;$('bMenu').checked=b.menu!==false;$('bCall').checked=b.call!==false;$('bDir').checked=b.directions!==false;$('bWeb').checked=b.website!==false;
+      var b=card.buttons||{};$('bBook').checked=b.book!==false;$('bMenu').checked=b.menu!==false;$('bCall').checked=b.call!==false;$('bDir').checked=b.directions!==false;$('bWeb').checked=b.website!==false;$('bEmail').checked=b.email!==false;
       var p=card.photoPos||{};pos={x:isFinite(+p.x)?clamp(+p.x):50,y:isFinite(+p.y)?clamp(+p.y):50};$('photoFull').checked=!!card.photoFull;
       setPhoto(card.photo);
       menuPhotos=(card.menu&&card.menu.photos)||[];sections=toModel(card.menu&&card.menu.sections);
