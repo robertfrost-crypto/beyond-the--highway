@@ -1070,6 +1070,8 @@ function tagsHTML(list){return list.length?`<div class="featTags">${list.map(t=>
 function siteHref(u){u=(u||'').trim(); if(!u) return ''; if(/^https?:\/\//i.test(u)) return u; return 'https://'+u.replace(/^\/+/,'');}
 function richDetails(it,card,ic,loc,maps,site,phone,tierBadge,editMode,prevIdx,nextIdx){
   site=siteHref(card.website)||site;
+  const _ad=String(card.address||'').trim();
+  if(_ad){maps='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(_ad+' Fort McMurray AB'); loc=esc(_ad);}
   const b=card.buttons||{}; const ph=(card.phone||phone||'').trim();
   const photo=card.photo||''; const _pp=card.photoPos||{}; const _px=Number.isFinite(+_pp.x)?Math.max(0,Math.min(100,+_pp.x)):50, _py=Number.isFinite(+_pp.y)?Math.max(0,Math.min(100,+_pp.y)):50; const tag=card.tagline||it.summary||''; const hrs=(card.hours||'').trim();
   const book=bookHref(card.bookUrl);
@@ -1079,7 +1081,7 @@ function richDetails(it,card,ic,loc,maps,site,phone,tierBadge,editMode,prevIdx,n
   const spAll=cleanSpecials(card.hoursSpecial); const spUp=upcomingSpecials(spAll,30).slice(0,4);
   const tagList=tagsOf(it,card);
   const aboutTxt=aboutOf(it,card);
-  const hasMap=!!(Number.isFinite(+it.lat)&&Number.isFinite(+it.lng)&&it.lat&&it.lng);
+  const hasMap=!_ad&&!!(Number.isFinite(+it.lat)&&Number.isFinite(+it.lng)&&it.lat&&it.lng);
   if(book&&b.book!==false) btns.push(`<a class="btn primary" data-track="book" target="_blank" rel="noopener" href="${esc(book)}">${esc(card.bookLabel||'Book Now')} ↗</a>`);
   if(hasMenu(card)&&b.menu!==false) btns.push(`<button class="btn menu-open" type="button" data-track="menu">View Menu</button>`);
   { const _em=String(card.email||'').trim(); if(_em&&b.email!==false) btns.push(`<a class="btn" data-track="email" href="mailto:${esc(_em)}">Email</a>`); }
@@ -1096,7 +1098,7 @@ function richDetails(it,card,ic,loc,maps,site,phone,tierBadge,editMode,prevIdx,n
       <div class="dcat">${esc(it.category)} · ${loc}</div>
       ${tag?`<p class="tagline">${esc(tag)}</p>`:''}
       ${hrs?`<div class="openNow" data-hours="${esc(hrs)}" data-week="${Array.isArray(card.hoursWeek)?esc(JSON.stringify(card.hoursWeek)):''}" data-special="${esc(JSON.stringify(spAll))}"></div><div class="hoursLine">🕒 ${esc(hrs)}</div>`:''}${spUp.length?`<div class="hoursSpecial">${spUp.map(x=>`<div>${esc(spLine(x))}</div>`).join('')}</div>`:''}${hrsNote?`<div class="hoursNote">${esc(hrsNote)}</div>`:''}
-      ${(Number.isFinite(+it.lat)&&Number.isFinite(+it.lng)&&it.lat&&it.lng)?`<a class="mapMock" data-track="directions" target="_blank" rel="noopener" href="${esc(maps)}" data-lat="${+it.lat}" data-lng="${+it.lng}" aria-label="Open directions to ${esc(it.title)}"><span class="mapTag">Directions ↗</span><svg viewBox="0 7 400 104" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect y="0" width="400" height="130" fill="#e6eefc"/><rect x="262" y="0" width="138" height="30" fill="#d3e6cb"/><rect x="0" y="34" width="400" height="14" fill="#fff"/><rect x="0" y="92" width="400" height="14" fill="#fff"/><rect x="84" y="0" width="14" height="130" fill="#fff"/><rect x="250" y="0" width="14" height="130" fill="#fff"/><path d="M56 99 H257 V56" fill="none" stroke="#2a55e0" stroke-width="4" stroke-linecap="round" stroke-dasharray="1 10"/><circle class="youDot" cx="56" cy="99" r="8" fill="#fff" stroke="#101a3a" stroke-width="3"/><path d="M257 58 c-13-13-18-20-18-29 a18 18 0 0136 0 c0 9-5 16-18 29z" fill="#f2b134" stroke="#101a3a" stroke-width="3"/><circle cx="257" cy="29" r="6" fill="#fff"/></svg><div class="mapDist"><i></i><span class="mapDistTxt"></span></div></a>`:''}
+      ${(!_ad&&Number.isFinite(+it.lat)&&Number.isFinite(+it.lng)&&it.lat&&it.lng)?`<a class="mapMock" data-track="directions" target="_blank" rel="noopener" href="${esc(maps)}" data-lat="${+it.lat}" data-lng="${+it.lng}" aria-label="Open directions to ${esc(it.title)}"><span class="mapTag">Directions ↗</span><svg viewBox="0 7 400 104" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect y="0" width="400" height="130" fill="#e6eefc"/><rect x="262" y="0" width="138" height="30" fill="#d3e6cb"/><rect x="0" y="34" width="400" height="14" fill="#fff"/><rect x="0" y="92" width="400" height="14" fill="#fff"/><rect x="84" y="0" width="14" height="130" fill="#fff"/><rect x="250" y="0" width="14" height="130" fill="#fff"/><path d="M56 99 H257 V56" fill="none" stroke="#2a55e0" stroke-width="4" stroke-linecap="round" stroke-dasharray="1 10"/><circle class="youDot" cx="56" cy="99" r="8" fill="#fff" stroke="#101a3a" stroke-width="3"/><path d="M257 58 c-13-13-18-20-18-29 a18 18 0 0136 0 c0 9-5 16-18 29z" fill="#f2b134" stroke="#101a3a" stroke-width="3"/><circle cx="257" cy="29" r="6" fill="#fff"/></svg><div class="mapDist"><i></i><span class="mapDistTxt"></span></div></a>`:''}
       <div class="richBtns">${btns.join('')}</div>
       ${lineupHTML(it.title)}
       ${(aboutTxt||tagList.length)?`<div class="about"><h4>About this place</h4>${aboutTxt?`<p${aboutTxt.length>220?' class="clamp"':''}>${esc(aboutTxt)}</p>${aboutTxt.length>220?'<button class="aboutMore" type="button">Show more</button>':''}`:''}${tagList.length?`<div class="featTags">${tagList.map(t=>`<span>${esc(t)}</span>`).join('')}</div>`:''}</div>`:''}
