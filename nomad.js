@@ -241,14 +241,16 @@
     (wantsNear(text) ? getLoc() : Promise.resolve(loc)).then(function (l) {
       var payload = { messages: msgs.slice(-8) };
       if (pendingAudio) payload.audio_url = pendingAudio;
+      if (pendingImage) payload.image_url = pendingImage;
       if (l) { payload.lat = l.lat; payload.lng = l.lng; }
       return fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
     }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
       .then(function (x) {
         typing.remove();
         if (!x.ok) { add('a', (x.j && x.j.error) || 'Something went wrong. Please try again.', 'err'); msgs.pop(); return; }
-        add('a', x.j.reply); if (x.j.submitted) setAudio(''); msgs.push({ role: 'assistant', content: x.j.reply }); addPlaces(x.j.places, x.j.seeAll); addNews(x.j.newsLink); addGames(x.j.gamesLink); addLinks(x.j.extraLinks); addFeedback(text, x.j.reply, x.j.places); save();
+        add('a', x.j.reply); if (x.j.submitted) { setAudio(''); setImage(''); } msgs.push({ role: 'assistant', content: x.j.reply }); addPlaces(x.j.places, x.j.seeAll); addNews(x.j.newsLink); addGames(x.j.gamesLink); addLinks(x.j.extraLinks); addFeedback(text, x.j.reply, x.j.places); save();
         if (x.j.offerRecord) addRecordOffer();
+        if (x.j.offerPhoto) addPhotoOffer();
       })
       .catch(function () { typing.remove(); add('a', 'I could not connect. Check your signal and try again.', 'err'); msgs.pop(); })
       .then(function () { busy = false; send.disabled = false; save(); });
@@ -299,10 +301,42 @@
     bUse.onclick = function () {
       if (!S.blob) return; bUse.disabled = bAgain.disabled = true; stat.textContent = 'Saving your recording...';
       var ext = (S.blob.type.split('/')[1] || 'webm').split(';')[0].split('+')[0];
-      var path = 'nomad-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.' + ext;
+      var path = 'nomad-audio-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.' + ext;
       fetch(SB_URL + '/storage/v1/object/story-media/' + path, { method: 'POST', headers: { apikey: SB_ANON, Authorization: 'Bearer ' + SB_ANON, 'Content-Type': S.blob.type || 'audio/webm' }, body: S.blob })
         .then(function (r) { if (!r.ok) throw new Error('upload'); setAudio(SB_URL + '/storage/v1/object/public/story-media/' + path); box.remove(); add('a', 'Got your recording. One more step before I send it.'); ask('I recorded my story.'); })
         .catch(function () { bUse.disabled = bAgain.disabled = false; stat.textContent = 'Could not save the recording. Check your signal and try again.'; });
+    };
+  }
+
+  // ---- Add a photo to the story: shrunk on the phone, then saved to the same story-media bucket ----
+  var IKEY = 'nomad_image_v1', pendingImage = '';
+  try { pendingImage = sessionStorage.getItem(IKEY) || ''; } catch (e) {}
+  function setImage(u) { pendingImage = u || ''; try { if (u) sessionStorage.setItem(IKEY, u); else sessionStorage.removeItem(IKEY); } catch (e) {} }
+  function shrinkPhoto(file) {
+    return new Promise(function (res, rej) {
+      var img = new Image(), u = URL.createObjectURL(file);
+      img.onload = function () {
+        var s = Math.min(1, 1400 / Math.max(img.width, img.height)), cv = document.createElement('canvas');
+        cv.width = Math.round(img.width * s); cv.height = Math.round(img.height * s);
+        cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height); URL.revokeObjectURL(u);
+        cv.toBlob(function (b) { b ? res(b) : rej(new Error('blob')); }, 'image/jpeg', 0.82);
+      };
+      img.onerror = function () { rej(new Error('image')); }; img.src = u;
+    });
+  }
+  function addPhotoOffer() {
+    var wrap = el('nmRec'), go = mkBtn('nmRecBtn', '\uD83D\uDCF7 Add a photo'), inp2 = document.createElement('input'), note = el('nmRecStat', '');
+    inp2.type = 'file'; inp2.accept = 'image/*'; inp2.style.display = 'none';
+    wrap.appendChild(go); wrap.appendChild(inp2); wrap.appendChild(note); log.appendChild(wrap); scroll();
+    go.onclick = function () { inp2.click(); };
+    inp2.onchange = function () {
+      var f = inp2.files && inp2.files[0]; if (!f) return;
+      go.disabled = true; note.textContent = 'Adding your photo...';
+      shrinkPhoto(f).then(function (blob) {
+        var path = 'nomad-img-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.jpg';
+        return fetch(SB_URL + '/storage/v1/object/story-media/' + path, { method: 'POST', headers: { apikey: SB_ANON, Authorization: 'Bearer ' + SB_ANON, 'Content-Type': 'image/jpeg' }, body: blob })
+          .then(function (r) { if (!r.ok) throw new Error('upload'); setImage(SB_URL + '/storage/v1/object/public/story-media/' + path); wrap.remove(); add('a', 'Photo added.'); ask('I added a photo.'); });
+      }).catch(function () { go.disabled = false; note.textContent = 'Could not add that photo. Try another one.'; });
     };
   }
 

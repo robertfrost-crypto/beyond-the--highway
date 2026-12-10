@@ -28,7 +28,7 @@ exports.handler = async function (event) {
   if (lockedOut(ip)) return reply(429, { error: 'Too many wrong PINs. Try again later.' });
   if (String(b.pin || '') !== PIN) { noteFail(ip); return reply(401, { error: 'That PIN did not match.' }); }
   try {
-    const cols = 'id,created_at,kind,place,story,story_original,fixes,credit_name,ok_to_publish,audio_url,status,decided_at';
+    const cols = 'id,created_at,kind,title,image_url,place,story,story_original,fixes,credit_name,ok_to_publish,audio_url,status,decided_at';
     if (b.action === 'list') {
       const [open, done] = await Promise.all([
         sb(`nomad_submissions?status=eq.new&select=${cols}&order=created_at.desc&limit=100`),

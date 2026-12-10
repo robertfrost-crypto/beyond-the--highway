@@ -61,14 +61,16 @@
   }
   function card(r, allowAct) {
     var c = el('div', 'card');
-    c.appendChild(el('p', 'q', r.kind === 'gem_story' ? (r.place || 'Hidden gem story') : 'Visitor feedback'));
+    c.appendChild(el('p', 'q', r.kind === 'gem_story' ? (r.title || r.place || 'Hidden gem story') : 'Visitor feedback'));
+    if (r.kind === 'gem_story' && r.title && r.place) c.appendChild(el('p', 'meta', 'Place: ' + r.place));
     c.appendChild(el('p', 'meta', new Date(r.created_at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })));
     var tags = el('div', 'who');
     tags.appendChild(el('span', 'pill ' + (r.kind === 'gem_story' ? 'real' : ''), r.kind === 'gem_story' ? 'Hidden gem story' : 'Feedback'));
     if (r.kind === 'gem_story') tags.appendChild(el('span', 'pill ' + (r.ok_to_publish ? 'real' : 'junk'), r.ok_to_publish ? 'Okay to share' : 'Not cleared to share'));
-    if (r.credit_name) tags.appendChild(el('span', 'pill', 'Credit: ' + r.credit_name)); else if (r.kind === 'gem_story') tags.appendChild(el('span', 'pill', 'No credit name'));
+    if (r.credit_name) tags.appendChild(el('span', 'pill', 'By ' + r.credit_name)); else if (r.kind === 'gem_story') tags.appendChild(el('span', 'pill', 'No author name'));
     if (r.fixes && r.fixes.length) tags.appendChild(el('span', 'pill unclear', r.fixes.length + ' spelling fix' + (r.fixes.length > 1 ? 'es' : '') + ' approved by them'));
     c.appendChild(tags);
+    if (r.image_url) { var im = document.createElement('img'); im.src = r.image_url; im.alt = ''; im.loading = 'lazy'; im.style.cssText = 'max-width:100%;max-height:240px;border-radius:10px;margin:8px 0;display:block'; c.appendChild(im); }
     if (r.audio_url) { var a = document.createElement('audio'); a.controls = true; a.preload = 'none'; a.src = r.audio_url; c.appendChild(a); }
     c.appendChild(el('div', 'story', r.story));
     if (r.fixes && r.fixes.length) {
