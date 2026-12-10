@@ -10,11 +10,15 @@
 <style>
 .gem{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);overflow:hidden;margin:16px 0}
 .gem img{display:block;width:100%;height:170px;object-fit:cover}
+.gem .gimg{position:relative}
+.gem .gimg::after{content:"";position:absolute;left:0;right:0;bottom:0;height:62%;background:linear-gradient(to bottom,rgba(255,255,255,0),var(--card))}
+.gem .gimg + .gb{margin-top:-30px;position:relative}
 .gem .gb{padding:14px 16px 16px}
 .gem h2{font-family:var(--serif);font-size:clamp(21px,5.6vw,25px);line-height:1.1;margin:0;color:var(--ink)}
 .gem h2::after{content:"";display:block;width:26px;height:3px;border-radius:3px;margin-top:7px;background:var(--gold)}
 .gem .gd{margin:8px 0 0;font-size:15px;line-height:1.4;color:var(--ink-soft)}
-.gem .gby{margin:8px 0 0;font-size:13px;color:var(--ink-soft);font-style:italic}
+.gem .gby{margin:8px 0 0;font-size:14px;color:var(--ink-soft);font-style:italic}
+.gem .gplace{margin:4px 0 0;font-size:13px;color:var(--ink-soft)}
 .gem .grow{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
 .gbtn{display:inline-flex;align-items:center;justify-content:center;padding:11px 16px;border-radius:12px;border:1px solid var(--blue);background:#fff;color:var(--blue);font-weight:700;font-size:14px;text-decoration:none;cursor:pointer;font-family:inherit}
 .gbtn.solid{background:var(--blue);color:#fff}
@@ -85,7 +89,8 @@
    radius = how close (metres) a phone must be to check in. audio and by are optional. */
 var AREAS = [
   { id: 'birchwood', name: 'Birchwood Trails' },
-  { id: 'thickwood', name: 'Thickwood' }
+  { id: 'thickwood', name: 'Thickwood' },
+  { id: 'community', name: 'From locals' }
 ];
 var GEMS = [
   { live:false, id:'thickwood-skywalk', area:'birchwood', title:'Thickwood Skywalk',
@@ -131,7 +136,7 @@ var ROUTES = [
   { id:'birchwood-west', area:'birchwood', name:'Birchwood west loop', stops:['thickwood-skywalk','firesmart-garden','raven-bridge','grouse-bridge'] }
 ];
 
-(function(){
+function startGems(){
   var TOKEN = 'pk.eyJ1IjoiYmV5b25kdGhlaHd5IiwiYSI6ImNtczkwOXh0azBqbmsyeHB4NHNqanA1dG8ifQ.-kQIDXdfDz9OYH-J-nhvIA';
   var preview = /[?&]preview=1/.test(location.search);
   var shown = GEMS.filter(function(g){ return g.live || preview; });
@@ -203,10 +208,10 @@ var ROUTES = [
       var el = document.createElement('article'); el.className = 'gem' + (found[g.id] ? ' isfound' : ''); el.id = 'gem-' + g.id;
       var dir = 'https://www.google.com/maps/dir/?api=1&destination=' + (g.addr ? encodeURIComponent(g.addr) : g.lat + ',' + g.lng);
       el.innerHTML =
-        '<img src="' + esc(g.img) + '" alt="" loading="lazy" decoding="async">' +
+        '<div class="gimg"><img src="' + esc(g.img) + '" alt="" loading="lazy" decoding="async"></div>' +
         '<div class="gb"><h2>' + esc(g.title) + '</h2>' +
+        (g.by ? '<p class="gby">Story by ' + esc(g.by) + '</p>' : '') +
         '<p class="gd">' + esc(g.desc) + '</p>' +
-        (g.by ? '<p class="gby">Suggested by ' + esc(g.by) + '</p>' : '') +
         '<div class="gdist">' + (here ? fmt(dist(here, g)) + ' away' : '') + '</div>' +
         '<div class="gfound">✓ You found this gem</div>' +
         '<div class="grow"><button type="button" class="gbtn solid gcheckin">I’m here</button>' +
@@ -351,6 +356,25 @@ var ROUTES = [
   renderList(); renderScore(); showTrack();
   setArea(preAreas.length === 1 ? preAreas[0].id : 'all');
   loadMapbox(initMap);
+}
+/* Stories that locals told Nomad and Bob approved. They join the list and the map like any other gem. */
+(function(){
+  var SBU = 'https://ceipylnjdidjqidamkpw.supabase.co', ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNlaXB5bG5qZGlkanFpZGFta3B3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODMyOTQ1MjAsImV4cCI6MjA5ODg3MDUyMH0.TGZYRcjscN3ysRfTT5iHSl2pTOIhvMF6dCd-elm7L7g', done = false;
+  function go(){ if(done) return; done = true; startGems(); }
+  var t = setTimeout(go, 4000);
+  try{
+    fetch(SBU + '/rest/v1/bth_content?key=eq.community_gems&select=data', { headers: { apikey: ANON, Authorization: 'Bearer ' + ANON } })
+      .then(function(r){ return r.ok ? r.json() : []; })
+      .then(function(rows){
+        var items = rows && rows[0] && rows[0].data && Array.isArray(rows[0].data.items) ? rows[0].data.items : [];
+        items.forEach(function(it){
+          if(!it || !it.id || !it.title || !isFinite(it.lat) || !isFinite(it.lng)) return;
+          GEMS.push({ live:true, id:String(it.id), area:'community', title:String(it.title), desc: it.place ? String(it.place) : 'A story from a local.',
+            img: it.img || 'assets/cards/hidden-gems.webp', lat:+it.lat, lng:+it.lng, radius:90,
+            story: it.story && it.story !== 'Audio story. Listen to the recording.' ? [String(it.story)] : [], audio: it.audio || undefined, by: it.by || undefined });
+        });
+      }).catch(function(){}).then(function(){ clearTimeout(t); go(); });
+  }catch(e){ go(); }
 })();
 </script>
 <script src="visitor-tracker.js" defer></script>

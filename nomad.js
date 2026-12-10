@@ -41,6 +41,7 @@
   '.nmFbNote{width:100%;box-sizing:border-box;resize:none;border:1px solid #bcd0e0;border-radius:12px;padding:8px 10px;font:15px/1.3 system-ui;outline:0}.nmFbRow{display:flex;gap:8px;margin-top:8px;align-items:center}' +
   '.nmFbSend{border:0;background:#0b6fb8;color:#fff;font:700 14px system-ui;border-radius:999px;padding:9px 16px;cursor:pointer}.nmFbSend:disabled{opacity:.5}.nmFbCancel{border:0;background:none;color:#5c6f7d;font:600 13px system-ui;cursor:pointer;padding:8px}' +
   '.nmFbDone{color:#2f6b3f;font-weight:600;padding:6px 2px}.nmFbErr{color:#7a2a14;margin-top:6px}' +
+  '.nmMapBox{height:260px;border-radius:12px;overflow:hidden;margin:6px 0;border:1px solid #dbe4ec}' +
   '.nmRec{margin:-2px 0 12px;max-width:92%}.nmRecBtn{border:0;background:#0b6fb8;color:#fff;font:700 14px system-ui;border-radius:999px;padding:10px 16px;cursor:pointer}.nmRecBtn.alt{background:#e8f1f8;color:#0b4f82}.nmRecBtn:disabled{opacity:.5}' +
   '.nmRecBox{background:#fff;border:1px solid #dbe4ec;border-radius:14px;padding:12px}.nmRecStat{font-size:14px;color:#33434f;margin-bottom:4px}.nmRecTime{font-size:22px;font-weight:800;color:#10222f;margin:2px 0 8px}.nmRecRow{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}' +
   '#nmHead{position:relative}' +
@@ -242,15 +243,17 @@
       var payload = { messages: msgs.slice(-8) };
       if (pendingAudio) payload.audio_url = pendingAudio;
       if (pendingImage) payload.image_url = pendingImage;
+      if (pendingPin) { payload.pin_lat = pendingPin.lat; payload.pin_lng = pendingPin.lng; }
       if (l) { payload.lat = l.lat; payload.lng = l.lng; }
       return fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
     }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
       .then(function (x) {
         typing.remove();
         if (!x.ok) { add('a', (x.j && x.j.error) || 'Something went wrong. Please try again.', 'err'); msgs.pop(); return; }
-        add('a', x.j.reply); if (x.j.submitted) { setAudio(''); setImage(''); } msgs.push({ role: 'assistant', content: x.j.reply }); addPlaces(x.j.places, x.j.seeAll); addNews(x.j.newsLink); addGames(x.j.gamesLink); addLinks(x.j.extraLinks); addFeedback(text, x.j.reply, x.j.places); save();
+        add('a', x.j.reply); if (x.j.submitted) { setAudio(''); setImage(''); setPin(null); } msgs.push({ role: 'assistant', content: x.j.reply }); addPlaces(x.j.places, x.j.seeAll); addNews(x.j.newsLink); addGames(x.j.gamesLink); addLinks(x.j.extraLinks); addFeedback(text, x.j.reply, x.j.places); save();
         if (x.j.offerRecord) addRecordOffer();
         if (x.j.offerPhoto) addPhotoOffer();
+        if (x.j.offerMap) addMapOffer();
       })
       .catch(function () { typing.remove(); add('a', 'I could not connect. Check your signal and try again.', 'err'); msgs.pop(); })
       .then(function () { busy = false; send.disabled = false; save(); });
@@ -337,6 +340,55 @@
         return fetch(SB_URL + '/storage/v1/object/story-media/' + path, { method: 'POST', headers: { apikey: SB_ANON, Authorization: 'Bearer ' + SB_ANON, 'Content-Type': 'image/jpeg' }, body: blob })
           .then(function (r) { if (!r.ok) throw new Error('upload'); setImage(SB_URL + '/storage/v1/object/public/story-media/' + path); wrap.remove(); add('a', 'Photo added.'); ask('I added a photo.'); });
       }).catch(function () { go.disabled = false; note.textContent = 'Could not add that photo. Try another one.'; });
+    };
+  }
+
+  // ---- Put the story on the map: tap the map or use my location. Same Mapbox map and token as Hidden Gems. ----
+  var PKEY = 'nomad_pin_v1', pendingPin = null, MB_TOKEN = 'pk.eyJ1IjoiYmV5b25kdGhlaHd5IiwiYSI6ImNtczkwOXh0azBqbmsyeHB4NHNqanA1dG8ifQ.-kQIDXdfDz9OYH-J-nhvIA';
+  try { pendingPin = JSON.parse(sessionStorage.getItem(PKEY) || 'null'); } catch (e) {}
+  function setPin(p) { pendingPin = p || null; try { if (p) sessionStorage.setItem(PKEY, JSON.stringify(p)); else sessionStorage.removeItem(PKEY); } catch (e) {} }
+  function loadMapbox(cb) {
+    if (window.mapboxgl) return cb(true);
+    var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://api.mapbox.com/mapbox-gl-js/v3.7.0/mapbox-gl.css'; document.head.appendChild(l);
+    var sc = document.createElement('script'); sc.src = 'https://api.mapbox.com/mapbox-gl-js/v3.7.0/mapbox-gl.js';
+    sc.onload = function () { cb(true); }; sc.onerror = function () { cb(false); }; document.head.appendChild(sc);
+  }
+  function addMapOffer() {
+    var wrap = el('nmRec'), go = mkBtn('nmRecBtn', '\uD83D\uDCCD Put it on the map');
+    wrap.appendChild(go); log.appendChild(wrap); scroll();
+    go.onclick = function () { go.style.display = 'none'; mapPanel(wrap); };
+  }
+  function mapPanel(wrap) {
+    var box = el('nmRecBox'), stat = el('nmRecStat', 'Tap the map where your story belongs, or use your location if you are there now.'), mapEl = el('nmMapBox');
+    var row = el('nmRecRow'), bMe = mkBtn('nmRecBtn alt', 'Use my location'), bUse = mkBtn('nmRecBtn', 'Use this spot'), bX = mkBtn('nmRecBtn alt', 'Cancel');
+    bUse.disabled = true; row.appendChild(bMe); row.appendChild(bUse); row.appendChild(bX);
+    box.appendChild(stat); box.appendChild(mapEl); box.appendChild(row); wrap.appendChild(box); scroll();
+    var map = null, mk = null, pt = pendingPin ? { lat: pendingPin.lat, lng: pendingPin.lng } : null;
+    function put(p, fly) {
+      pt = { lat: Math.round(p.lat * 1e6) / 1e6, lng: Math.round(p.lng * 1e6) / 1e6 };
+      if (!mk) { mk = new mapboxgl.Marker({ color: '#f2b134', draggable: true }).setLngLat([pt.lng, pt.lat]).addTo(map); mk.on('dragend', function () { var q = mk.getLngLat(); pt = { lat: Math.round(q.lat * 1e6) / 1e6, lng: Math.round(q.lng * 1e6) / 1e6 }; }); }
+      else mk.setLngLat([pt.lng, pt.lat]);
+      if (fly) map.flyTo({ center: [pt.lng, pt.lat], zoom: Math.max(map.getZoom(), 15) });
+      bUse.disabled = false; stat.textContent = 'Drag the pin to adjust, then tap Use this spot.';
+    }
+    loadMapbox(function (ok) {
+      if (!ok) { stat.textContent = 'The map could not load. You can tell Bob where it is in your story instead.'; return; }
+      mapboxgl.accessToken = MB_TOKEN;
+      map = new mapboxgl.Map({ container: mapEl, style: 'mapbox://styles/mapbox/outdoors-v12', center: pt ? [pt.lng, pt.lat] : [-111.38, 56.73], zoom: pt ? 15 : 11.5 });
+      map.addControl(new mapboxgl.NavigationControl({ showCompass: false }), 'top-right');
+      map.on('click', function (e) { put({ lat: e.lngLat.lat, lng: e.lngLat.lng }, false); });
+      if (pt) put(pt, false);
+    });
+    bMe.onclick = function () {
+      if (!map || !navigator.geolocation) { stat.textContent = 'Location is not available here. Tap the map instead.'; return; }
+      stat.textContent = 'Finding you...';
+      navigator.geolocation.getCurrentPosition(function (p) { put({ lat: p.coords.latitude, lng: p.coords.longitude }, true); }, function () { stat.textContent = 'Could not get your location. Tap the map instead.'; }, { enableHighAccuracy: true, timeout: 15000 });
+    };
+    bX.onclick = function () { box.remove(); wrap.querySelector('.nmRecBtn').style.display = ''; if (map) map.remove(); };
+    bUse.onclick = function () {
+      if (!pt) return;
+      if (pt.lat < 54.5 || pt.lat > 58.5 || pt.lng < -114.5 || pt.lng > -109.5) { stat.textContent = 'That is outside the Fort McMurray area. Move the pin closer.'; return; }
+      setPin(pt); if (map) map.remove(); box.remove(); add('a', 'Pinned on the map.'); ask('I placed my story on the map.');
     };
   }
 

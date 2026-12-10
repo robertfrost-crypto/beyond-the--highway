@@ -29,6 +29,19 @@
   .gate input{width:100%;font-size:20px;padding:12px;border:1px solid #bcd0e0;border-radius:12px;text-align:center;margin:10px 0}
   .err{color:#8a2a1a;font-size:14px;margin:6px 0}
   audio{width:100%;margin:8px 0}.story{font-size:15px;white-space:pre-wrap;background:#f4f7fa;border-radius:10px;padding:10px 12px;margin:8px 0}
+  .pv{--card:#fff;--line:#dbe4ec;--shadow:0 2px 12px rgba(16,26,58,.10);--ink:#101a3a;--ink-soft:#4d587a;--gold:#f2b134;--serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;margin:10px 0}
+  .pv .gem{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);overflow:hidden}
+  .pv .gem img{display:block;width:100%;height:170px;object-fit:cover}
+  .pv .gimg{position:relative;background:#dbe4ec;min-height:90px}.pv .gimg::after{content:"";position:absolute;left:0;right:0;bottom:0;height:62%;background:linear-gradient(to bottom,rgba(255,255,255,0),var(--card))}
+  .pv .gb{padding:14px 16px 16px;margin-top:-30px;position:relative}
+  .pv h3{font-family:var(--serif);font-size:24px;line-height:1.1;margin:0;color:var(--ink)}
+  .pv h3::after{content:"";display:block;width:26px;height:3px;border-radius:3px;margin-top:7px;background:var(--gold)}
+  .pv .gby{margin:8px 0 0;font-size:14px;color:var(--ink-soft);font-style:italic}.pv .gd{margin:4px 0 0;font-size:13px;color:var(--ink-soft)}
+  .pv .gstory{margin-top:12px;font-size:16px;line-height:1.55;color:var(--ink)}.pv .gstory p{margin:0 0 10px;white-space:pre-wrap}
+  .pv audio{width:100%;margin-top:10px}
+  .pvlabel{font-size:12px;color:#5c6f7d;margin:10px 0 0;text-transform:uppercase;letter-spacing:.05em;font-weight:700}
+  .f label{display:block;font-size:13px;font-weight:700;color:#33434f;margin:10px 0 4px}.f input,.f textarea{width:100%;font:16px/1.35 system-ui;padding:9px 11px;border:1px solid #bcd0e0;border-radius:10px;background:#fff;box-sizing:border-box}.f textarea{min-height:140px;resize:vertical}
+  .f .two{display:flex;gap:8px}.f .two>div{flex:1}.f a{font-size:13px}
   .empty{color:#5c6f7d;font-size:14px;padding:6px 2px}
 </style>
 </head>
@@ -59,36 +72,79 @@
     i.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') b.click(); });
     g.appendChild(i); g.appendChild(b); g.appendChild(e); main.appendChild(g); setTimeout(function () { i.focus(); }, 50);
   }
-  function card(r, allowAct) {
+  function tag(c, cls, t) { c.appendChild(el('span', 'pill ' + (cls || ''), t)); }
+  function plain(r, allowAct) {
     var c = el('div', 'card');
-    c.appendChild(el('p', 'q', r.kind === 'gem_story' ? (r.title || r.place || 'Hidden gem story') : 'Visitor feedback'));
-    if (r.kind === 'gem_story' && r.title && r.place) c.appendChild(el('p', 'meta', 'Place: ' + r.place));
+    c.appendChild(el('p', 'q', 'Visitor feedback'));
+    c.appendChild(el('p', 'meta', new Date(r.created_at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })));
+    c.appendChild(el('div', 'story', r.story));
+    var row = el('div', 'row');
+    if (allowAct) {
+      var ok = el('button', 'ok', 'Mark as read'); ok.onclick = function () { decide(r.id, 'approve', row); }; row.appendChild(ok);
+      var no = el('button', 'no', 'Dismiss'); no.onclick = function () { decide(r.id, 'reject', row); }; row.appendChild(no);
+    } else {
+      c.appendChild(el('div', 'meta', r.status === 'rejected' ? 'Dismissed' : 'Read'));
+      var re = el('button', 'no', 'Move back to review'); re.onclick = function () { decide(r.id, 'reopen', row); }; row.appendChild(re);
+    }
+    c.appendChild(row); return c;
+  }
+  function gemCard(r, allowAct) {
+    var live = r.status === 'published';
+    var c = el('div', 'card f');
+    c.appendChild(el('p', 'q', r.title || r.place || 'Hidden gem story'));
     c.appendChild(el('p', 'meta', new Date(r.created_at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })));
     var tags = el('div', 'who');
-    tags.appendChild(el('span', 'pill ' + (r.kind === 'gem_story' ? 'real' : ''), r.kind === 'gem_story' ? 'Hidden gem story' : 'Feedback'));
-    if (r.kind === 'gem_story') tags.appendChild(el('span', 'pill ' + (r.ok_to_publish ? 'real' : 'junk'), r.ok_to_publish ? 'Okay to share' : 'Not cleared to share'));
-    if (r.credit_name) tags.appendChild(el('span', 'pill', 'By ' + r.credit_name)); else if (r.kind === 'gem_story') tags.appendChild(el('span', 'pill', 'No author name'));
-    if (r.fixes && r.fixes.length) tags.appendChild(el('span', 'pill unclear', r.fixes.length + ' spelling fix' + (r.fixes.length > 1 ? 'es' : '') + ' approved by them'));
+    tag(tags, 'real', 'Hidden gem story');
+    if (live) tag(tags, 'many', 'Live on Hidden Gems');
+    tag(tags, r.ok_to_publish ? 'real' : 'junk', r.ok_to_publish ? 'Okay to share' : 'Not cleared to share');
+    if (r.fixes && r.fixes.length) tag(tags, 'unclear', r.fixes.length + ' spelling fix' + (r.fixes.length > 1 ? 'es' : '') + ' they approved');
+    if (r.audio_url) tag(tags, '', 'Has audio'); if (r.image_url) tag(tags, '', 'Has photo'); if (r.lat != null) tag(tags, '', 'Has map spot');
     c.appendChild(tags);
-    if (r.image_url) { var im = document.createElement('img'); im.src = r.image_url; im.alt = ''; im.loading = 'lazy'; im.style.cssText = 'max-width:100%;max-height:240px;border-radius:10px;margin:8px 0;display:block'; c.appendChild(im); }
-    if (r.audio_url) { var a = document.createElement('audio'); a.controls = true; a.preload = 'none'; a.src = r.audio_url; c.appendChild(a); }
-    c.appendChild(el('div', 'story', r.story));
+    var fT = el('input'), fA = el('input'), fP = el('input'), fS = el('textarea'), fLa = el('input'), fLo = el('input');
+    fT.value = r.title || ''; fT.maxLength = 120; fA.value = r.credit_name || ''; fA.maxLength = 60; fP.value = r.place || ''; fP.maxLength = 100;
+    fS.value = r.story || ''; fS.maxLength = 4000; fLa.value = r.lat == null ? '' : r.lat; fLo.value = r.lng == null ? '' : r.lng; fLa.inputMode = fLo.inputMode = 'decimal';
+    function field(label, input) { var d = el('div'); d.appendChild(el('label', '', label)); d.appendChild(input); return d; }
+    c.appendChild(field('Title', fT)); c.appendChild(field('Author name shown (leave blank for none)', fA)); c.appendChild(field('Place name', fP));
+    c.appendChild(field('Story (their words. Fix typos only.)', fS));
+    var two = el('div', 'two'); two.appendChild(field('Latitude', fLa)); two.appendChild(field('Longitude', fLo)); c.appendChild(two);
+    var maps = el('a', '', 'Check the spot in Google Maps'); maps.target = '_blank'; maps.rel = 'noopener'; c.appendChild(maps);
     if (r.fixes && r.fixes.length) {
       var d = document.createElement('details'); d.appendChild(el('summary', '', 'What they said before the fixes'));
       d.appendChild(el('div', 'ans', r.story_original || '')); d.appendChild(el('div', 'meta', r.fixes.map(function (f) { return f.from + ' became ' + f.to; }).join(', '))); c.appendChild(d);
     }
-    var row = el('div', 'row');
-    if (allowAct) {
-      var ok = el('button', 'ok', 'Approve'); ok.onclick = function () { decide(r.id, 'approve', row); }; row.appendChild(ok);
-      var no = el('button', 'no', 'Dismiss'); no.onclick = function () { decide(r.id, 'reject', row); }; row.appendChild(no);
-    } else {
-      c.appendChild(el('div', 'meta', r.status === 'approved' ? 'Approved' : 'Dismissed'));
-      var re = el('button', 'no', 'Move back to review'); re.onclick = function () { decide(r.id, 'reopen', row); }; row.appendChild(re);
+    c.appendChild(el('div', 'pvlabel', 'How it will look'));
+    var pv = el('div', 'pv'); c.appendChild(pv);
+    function esc(t) { return String(t).replace(/[&<>"]/g, function (x) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[x]; }); }
+    function paint() {
+      var story = fS.value.trim(), audioOnly = r.audio_url && story === 'Audio story. Listen to the recording.';
+      pv.innerHTML = '<article class="gem"><div class="gimg">' + (r.image_url ? '<img src="' + esc(r.image_url) + '" alt="">' : '') + '</div><div class="gb"><h3>' + esc(fT.value.trim() || 'Your title') + '</h3>' +
+        (fA.value.trim() ? '<p class="gby">Story by ' + esc(fA.value.trim()) + '</p>' : '') + '<p class="gd">' + esc(fP.value.trim() || 'A story from a local.') + '</p>' +
+        '<div class="gstory">' + (r.audio_url ? '<audio controls preload="none" src="' + esc(r.audio_url) + '"></audio>' : '') + (audioOnly || !story ? '' : '<p>' + esc(story) + '</p>') + '</div></div></article>';
+      var la = parseFloat(fLa.value), lo = parseFloat(fLo.value);
+      maps.href = isFinite(la) && isFinite(lo) ? 'https://www.google.com/maps/search/?api=1&query=' + la + ',' + lo : '#';
+      maps.style.display = isFinite(la) && isFinite(lo) ? '' : 'none';
     }
-    var cp = el('button', 'no', 'Copy text'); cp.onclick = function () { try { navigator.clipboard.writeText(r.story); cp.textContent = 'Copied'; } catch (e) {} }; row.appendChild(cp);
-    c.appendChild(row);
+    [fT, fA, fP, fS, fLa, fLo].forEach(function (i) { i.addEventListener('input', paint); }); paint();
+    var row = el('div', 'row'), msg = el('div', 'err');
+    function send(action) {
+      Array.prototype.forEach.call(row.querySelectorAll('button'), function (b) { b.disabled = true; });
+      call({ action: action, id: r.id, title: fT.value, author: fA.value, place: fP.value, story: fS.value, lat: fLa.value, lng: fLo.value }).then(function (x) {
+        if (!x.ok) { msg.textContent = (x.j && x.j.error) || 'That did not work. Try again.'; Array.prototype.forEach.call(row.querySelectorAll('button'), function (b) { b.disabled = false; }); return; }
+        load(true);
+      });
+    }
+    if (live) {
+      var up = el('button', 'ok', 'Update the live story'); up.onclick = function () { send('publish'); }; row.appendChild(up);
+      var dn = el('button', 'no', 'Take it down'); dn.onclick = function () { send('unpublish'); }; row.appendChild(dn);
+    } else {
+      var pub = el('button', 'ok', 'Approve and publish'); pub.onclick = function () { send('publish'); }; row.appendChild(pub);
+      if (allowAct) { var no = el('button', 'no', 'Dismiss'); no.onclick = function () { decide(r.id, 'reject', row); }; row.appendChild(no); }
+      else { var re = el('button', 'no', 'Move back to review'); re.onclick = function () { decide(r.id, 'reopen', row); }; row.appendChild(re); }
+    }
+    c.appendChild(row); c.appendChild(msg);
     return c;
   }
+  function card(r, allowAct) { return r.kind === 'gem_story' ? gemCard(r, allowAct) : plain(r, allowAct); }
   function decide(id, decision, row) {
     Array.prototype.forEach.call(row.querySelectorAll('button'), function (b) { b.disabled = true; });
     call({ action: 'decide', id: id, decision: decision }).then(function (x) {

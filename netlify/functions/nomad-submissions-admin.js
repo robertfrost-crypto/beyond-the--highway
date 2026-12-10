@@ -28,11 +28,11 @@ exports.handler = async function (event) {
   if (lockedOut(ip)) return reply(429, { error: 'Too many wrong PINs. Try again later.' });
   if (String(b.pin || '') !== PIN) { noteFail(ip); return reply(401, { error: 'That PIN did not match.' }); }
   try {
-    const cols = 'id,created_at,kind,title,image_url,place,story,story_original,fixes,credit_name,ok_to_publish,audio_url,status,decided_at';
+    const cols = 'id,created_at,kind,title,image_url,lat,lng,published_id,place,story,story_original,fixes,credit_name,ok_to_publish,audio_url,status,decided_at';
     if (b.action === 'list') {
       const [open, done] = await Promise.all([
         sb(`nomad_submissions?status=eq.new&select=${cols}&order=created_at.desc&limit=100`),
-        sb(`nomad_submissions?status=in.(approved,rejected)&select=${cols}&order=decided_at.desc.nullslast&limit=30`)
+        sb(`nomad_submissions?status=in.(approved,rejected,published)&select=${cols}&order=decided_at.desc.nullslast&limit=30`)
       ]);
       return reply(200, { open: open || [], done: done || [] });
     }
@@ -41,6 +41,31 @@ exports.handler = async function (event) {
       const status = b.decision === 'approve' ? 'approved' : b.decision === 'reject' ? 'rejected' : b.decision === 'reopen' ? 'new' : '';
       if (!id || !status) return reply(400, { error: 'Bad request' });
       await sb(`nomad_submissions?id=eq.${id}`, { method: 'PATCH', headers: Object.assign({ Prefer: 'return=minimal' }, H()), body: JSON.stringify({ status, decided_at: status === 'new' ? null : new Date().toISOString() }) });
+      return reply(200, { ok: true, status });
+    }
+    if (b.action === 'publish' || b.action === 'unpublish') {
+      const id = parseInt(b.id, 10);
+      if (!id) return reply(400, { error: 'Bad request' });
+      const rows = await sb(`nomad_submissions?id=eq.${id}&select=id,kind,image_url,audio_url,status`);
+      const row = rows && rows[0];
+      if (!row || row.kind !== 'gem_story') return reply(404, { error: 'Not found' });
+      const cur = await sb('bth_content?key=eq.community_gems&select=data');
+      const data = cur && cur[0] && cur[0].data && typeof cur[0].data === 'object' ? cur[0].data : {};
+      let items = Array.isArray(data.items) ? data.items : [];
+      const gid = 'c' + id;
+      items = items.filter(x => x && x.id !== gid);
+      if (b.action === 'publish') {
+        const clean = (v, max) => String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
+        const title = clean(b.title, 120), story = clean(b.story, 4000), by = clean(b.author, 60), place = clean(b.place, 100);
+        const lat = Number(b.lat), lng = Number(b.lng);
+        if (!title) return reply(400, { error: 'Add a title first.' });
+        if (!story || (story.length < 20 && !row.audio_url)) return reply(400, { error: 'The story text is missing.' });
+        if (!(Number.isFinite(lat) && Number.isFinite(lng) && lat >= 54.5 && lat <= 58.5 && lng >= -114.5 && lng <= -109.5)) return reply(400, { error: 'Set the map spot first. It needs a latitude and longitude near Fort McMurray.' });
+        items.push({ id: gid, title, by, place, story, img: row.image_url || '', audio: row.audio_url || '', lat: Math.round(lat * 1e6) / 1e6, lng: Math.round(lng * 1e6) / 1e6, at: new Date().toISOString() });
+      }
+      await sb('bth_content?on_conflict=key', { method: 'POST', headers: Object.assign({ Prefer: 'resolution=merge-duplicates,return=minimal' }, H()), body: JSON.stringify({ key: 'community_gems', data: Object.assign({}, data, { items }) }) });
+      const status = b.action === 'publish' ? 'published' : 'approved';
+      await sb(`nomad_submissions?id=eq.${id}`, { method: 'PATCH', headers: Object.assign({ Prefer: 'return=minimal' }, H()), body: JSON.stringify({ status, published_id: b.action === 'publish' ? gid : null, decided_at: new Date().toISOString() }) });
       return reply(200, { ok: true, status });
     }
     return reply(400, { error: 'Bad request' });
