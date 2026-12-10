@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Nomad stories | Admin</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#f4f7fa;color:#10222f;font:16px/1.4 system-ui,-apple-system,sans-serif;padding:0 0 40px}
+  header{background:linear-gradient(135deg,#0b3a5c,#0b6fb8);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 16px 14px}
+  header h1{margin:0;font-size:20px}header p{margin:4px 0 0;font-size:13.5px;opacity:.9}
+  header a{color:#fff;font-size:13px}
+  main{padding:14px;max-width:760px;margin:0 auto}
+  h2{font-size:15px;text-transform:uppercase;letter-spacing:.05em;color:#4a5d6b;margin:22px 0 8px}
+  .card{background:#fff;border:1px solid #dbe4ec;border-radius:14px;padding:12px 14px;margin:0 0 10px}
+  .q{font-weight:800;font-size:16px;margin:0 0 4px}
+  .meta{font-size:12.5px;color:#5c6f7d;margin:0 0 6px}
+  .ans{font-size:14px;color:#33434f;background:#f4f7fa;border-radius:10px;padding:8px 10px;margin:6px 0;white-space:pre-wrap}
+  .who{font-size:14px;margin:6px 0}
+  .take{font-size:14px;border-left:3px solid #0b6fb8;padding-left:10px;margin:8px 0}
+  .fix{font-size:14px;background:#eef6ff;border:1px solid #bcd7f3;border-radius:10px;padding:8px 10px;margin:8px 0}
+  .pill{display:inline-block;font-size:11.5px;font-weight:800;border-radius:999px;padding:2px 9px;margin-right:6px;background:#e8f1f8;color:#0b4f82}
+  .pill.real{background:#dff3e4;color:#1f6b36}.pill.junk{background:#f6e0dc;color:#8a2a1a}.pill.unclear{background:#fdf0cf;color:#6b4a00}.pill.many{background:#ffe6a3;color:#4a2c00}
+  .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+  button{font:700 14px system-ui;border:0;border-radius:999px;padding:10px 16px;cursor:pointer}
+  .ok{background:#0b6fb8;color:#fff}.no{background:#e8eef3;color:#33434f}button:disabled{opacity:.5}
+  .gate{max-width:360px;margin:60px auto;padding:0 16px;text-align:center}
+  .gate input{width:100%;font-size:20px;padding:12px;border:1px solid #bcd0e0;border-radius:12px;text-align:center;margin:10px 0}
+  .err{color:#8a2a1a;font-size:14px;margin:6px 0}
+  audio{width:100%;margin:8px 0}.story{font-size:15px;white-space:pre-wrap;background:#f4f7fa;border-radius:10px;padding:10px 12px;margin:8px 0}
+  .empty{color:#5c6f7d;font-size:14px;padding:6px 2px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Stories and feedback from Nomad</h1>
+  <p>Hidden gem stories and ideas that visitors told Nomad. They are in the visitor's own words. Nothing goes live from here.</p>
+  <p><a href="admin.html">&larr; Back to admin</a> &middot; <a href="nomad-feedback.html">Nomad feedback</a></p>
+</header>
+<main id="main"></main>
+<script>
+(function () {
+  var API = '/.netlify/functions/nomad-submissions-admin';
+  var main = document.getElementById('main'), pin = '';
+  try { pin = sessionStorage.getItem('nmfb_pin') || ''; } catch (e) {}
+  function el(tag, cls, text) { var d = document.createElement(tag); if (cls) d.className = cls; if (text != null) d.textContent = text; return d; }
+  function call(body) {
+    body.pin = pin;
+    return fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { status: r.status, ok: r.ok, j: j }; }); });
+  }
+  function gate(msg) {
+    main.innerHTML = '';
+    var g = el('div', 'gate'); g.appendChild(el('h2', '', 'Admin PIN'));
+    var i = el('input'); i.type = 'password'; i.inputMode = 'numeric'; i.autocomplete = 'off'; i.placeholder = 'PIN';
+    var b = el('button', 'ok', 'Open'); var e = el('div', 'err', msg || '');
+    b.onclick = function () { pin = i.value.trim(); load(); };
+    i.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') b.click(); });
+    g.appendChild(i); g.appendChild(b); g.appendChild(e); main.appendChild(g); setTimeout(function () { i.focus(); }, 50);
+  }
+  function card(r, allowAct) {
+    var c = el('div', 'card');
+    c.appendChild(el('p', 'q', r.kind === 'gem_story' ? (r.place || 'Hidden gem story') : 'Visitor feedback'));
+    c.appendChild(el('p', 'meta', new Date(r.created_at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })));
+    var tags = el('div', 'who');
+    tags.appendChild(el('span', 'pill ' + (r.kind === 'gem_story' ? 'real' : ''), r.kind === 'gem_story' ? 'Hidden gem story' : 'Feedback'));
+    if (r.kind === 'gem_story') tags.appendChild(el('span', 'pill ' + (r.ok_to_publish ? 'real' : 'junk'), r.ok_to_publish ? 'Okay to share' : 'Not cleared to share'));
+    if (r.credit_name) tags.appendChild(el('span', 'pill', 'Credit: ' + r.credit_name)); else if (r.kind === 'gem_story') tags.appendChild(el('span', 'pill', 'No credit name'));
+    if (r.fixes && r.fixes.length) tags.appendChild(el('span', 'pill unclear', r.fixes.length + ' spelling fix' + (r.fixes.length > 1 ? 'es' : '') + ' approved by them'));
+    c.appendChild(tags);
+    if (r.audio_url) { var a = document.createElement('audio'); a.controls = true; a.preload = 'none'; a.src = r.audio_url; c.appendChild(a); }
+    c.appendChild(el('div', 'story', r.story));
+    if (r.fixes && r.fixes.length) {
+      var d = document.createElement('details'); d.appendChild(el('summary', '', 'What they said before the fixes'));
+      d.appendChild(el('div', 'ans', r.story_original || '')); d.appendChild(el('div', 'meta', r.fixes.map(function (f) { return f.from + ' became ' + f.to; }).join(', '))); c.appendChild(d);
+    }
+    var row = el('div', 'row');
+    if (allowAct) {
+      var ok = el('button', 'ok', 'Approve'); ok.onclick = function () { decide(r.id, 'approve', row); }; row.appendChild(ok);
+      var no = el('button', 'no', 'Dismiss'); no.onclick = function () { decide(r.id, 'reject', row); }; row.appendChild(no);
+    } else {
+      c.appendChild(el('div', 'meta', r.status === 'approved' ? 'Approved' : 'Dismissed'));
+      var re = el('button', 'no', 'Move back to review'); re.onclick = function () { decide(r.id, 'reopen', row); }; row.appendChild(re);
+    }
+    var cp = el('button', 'no', 'Copy text'); cp.onclick = function () { try { navigator.clipboard.writeText(r.story); cp.textContent = 'Copied'; } catch (e) {} }; row.appendChild(cp);
+    c.appendChild(row);
+    return c;
+  }
+  function decide(id, decision, row) {
+    Array.prototype.forEach.call(row.querySelectorAll('button'), function (b) { b.disabled = true; });
+    call({ action: 'decide', id: id, decision: decision }).then(function (x) {
+      if (!x.ok) { row.appendChild(el('div', 'err', (x.j && x.j.error) || 'That did not work. Try again.')); Array.prototype.forEach.call(row.querySelectorAll('button'), function (b) { b.disabled = false; }); return; }
+      load(true);
+    });
+  }
+  function section(title, rows, allowAct, emptyText) {
+    main.appendChild(el('h2', '', title + (rows.length ? ' (' + rows.length + ')' : '')));
+    if (!rows.length) { main.appendChild(el('div', 'empty', emptyText)); return; }
+    rows.forEach(function (r) { main.appendChild(card(r, allowAct)); });
+  }
+  function load(keepScroll) {
+    var y = window.scrollY;
+    call({ action: 'list' }).then(function (x) {
+      if (x.status === 401 || x.status === 429) { try { sessionStorage.removeItem('nmfb_pin'); } catch (e) {} return gate((x.j && x.j.error) || ''); }
+      if (!x.ok) { main.innerHTML = ''; main.appendChild(el('div', 'err', 'Could not load. Try again in a moment.')); return; }
+      try { sessionStorage.setItem('nmfb_pin', pin); } catch (e) {}
+      main.innerHTML = '';
+      section('To read', x.j.open || [], true, 'Nothing new yet. Stories and ideas show up here as people send them to Nomad.');
+      section('Already handled', x.j.done || [], false, 'None yet.');
+      if (keepScroll) window.scrollTo(0, y);
+    });
+  }
+  if (pin) load(); else gate('');
+})();
+</script>
+</body>
+</html>

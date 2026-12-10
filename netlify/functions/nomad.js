@@ -114,6 +114,73 @@ const TOOL_EVENTS = {
   input_schema: { type: 'object', properties: { keyword: { type: 'string', description: 'Optional, e.g. "christmas", "kids", "market", "Anzac".' }, days: { type: 'number', description: 'How many days ahead to look. Default 14, at most 90.' } } }
 };
 
+const TOOL_SUBMIT = {
+  name: 'submit_to_bob',
+  description: 'Send a visitor\'s own words to Bob (the owner of Beyond the Highway) to read. Use it only after the visitor has told you a hidden gem story or what would make their visit better, and has agreed to send it. The text sent is the visitor\'s own message, exactly as they wrote or said it. You never write the text yourself.',
+  input_schema: {
+    type: 'object',
+    properties: {
+      kind: { type: 'string', enum: ['gem_story', 'visitor_feedback'], description: 'gem_story for a local hidden gem story. visitor_feedback for what would make their experience better.' },
+      message_number: { type: 'integer', description: 'The number N from the [message N] label at the start of the visitor message that holds the story or feedback.' },
+      place_name: { type: 'string', description: 'For a gem story: the name of the place, as the visitor gave it. Leave out if they did not say.' },
+      credit_name: { type: 'string', description: 'The name the visitor wants credited, only if they gave one. Leave out for anonymous.' },
+      ok_to_publish: { type: 'boolean', description: 'For a gem story: true only if the visitor said Bob may share it on Beyond the Highway after reading it.' },
+      approved_fixes: { type: 'array', description: 'Only the spelling or grammar fixes the visitor said yes to. Each replaces exact text in their message.', items: { type: 'object', properties: { from: { type: 'string' }, to: { type: 'string' } }, required: ['from', 'to'] } }
+    },
+    required: ['kind', 'message_number']
+  }
+};
+
+const SUB_PER_IP_DAY = 3, SUB_SITE_DAY = 60;
+const SUB_BOT_UA = /bot|crawl|spider|slurp|headless|phantom|puppeteer|playwright|lighthouse|curl|wget|python|axios|node-fetch|go-http|monitor|preview|facebookexternalhit/i;
+const subClean = (v, max) => String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
+
+async function subCount(filter) {
+  const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+  const r = await fetch(`${SB}/rest/v1/nomad_submissions?select=id&limit=1&created_at=gte.${encodeURIComponent(since)}${filter || ''}`, { headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, Prefer: 'count=exact' } });
+  if (!r.ok) throw new Error('count ' + r.status);
+  const m = /\/(\d+)$/.exec(r.headers.get('content-range') || '');
+  return m ? parseInt(m[1], 10) : 0;
+}
+
+// Saves the visitor's own message for Bob to review. The text always comes from what the visitor sent,
+// never from the model, so it cannot be reworded. The only edits are exact fixes the visitor approved.
+async function runSubmit(input, ctx) {
+  const crypto = require('crypto');
+  if (!ctx.ua || SUB_BOT_UA.test(ctx.ua)) return { error: 'Could not send that right now.' };
+  const kind = input.kind === 'gem_story' ? 'gem_story' : input.kind === 'visitor_feedback' ? 'visitor_feedback' : '';
+  const n = parseInt(input.message_number, 10);
+  const original = (ctx.userMsgs || [])[n - 1];
+  if (!kind || !original) return { error: 'Could not find that message. Ask the visitor to send their story again.' };
+  if (kind === 'gem_story' && !(ctx.audioUrl) && original.length < 60) return { error: 'That is too short to be a story. Ask for a little more detail.' };
+  if (kind === 'gem_story' && input.ok_to_publish !== true) return { error: 'Do not send it yet. Ask the visitor if Bob may share it on Beyond the Highway after he reads it.' };
+  let story = ctx.audioUrl && kind === 'gem_story' ? 'Audio story. Listen to the recording.' : original; const applied = [];
+  (Array.isArray(input.approved_fixes) ? input.approved_fixes : []).slice(0, 20).forEach(f => {
+    const from = subClean(f && f.from, 60), to = subClean(f && f.to, 60);
+    if (from && from !== to && story.indexOf(from) > -1) { story = story.split(from).join(to); applied.push({ from, to }); }
+  });
+  const ipHash = crypto.createHash('sha256').update(ctx.ip + '|' + SB_KEY.slice(-12)).digest('hex').slice(0, 24);
+  const dup = crypto.createHash('sha256').update(ipHash + '|' + original.slice(0, 200).toLowerCase()).digest('hex').slice(0, 24);
+  try {
+    if (await subCount('&dup_key=eq.' + dup)) return { ok: true, note: 'Already sent. Thank the visitor.' };
+    if (await subCount('&ip_hash=eq.' + ipHash) >= SUB_PER_IP_DAY) return { error: 'This visitor has sent plenty today. Thank them and say Bob will read what they sent.' };
+    if (await subCount('') >= SUB_SITE_DAY) return { error: 'Could not send that right now. Ask them to try again tomorrow.' };
+    const row = { kind, place: subClean(input.place_name, 100) || null, story, story_original: applied.length ? original : null, audio_url: kind === 'gem_story' && ctx.audioUrl ? ctx.audioUrl : null, fixes: applied.length ? applied : null, credit_name: subClean(input.credit_name, 60) || null, ok_to_publish: kind === 'gem_story' && input.ok_to_publish === true, ip_hash: ipHash, user_agent: ctx.ua.slice(0, 300), dup_key: dup };
+    const r = await fetch(`${SB}/rest/v1/nomad_submissions`, { method: 'POST', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify(row) });
+    if (!r.ok) return { error: 'Could not send that right now.' };
+  } catch (e) { return { error: 'Could not send that right now.' }; }
+  // A push to Bob's phone, best effort. It never blocks or breaks the reply.
+  try {
+    const origin = process.env.URL || '';
+    if (origin) await Promise.race([
+      fetch(`${origin}/.netlify/functions/send-push?topic=admin_alerts`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-internal-key': SB_KEY }, body: JSON.stringify({ record: { title: kind === 'gem_story' ? 'Hidden gem story' : 'Visitor feedback', headline: kind === 'gem_story' ? 'New hidden gem story to read' : 'New visitor feedback to read', message: 'Sent through Nomad. Tap to review.' } }) }).catch(() => {}),
+      new Promise(r => setTimeout(r, 1500))
+    ]);
+  } catch (e) { /* best effort */ }
+  ctx.submitted = true;
+  return { ok: true, note: 'Sent to Bob. Tell the visitor thanks, that Bob reads every one, and that nothing goes live until he has read it.' };
+}
+
 function system(now, hasLocation, extra) {
   const when = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, dateStyle: 'full', timeStyle: 'short' }).format(now);
   return [
@@ -151,6 +218,10 @@ function system(now, hasLocation, extra) {
     '- If nothing in the directory fits, say so in a sentence and offer to search something related. Never send people to Google, Google Maps or other websites to search, and never suggest businesses that are not in the results.',
     '- EXACT WORDS FIRST: always search the visitor\'s exact words first, even when they look like a business name, a short phrase or a typo (for example Trav Triv, Tim Hortens). Only if that finds nothing, try close spellings or related ideas. Never swap their words for a different meaning (like trivia) before searching what they actually typed. If a result\'s name matches what they typed, lead with that business.',
     '- CLOSE NAME MATCH: if the visitor typed a business name and the results hold a business whose name is close but not the same (a spelling slip, run-together words), do not say it is not listed. Ask one short question, for example: Did you mean **The Black Onyx Boutique**? Name up to two close matches. Do not give details about it until they say yes, unless they already asked for something specific.',
+    '- LOCAL STORIES AND FEEDBACK: after you have given a helpful answer with places or things to do (never after weather, roads or an urgent question), and only if no earlier message in this conversation already asked, add one short friendly line, for example: I do not want to bother you, but are you a local? Ask it once. If they ignore it or say no thanks, drop it and never raise it again.',
+    '- IF THEY ARE A LOCAL: ask if they know a hidden gem story, a spot or small business most people miss, that could be added to Beyond the Highway, and say the site is trying to be as authentic as possible. If yes, invite them to tell it in their own words (they can tap the microphone and speak it), and ask where it is and what it is called. Also tell them they can record it as audio so people can hear them tell it, and end that message with the exact token [[record]] on its own. If no, thank them and carry on. If they are a visitor, or a local with no story, you may ask once what would make their experience in Fort McMurray better, and treat what they say as feedback.',
+    '- STORY CHECK: you never write, rewrite, shorten, improve or add to anyone\'s story. When a local tells a story, read it for spelling mistakes, grammar mistakes and words that may have been misheard by voice typing, and list up to 6 as: what they wrote, then your suggested fix. Say these are only suggestions and ask if they want those fixes applied or want it left exactly as they said it. In the same message ask for the name they would like credited (or none), and if it is okay for Bob to share the story on Beyond the Highway after he reads it. Do not promise it will be published. Do not comment on whether the story is good.',
+    '- SUBMITTING: once they have agreed, call submit_to_bob. message_number is the N in the [message N] label at the start of their story or feedback message. Never write those labels in your reply. In approved_fixes put only the exact fixes the visitor said yes to. Set ok_to_publish true only if they said yes. If the tool succeeds, tell them it was sent to Bob and that he reads every one. If the tool returns an error, say plainly it could not be sent and never pretend it was.',
     '- BUSINESS NOT LISTED: when a visitor asks for a specific business BY NAME and search_places returns nothing close to that name, do not guess or describe it. Say you do not have it listed yet, offer the closest options that are in the results, then add one friendly line asking them to pass it on, for example: If you know the owner, send them this link so they can add their business for free: https://beyond-the-hwy-fmwb.com/advertise.html . Write that exact link on its own, with no other website. Only do this for a named business that is missing, not for general searches like a kind of food or service.',
     '- HOW TO LIST OR GET FEATURED: if someone asks how to list their business, add it, get on Beyond the Highway, update or change their listing or edit their card, or how to become a Featured, Top Pick or Spotlight business, or what it costs, point them to the Get Featured page: https://beyond-the-hwy-fmwb.com/advertise.html . Write that exact link on its own, with no other website. Explain in one or two short sentences: a basic listing is free and goes live right away; Featured and Top Pick are paid upgrades with a photo, description, menu and buttons, shown higher up; and owners who already have a Featured or Top Pick spot can ask on that same page for their private edit link, which Bob sends by email once he has checked it is really them. Never give out or guess an edit link, and never quote prices, because you do not have them: say the prices are on that page.',
     '- Only paid listings have hours. If a result has no hours, do not guess. Say you do not have their hours and suggest calling.',
@@ -425,7 +496,7 @@ async function callClaude(messages, now, hasLocation, extra) {
   const r = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: { 'x-api-key': API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-    body: JSON.stringify({ model: MODEL, max_tokens: 700, system: system(now, hasLocation, extra), tools: [TOOL, TOOL_ON_NOW, TOOL_NEWS, TOOL_GAMES, TOOL_EVENTS, TOOL_WEATHER], messages })
+    body: JSON.stringify({ model: MODEL, max_tokens: 700, system: system(now, hasLocation, extra), tools: [TOOL, TOOL_ON_NOW, TOOL_NEWS, TOOL_GAMES, TOOL_EVENTS, TOOL_WEATHER, TOOL_SUBMIT], messages })
   });
   if (!r.ok) throw new Error('claude ' + r.status);
   return r.json();
@@ -442,7 +513,7 @@ exports.handler = async function (event) {
   const incoming = Array.isArray(body.messages) ? body.messages.slice(-8) : [];
   const msgs = incoming
     .filter(m => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.trim())
-    .map(m => ({ role: m.role, content: m.content.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 500) }));
+    .map(m => ({ role: m.role, content: m.content.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, m.role === 'user' ? 2000 : 1000) }));
   while (msgs.length && msgs[0].role !== 'user') msgs.shift();
   if (!msgs.length || msgs[msgs.length - 1].role !== 'user') return reply(400, { error: 'Ask me something about Fort McMurray.' });
 
@@ -458,20 +529,26 @@ exports.handler = async function (event) {
   const lat = Number(body.lat), lng = Number(body.lng);
   const hasLoc = Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
   const ctx = { now, lat: hasLoc ? lat : null, lng: hasLoc ? lng : null, seen: new Map(), seenTerm: new Map(), categories: {}, categoryPages: {} };
+  ctx.ip = ip; ctx.ua = String((event.headers && (event.headers['user-agent'] || event.headers['User-Agent'])) || '');
+  ctx.userMsgs = msgs.filter(m => m.role === 'user').map(m => m.content);
+  // A recording the visitor made in the chat. Only a file in our own story-media bucket, named by the chat recorder, is accepted.
+  const audioUrl = String(body.audio_url || '');
+  ctx.audioUrl = audioUrl.indexOf(SB + '/storage/v1/object/public/story-media/nomad-') === 0 && /^[A-Za-z0-9_\-.:\/]+$/.test(audioUrl) && audioUrl.length < 300 ? audioUrl : '';
 
   try {
     const sprayLine = (await sprayP) || '';
-    const convo = msgs.map(m => ({ role: m.role, content: m.content }));
+    let userNo = 0;
+    const convo = msgs.map(m => ({ role: m.role, content: m.role === 'user' ? '[message ' + (++userNo) + '] ' + m.content : m.content }));
     let resp = null;
     for (let round = 0; round < 4; round++) {
-      resp = await callClaude(convo, now, hasLoc, sprayLine);
+      resp = await callClaude(convo, now, hasLoc, sprayLine + (ctx.audioUrl ? '\n- AUDIO ATTACHED: the visitor has recorded their hidden gem story as audio and it is attached. You cannot hear it, so skip the STORY CHECK. Do not describe or guess what is in it. Ask in one message for the place name, the name they want credited (or none), and if it is okay for Bob to share their recording on Beyond the Highway after he listens. Then call submit_to_bob with kind gem_story and message_number set to their latest message.' : ''));
       if (resp.stop_reason !== 'tool_use') break;
       convo.push({ role: 'assistant', content: resp.content });
       const results = [];
       for (const b of resp.content) {
         if (b.type !== 'tool_use') continue;
         let out;
-        try { out = b.name === 'whats_on' ? await runWhatsOn(b.input || {}, ctx) : b.name === 'oil_barons_games' ? await runGames(b.input || {}, ctx) : b.name === 'community_events' ? await runEvents(b.input || {}, ctx) : b.name === 'get_weather' ? await runWeather(b.input || {}, ctx) : b.name === 'search_local_news' ? await runNews(b.input || {}, ctx) : await runSearch(b.input || {}, ctx); } catch (e) { out = { error: 'Directory search failed.' }; }
+        try { out = b.name === 'whats_on' ? await runWhatsOn(b.input || {}, ctx) : b.name === 'oil_barons_games' ? await runGames(b.input || {}, ctx) : b.name === 'community_events' ? await runEvents(b.input || {}, ctx) : b.name === 'get_weather' ? await runWeather(b.input || {}, ctx) : b.name === 'search_local_news' ? await runNews(b.input || {}, ctx) : b.name === 'submit_to_bob' ? await runSubmit(b.input || {}, ctx) : await runSearch(b.input || {}, ctx); } catch (e) { out = { error: 'Directory search failed.' }; }
         results.push({ type: 'tool_result', tool_use_id: b.id, content: JSON.stringify(out) });
       }
       convo.push({ role: 'user', content: results });
@@ -514,7 +591,7 @@ exports.handler = async function (event) {
         new Promise(r => setTimeout(r, 1500))
       ]);
     } catch (e) { /* logging must never break a reply */ }
-    return reply(200, { reply: text.replace(/\s*[—–]\s*/g, ', '), places: mentioned, seeAll, newsLink: ctx.newsUsed ? 'local-news.html' : null, gamesLink: ctx.gamesUsed ? 'oil-barons.html' : null, extraLinks: (ctx.partyIdea ? [{ label: 'Plan a birthday scavenger hunt (Family Adventure Builder)', url: 'https://familyadventuregame.com/' }] : []).concat(ctx.parksUsed ? [{ label: 'Check rink and park status (RMWB)', url: 'https://www.rmwb.ca/parks-and-facilities/' }, { label: 'Call 780-743-7000', url: 'tel:+17807437000' }] : []).concat(ctx.eventsUsed ? [{ label: 'Open the MAC Calendar', url: 'https://maccalendar.ca/' }] : []).concat(ctx.weatherAsk ? [{ label: 'Fort McMurray forecast (Environment Canada)', url: 'https://weather.gc.ca/en/location/index.html?coords=56.727,-111.387' }] : []).concat(ctx.roadsAsk ? [{ label: 'Live road conditions (Alberta 511)', url: 'https://511.alberta.ca/' }] : []) });
+    return reply(200, { submitted: !!ctx.submitted, offerRecord: /\[\[record\]\]/i.test(text), reply: text.replace(/\[\[record\]\]/gi, '').replace(/\[message \d+\]\s*/gi, '').replace(/\s*[—–]\s*/g, ', '), places: mentioned, seeAll, newsLink: ctx.newsUsed ? 'local-news.html' : null, gamesLink: ctx.gamesUsed ? 'oil-barons.html' : null, extraLinks: (ctx.partyIdea ? [{ label: 'Plan a birthday scavenger hunt (Family Adventure Builder)', url: 'https://familyadventuregame.com/' }] : []).concat(ctx.parksUsed ? [{ label: 'Check rink and park status (RMWB)', url: 'https://www.rmwb.ca/parks-and-facilities/' }, { label: 'Call 780-743-7000', url: 'tel:+17807437000' }] : []).concat(ctx.eventsUsed ? [{ label: 'Open the MAC Calendar', url: 'https://maccalendar.ca/' }] : []).concat(ctx.weatherAsk ? [{ label: 'Fort McMurray forecast (Environment Canada)', url: 'https://weather.gc.ca/en/location/index.html?coords=56.727,-111.387' }] : []).concat(ctx.roadsAsk ? [{ label: 'Live road conditions (Alberta 511)', url: 'https://511.alberta.ca/' }] : []) });
   } catch (err) {
     return reply(502, { error: 'Nomad could not reach its brain just now. Please try again in a moment.' });
   }

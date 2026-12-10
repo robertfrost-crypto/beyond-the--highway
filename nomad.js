@@ -41,6 +41,8 @@
   '.nmFbNote{width:100%;box-sizing:border-box;resize:none;border:1px solid #bcd0e0;border-radius:12px;padding:8px 10px;font:15px/1.3 system-ui;outline:0}.nmFbRow{display:flex;gap:8px;margin-top:8px;align-items:center}' +
   '.nmFbSend{border:0;background:#0b6fb8;color:#fff;font:700 14px system-ui;border-radius:999px;padding:9px 16px;cursor:pointer}.nmFbSend:disabled{opacity:.5}.nmFbCancel{border:0;background:none;color:#5c6f7d;font:600 13px system-ui;cursor:pointer;padding:8px}' +
   '.nmFbDone{color:#2f6b3f;font-weight:600;padding:6px 2px}.nmFbErr{color:#7a2a14;margin-top:6px}' +
+  '.nmRec{margin:-2px 0 12px;max-width:92%}.nmRecBtn{border:0;background:#0b6fb8;color:#fff;font:700 14px system-ui;border-radius:999px;padding:10px 16px;cursor:pointer}.nmRecBtn.alt{background:#e8f1f8;color:#0b4f82}.nmRecBtn:disabled{opacity:.5}' +
+  '.nmRecBox{background:#fff;border:1px solid #dbe4ec;border-radius:14px;padding:12px}.nmRecStat{font-size:14px;color:#33434f;margin-bottom:4px}.nmRecTime{font-size:22px;font-weight:800;color:#10222f;margin:2px 0 8px}.nmRecRow{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}' +
   '#nmHead{position:relative}' +
   '#nmPal{position:absolute;right:16px;bottom:3px;width:45px;height:60px;background:url(/nomad-mascot.webp?v=1) 100% 0/400% 100% no-repeat;cursor:pointer;-webkit-tap-highlight-color:transparent;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}' +
   '#nmPal.hop{animation:nmHop .5s ease-out}' +
@@ -60,7 +62,7 @@
   var sheet = document.createElement('div'); sheet.id = 'nmSheet'; sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-label', 'Nomad guide');
   sheet.innerHTML = '<div id="nmHead"><div id="nmTop"><button id="nmClose" type="button" aria-label="Back to Beyond the Highway">&larr; Beyond the Highway</button><button id="nmNew" type="button">New chat</button></div><div><b>Nomad</b><small>Your trusted guide beyond the highway</small></div><div id="nmPal" aria-hidden="true"></div></div>' +
     '<div id="nmLog"></div><div id="nmChips"></div><div id="nmNote">Nomad can make mistakes. Check hours with the business.<a id="nmGet" href="nomad-app.html?install=1">Add Nomad to your home screen</a></div>' +
-    '<div id="nmBar"><button id="nmMic" type="button" aria-label="Speak your question">&#127908;</button><textarea id="nmIn" rows="1" placeholder="Ask Nomad anything" maxlength="500"></textarea><button id="nmSend" type="button" aria-label="Send">&#10148;</button></div>';
+    '<div id="nmBar"><button id="nmMic" type="button" aria-label="Speak your question">&#127908;</button><textarea id="nmIn" rows="1" placeholder="Ask Nomad anything" maxlength="2000"></textarea><button id="nmSend" type="button" aria-label="Send">&#10148;</button></div>';
   document.body.appendChild(btn); document.body.appendChild(sheet);
   // Keep clear of other round buttons in the same corner (for example the Trails admin button).
   if (document.getElementById('trailAdminBtn')) btn.style.bottom = 'calc(70px + env(safe-area-inset-bottom))';
@@ -238,16 +240,70 @@
     var typing = el('nmMsg a'); typing.setAttribute('role', 'status'); typing.setAttribute('aria-label', 'Nomad is looking'); typing.innerHTML = '<div class="nmWalker" aria-hidden="true"><div class="nmWalk"></div><div class="nmWalkTxt">Looking around town...</div></div>'; log.appendChild(typing); scroll();
     (wantsNear(text) ? getLoc() : Promise.resolve(loc)).then(function (l) {
       var payload = { messages: msgs.slice(-8) };
+      if (pendingAudio) payload.audio_url = pendingAudio;
       if (l) { payload.lat = l.lat; payload.lng = l.lng; }
       return fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
     }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
       .then(function (x) {
         typing.remove();
         if (!x.ok) { add('a', (x.j && x.j.error) || 'Something went wrong. Please try again.', 'err'); msgs.pop(); return; }
-        add('a', x.j.reply); msgs.push({ role: 'assistant', content: x.j.reply }); addPlaces(x.j.places, x.j.seeAll); addNews(x.j.newsLink); addGames(x.j.gamesLink); addLinks(x.j.extraLinks); addFeedback(text, x.j.reply, x.j.places); save();
+        add('a', x.j.reply); if (x.j.submitted) setAudio(''); msgs.push({ role: 'assistant', content: x.j.reply }); addPlaces(x.j.places, x.j.seeAll); addNews(x.j.newsLink); addGames(x.j.gamesLink); addLinks(x.j.extraLinks); addFeedback(text, x.j.reply, x.j.places); save();
+        if (x.j.offerRecord) addRecordOffer();
       })
       .catch(function () { typing.remove(); add('a', 'I could not connect. Check your signal and try again.', 'err'); msgs.pop(); })
       .then(function () { busy = false; send.disabled = false; save(); });
+  }
+
+  // ---- Record my story: same recording approach as the Stories page, saved to the same story-media bucket ----
+  var SB_URL = 'https://ceipylnjdidjqidamkpw.supabase.co', SB_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNlaXB5bG5qZGlkanFpZGFta3B3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODMyOTQ1MjAsImV4cCI6MjA5ODg3MDUyMH0.TGZYRcjscN3ysRfTT5iHSl2pTOIhvMF6dCd-elm7L7g';
+  var AKEY = 'nomad_audio_v1', pendingAudio = '';
+  try { pendingAudio = sessionStorage.getItem(AKEY) || ''; } catch (e) {}
+  function setAudio(u) { pendingAudio = u || ''; try { if (u) sessionStorage.setItem(AKEY, u); else sessionStorage.removeItem(AKEY); } catch (e) {} }
+  function mkBtn(cls, text) { var b = document.createElement('button'); b.type = 'button'; b.className = cls; b.textContent = text; return b; }
+  function addRecordOffer() {
+    var wrap = el('nmRec'), go = mkBtn('nmRecBtn', '\uD83C\uDF99 Record my story');
+    wrap.appendChild(go); log.appendChild(wrap); scroll();
+    go.onclick = function () { go.style.display = 'none'; recPanel(wrap); };
+  }
+  function recPanel(wrap) {
+    var S = { mr: null, stream: null, chunks: [], t0: 0, timer: null, blob: null, url: '' }, MAXS = 300;
+    var box = el('nmRecBox'), stat = el('nmRecStat', 'Tap start, tell your story, then tap stop. Up to 5 minutes.'), tm = el('nmRecTime', '0:00');
+    var au = document.createElement('audio'); au.controls = true; au.style.cssText = 'display:none;width:100%;margin-top:8px';
+    var row = el('nmRecRow'), bGo = mkBtn('nmRecBtn', '\uD83C\uDF99 Start'), bAgain = mkBtn('nmRecBtn alt', 'Record again'), bUse = mkBtn('nmRecBtn', 'Use this recording'), bX = mkBtn('nmRecBtn alt', 'Cancel');
+    bAgain.style.display = 'none'; bUse.style.display = 'none';
+    row.appendChild(bGo); row.appendChild(bAgain); row.appendChild(bUse); row.appendChild(bX);
+    box.appendChild(stat); box.appendChild(tm); box.appendChild(au); box.appendChild(row); wrap.appendChild(box); scroll();
+    function release() { if (S.timer) { clearInterval(S.timer); S.timer = null; } if (S.stream) { S.stream.getTracks().forEach(function (t) { t.stop(); }); S.stream = null; } }
+    function fresh() { S.chunks = []; S.blob = null; au.style.display = 'none'; au.removeAttribute('src'); tm.textContent = '0:00'; bGo.style.display = ''; bGo.textContent = '\uD83C\uDF99 Start'; bAgain.style.display = 'none'; bUse.style.display = 'none'; stat.textContent = 'Tap start, tell your story, then tap stop. Up to 5 minutes.'; }
+    function stop() { if (S.mr && S.mr.state !== 'inactive') S.mr.stop(); release(); }
+    bGo.onclick = function () {
+      if (S.mr && S.mr.state === 'recording') return stop();
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) { stat.textContent = 'Recording does not work in this browser. Try Safari or Chrome, or type your story instead.'; return; }
+      stopMic();
+      navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+        S.stream = stream; S.chunks = [];
+        var mime = ''; ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus', 'audio/ogg'].some(function (m) { if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) { mime = m; return true; } });
+        S.mr = new MediaRecorder(stream, mime ? { mimeType: mime } : {});
+        S.mr.ondataavailable = function (e) { if (e.data && e.data.size) S.chunks.push(e.data); };
+        S.mr.onstop = function () {
+          S.blob = new Blob(S.chunks, { type: S.mr.mimeType || 'audio/webm' });
+          S.url = URL.createObjectURL(S.blob); au.src = S.url; au.style.display = '';
+          bGo.style.display = 'none'; bAgain.style.display = ''; bUse.style.display = ''; stat.textContent = 'Listen back. Use it, or record again.';
+        };
+        S.mr.start(); S.t0 = Date.now(); bGo.textContent = '\u23F9 Stop'; stat.textContent = 'Recording...';
+        S.timer = setInterval(function () { var s = Math.floor((Date.now() - S.t0) / 1000); tm.textContent = Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); if (s >= MAXS) stop(); }, 250);
+      }).catch(function (err) { stat.textContent = err && err.name === 'NotAllowedError' ? 'Microphone permission was denied. Allow it in your browser settings and try again.' : 'Could not start the microphone.'; });
+    };
+    bAgain.onclick = fresh;
+    bX.onclick = function () { stop(); box.remove(); wrap.querySelector('.nmRecBtn').style.display = ''; };
+    bUse.onclick = function () {
+      if (!S.blob) return; bUse.disabled = bAgain.disabled = true; stat.textContent = 'Saving your recording...';
+      var ext = (S.blob.type.split('/')[1] || 'webm').split(';')[0].split('+')[0];
+      var path = 'nomad-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.' + ext;
+      fetch(SB_URL + '/storage/v1/object/story-media/' + path, { method: 'POST', headers: { apikey: SB_ANON, Authorization: 'Bearer ' + SB_ANON, 'Content-Type': S.blob.type || 'audio/webm' }, body: S.blob })
+        .then(function (r) { if (!r.ok) throw new Error('upload'); setAudio(SB_URL + '/storage/v1/object/public/story-media/' + path); box.remove(); add('a', 'Got your recording. One more step before I send it.'); ask('I recorded my story.'); })
+        .catch(function () { bUse.disabled = bAgain.disabled = false; stat.textContent = 'Could not save the recording. Check your signal and try again.'; });
+    };
   }
 
   function open() {
