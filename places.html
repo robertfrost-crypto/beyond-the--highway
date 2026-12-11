@@ -688,7 +688,7 @@ async function catImgCloudPush(){
   return r.ok;
 }
 function catImgFor(c){return catImgOverride[c]||CAT_IMG_DEFAULT[c]||null;}
-function catOpenImg(c){const g=CAT_GROUPS.find(x=>x.cats.includes(c));const gi=g?(catImgOverride[g.label]||CAT_IMG_DEFAULT[g.label]):null;return catImgOverride[c]||gi||CAT_IMG_DEFAULT[c]||null;}
+function catOpenImg(c){const g=CAT_GROUPS.find(x=>x.cats.includes(c));const gi=g?(catImgOverride[g.label]||CAT_IMG_DEFAULT[g.label]):null;if(c==='Theatres'&&!catImgOverride[c]) return CAT_IMG_DEFAULT[c];return catImgOverride[c]||gi||CAT_IMG_DEFAULT[c]||null;}
 function renderCatBanner(){
   const el=document.getElementById('catBanner'); if(!el) return;
   const q=($('search').value||'').trim();
