@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#d9e6fd">
+<title>Share Your Story | Beyond the Highway — Fort McMurray</title>
+<meta name="description" content="Share a hidden gem story about Fort McMurray. Type it, paste it or record it. Bob reads every one before anything is shared.">
+<style>
+:root{
+  --blue:#2a55e0; --navy:#1c46b0; --gold:#f2b134; --ink:#101a3a; --soft:#4d587a; --paper:#d9e6fd; --card:#fff; --tint:#f1f5fe; --line:#d9e1f4; --ok:#1f9d55;
+  --shadow:0 14px 26px -8px rgba(16,26,58,.42),0 4px 8px -2px rgba(16,26,58,.22);
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Times New Roman",serif;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);font-family:"Avenir Next",Avenir,"Segoe UI",system-ui,-apple-system,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased;line-height:1.4}
+.wrap{max-width:600px;margin:0 auto;padding:10px 16px 110px}
+.backBtn{display:inline-flex;align-items:center;gap:7px;margin:6px 2px 14px;padding:9px 14px;border:1px solid #111;border-radius:12px;background:var(--card);color:var(--blue);text-decoration:none;font-size:14px;font-weight:800}
+h1{font-family:var(--serif);font-size:clamp(28px,8vw,36px);line-height:1.05;margin:0 0 6px}
+.lead{margin:0 0 14px;color:var(--soft);font-size:16px}
+.prog{position:sticky;top:0;z-index:5;background:var(--paper);padding:8px 0 10px}
+.progTxt{font-size:13px;font-weight:800;color:var(--soft);letter-spacing:.04em}
+.bar{height:7px;background:#bfd0f3;border-radius:9px;margin-top:6px;overflow:hidden}
+.fill{height:100%;width:0;background:var(--blue);border-radius:9px;transition:width .25s}
+.sec{background:var(--card);border:1px solid #111;border-radius:18px;box-shadow:var(--shadow);padding:14px 16px;margin:0 0 12px}
+.sec.done{border-color:var(--ok)}
+.sh{display:flex;align-items:center;gap:12px}
+.tick{flex:0 0 auto;width:30px;height:30px;border-radius:50%;border:2px solid #b8c4e0;display:grid;place-items:center;color:#fff;font-weight:900;font-size:16px;background:#fff}
+.sec.done .tick{background:var(--ok);border-color:var(--ok)}
+.sh h2{margin:0;font-family:var(--serif);font-size:19px;line-height:1.15}
+.sh small{display:block;color:var(--soft);font-size:12.5px;font-weight:600;margin-top:2px}
+.body{margin-top:12px}
+input[type=text],textarea{width:100%;font:16px system-ui,sans-serif;padding:11px 12px;border:1px solid #b9c7e4;border-radius:12px;background:#fff;color:var(--ink)}
+textarea{min-height:150px;resize:vertical}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.btn{border:0;background:var(--blue);color:#fff;font:700 15px system-ui,sans-serif;border-radius:999px;padding:11px 18px;cursor:pointer}
+.btn.alt{background:#e6edfc;color:var(--blue)}
+.btn.on{background:var(--navy)}
+.btn:disabled{opacity:.45;cursor:default}
+.note{font-size:14px;color:var(--soft);margin:8px 0 0}
+.err{color:#b3261e;font-size:14px;margin-top:8px}
+audio{width:100%;margin-top:10px}
+#mapBox{height:260px;border-radius:12px;margin-top:10px;overflow:hidden}
+.thumb{display:block;max-width:100%;max-height:170px;border-radius:12px;margin-top:10px}
+.pv{background:#fff;border:1px solid #111;border-radius:18px;box-shadow:var(--shadow);overflow:hidden;margin:0 0 12px}
+.pvImg{background:#dbe4ec;position:relative}.pvImg img{display:block;width:100%;height:170px;object-fit:cover}
+.pvImg:after{content:"";position:absolute;left:0;right:0;bottom:0;height:60px;background:linear-gradient(to bottom,rgba(255,255,255,0),#fff)}
+.pvBody{padding:14px 16px 16px}
+.pvBody h3{font:700 23px/1.1 var(--serif);margin:0}
+.pvBody h3:after{content:"";display:block;width:34px;height:3px;background:var(--gold);margin-top:8px}
+.pvBy{margin:8px 0 0;font-style:italic;color:var(--soft);font-size:14px}
+.pvPlace{margin:4px 0 0;font-size:13px;color:var(--soft)}
+.pvStory{margin-top:12px;font-size:15.5px;line-height:1.5;white-space:pre-wrap}
+.pvMap{display:block;width:100%;border-radius:12px;margin-top:12px}
+.sendBar{position:fixed;left:0;right:0;bottom:0;background:rgba(217,230,253,.96);padding:10px 16px calc(10px + env(safe-area-inset-bottom));border-top:1px solid #b9c7e4;z-index:20}
+.sendIn{max-width:600px;margin:0 auto;display:flex;align-items:center;gap:12px}
+.sendIn .btn{flex:1;font-size:17px;padding:14px 18px}
+.sendHint{font-size:12.5px;color:var(--soft);flex:1}
+.thanks{background:#fff;border:2px solid var(--ok);border-radius:18px;padding:20px;text-align:center;margin:10px 0}
+#nmBtn{bottom:calc(86px + env(safe-area-inset-bottom)) !important}
+.thanks h2{font-family:var(--serif);margin:0 0 6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="backBtn" href="index.html">&larr; Beyond the Highway</a>
+  <h1>Share your story</h1>
+  <p class="lead">A hidden gem, a spot or a small business most people miss. In your own words. Bob reads every story before anything is shared.</p>
+
+  <div class="prog"><div class="progTxt" id="progTxt">0 of 4 required parts done</div><div class="bar"><div class="fill" id="fill"></div></div></div>
+
+  <div id="form">
+    <section class="sec" id="s-story"><div class="sh"><span class="tick">&#10003;</span><div><h2>1. Your story</h2><small>Required</small></div></div>
+      <div class="body">
+        <div class="row" style="margin-top:0"><button class="btn" id="bType" type="button">&#9000;&#65039; Type or paste</button><button class="btn alt" id="bRec" type="button">&#127897; Record it</button></div>
+        <div id="storyArea"></div>
+      </div></section>
+
+    <section class="sec" id="s-place"><div class="sh"><span class="tick">&#10003;</span><div><h2>2. The place</h2><small>Required. What it is called and where it is.</small></div></div>
+      <div class="body"><input type="text" id="place" maxlength="100" placeholder="Example: Birchwood Trails, off Confederation Way"></div></section>
+
+    <section class="sec" id="s-title"><div class="sh"><span class="tick">&#10003;</span><div><h2>3. A title</h2><small>Required. Your own words, short is fine.</small></div></div>
+      <div class="body"><input type="text" id="title" maxlength="120" placeholder="Title"></div></section>
+
+    <section class="sec" id="s-name"><div class="sh"><span class="tick">&#10003;</span><div><h2>4. Your name</h2><small>Optional. Leave blank to stay anonymous.</small></div></div>
+      <div class="body"><input type="text" id="author" maxlength="60" placeholder="First name is fine"></div></section>
+
+    <section class="sec" id="s-ok"><div class="sh"><span class="tick">&#10003;</span><div><h2>5. Okay for Bob to share it?</h2><small>Required. Bob reads it first, then may share it on Beyond the Highway.</small></div></div>
+      <div class="body"><div class="row" style="margin-top:0"><button class="btn alt" id="okYes" type="button">Yes, that is okay</button><button class="btn alt" id="okNo" type="button">No</button></div><div class="note" id="okNote"></div></div></section>
+
+    <section class="sec" id="s-photo"><div class="sh"><span class="tick">&#10003;</span><div><h2>6. A photo</h2><small>Optional</small></div></div>
+      <div class="body"><div class="row" style="margin-top:0"><button class="btn alt" id="bPhoto" type="button">&#128247; Add a photo</button><button class="btn alt" id="bPhotoX" type="button" style="display:none">Remove</button></div><input type="file" id="photoIn" accept="image/*" style="display:none"><div id="photoOut"></div></div></section>
+
+    <section class="sec" id="s-map"><div class="sh"><span class="tick">&#10003;</span><div><h2>7. Put it on the map</h2><small>Optional. Tap the map where your story belongs.</small></div></div>
+      <div class="body"><div class="row" style="margin-top:0"><button class="btn alt" id="bMap" type="button">&#128205; Choose a spot</button><button class="btn alt" id="bMapX" type="button" style="display:none">Remove</button></div><div id="mapArea"></div></div></section>
+
+    <h2 style="font-family:var(--serif);margin:18px 0 8px">How it will look</h2>
+    <div class="pv" id="pv"></div>
+  </div>
+  <div id="done" style="display:none"></div>
+</div>
+
+<div class="sendBar" id="sendBar"><div class="sendIn"><div class="sendHint" id="sendHint">Finish the required parts to send.</div><button class="btn" id="send" type="button" disabled>Send to Bob</button></div></div>
+
+<script>
+(function(){
+  var SB_URL='https://ceipylnjdidjqidamkpw.supabase.co', SB_ANON='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNlaXB5bG5qZGlkanFpZGFta3B3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODMyOTQ1MjAsImV4cCI6MjA5ODg3MDUyMH0.TGZYRcjscN3ysRfTT5iHSl2pTOIhvMF6dCd-elm7L7g';
+  var MB_TOKEN='pk.eyJ1IjoiYmV5b25kdGhlaHd5IiwiYSI6ImNtczkwOXh0azBqbmsyeHB4NHNqanA1dG8ifQ.-kQIDXdfDz9OYH-J-nhvIA';
+  var API='/.netlify/functions/nomad';
+  function $(i){return document.getElementById(i);}
+  var S={story:'',audio:'',place:'',title:'',author:'',ok:false,image:'',pin:null,mode:''};
+
+  function mk(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e;}
+  function setDone(id,on){$(id).classList.toggle('done',!!on);}
+
+  // ---- progress, ticks and live preview ----
+  function refresh(){
+    var storyOk=S.mode==='audio'?!!S.audio:S.story.trim().length>=60;
+    var req=[storyOk,!!S.place.trim(),!!S.title.trim(),S.ok];
+    setDone('s-story',storyOk);setDone('s-place',req[1]);setDone('s-title',req[2]);setDone('s-name',!!S.author.trim());
+    setDone('s-ok',S.ok);setDone('s-photo',!!S.image);setDone('s-map',!!S.pin);
+    var n=req.filter(Boolean).length;
+    $('progTxt').textContent=n===4?'All required parts done. Check the preview and send.':n+' of 4 required parts done';
+    $('fill').style.width=(n/4*100)+'%';
+    $('send').disabled=n<4; $('sendHint').textContent=n<4?'Finish the required parts to send.':'Looks good? Send it to Bob.';
+    preview();
+  }
+  function preview(){
+    var pv=$('pv');pv.innerHTML='';
+    if(S.image){var w=mk('div','pvImg'),im=document.createElement('img');im.src=S.image;im.alt='';w.appendChild(im);pv.appendChild(w);}
+    var b=mk('div','pvBody');b.appendChild(mk('h3','',S.title||'Your title'));
+    if(S.author.trim())b.appendChild(mk('p','pvBy','Story by '+S.author.trim()));
+    b.appendChild(mk('p','pvPlace',S.place||'A story from a local'));
+    var st=mk('div','pvStory');
+    if(S.audio){var au=document.createElement('audio');au.controls=true;au.preload='none';au.src=S.audio;st.appendChild(au);}
+    if(S.mode!=='audio')st.textContent=S.story||'Your story will show here.';
+    b.appendChild(st);
+    if(S.pin){var m=document.createElement('img');m.className='pvMap';m.alt='Map spot';m.src='https://api.mapbox.com/styles/v1/mapbox/outdoors-v12/static/pin-s+f2b134('+S.pin.lng+','+S.pin.lat+')/'+S.pin.lng+','+S.pin.lat+',13.5,0/600x220@2x?access_token='+MB_TOKEN;m.onerror=function(){m.remove();};b.appendChild(m);}
+    pv.appendChild(b);
+  }
+
+  // ---- 1. story: type/paste or record ----
+  function showType(noFocus){
+    S.mode='text';S.audio='';var a=$('storyArea');a.innerHTML='';
+    var t=document.createElement('textarea');t.placeholder='Type or paste your story. A few sentences is plenty.';t.value=S.story;t.style.marginTop='10px';
+    t.oninput=function(){S.story=t.value;refresh();};a.appendChild(t);
+    a.appendChild(mk('p','note','At least a couple of sentences.'));if(!noFocus)t.focus();
+    $('bType').classList.remove('alt');$('bRec').classList.add('alt');refresh();
+  }
+  $('bType').onclick=function(){showType();};
+  $('bRec').onclick=function(){showRec();};
+  function showRec(){
+    S.mode='audio';S.story='';var a=$('storyArea');a.innerHTML='';
+    $('bRec').classList.remove('alt');$('bType').classList.add('alt');
+    if(S.audio){var au=document.createElement('audio');au.controls=true;au.src=S.audio;a.appendChild(au);var ra=mk('button','btn alt','Record again');ra.type='button';ra.style.marginTop='10px';ra.onclick=function(){S.audio='';showRec();refresh();};a.appendChild(ra);refresh();return;}
+    var R={mr:null,stream:null,chunks:[],t0:0,timer:null,blob:null},MAXS=300;
+    var stat=mk('p','note','Tap start, tell your story, then tap stop. Up to 5 minutes.'),tm=mk('div','',' 0:00');tm.style.cssText='font-size:22px;font-weight:800;margin-top:6px';
+    var au2=document.createElement('audio');au2.controls=true;au2.style.display='none';
+    var row=mk('div','row'),go=mk('button','btn','🎙 Start'),again=mk('button','btn alt','Record again'),use=mk('button','btn','Use this recording');
+    [go,again,use].forEach(function(b){b.type='button';});again.style.display='none';use.style.display='none';
+    row.appendChild(go);row.appendChild(again);row.appendChild(use);
+    a.appendChild(stat);a.appendChild(tm);a.appendChild(au2);a.appendChild(row);
+    function release(){if(R.timer){clearInterval(R.timer);R.timer=null;}if(R.stream){R.stream.getTracks().forEach(function(t){t.stop();});R.stream=null;}}
+    function stop(){if(R.mr&&R.mr.state!=='inactive')R.mr.stop();release();}
+    function fresh(){R.chunks=[];R.blob=null;au2.style.display='none';au2.removeAttribute('src');tm.textContent=' 0:00';go.style.display='';go.textContent='🎙 Start';again.style.display='none';use.style.display='none';stat.textContent='Tap start, tell your story, then tap stop. Up to 5 minutes.';}
+    go.onclick=function(){
+      if(R.mr&&R.mr.state==='recording')return stop();
+      if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.MediaRecorder){stat.textContent='Recording does not work in this browser. Try Safari or Chrome, or type your story instead.';return;}
+      navigator.mediaDevices.getUserMedia({audio:true}).then(function(stream){
+        R.stream=stream;R.chunks=[];var mime='';
+        ['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg;codecs=opus','audio/ogg'].some(function(m){if(MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(m)){mime=m;return true;}});
+        R.mr=new MediaRecorder(stream,mime?{mimeType:mime}:{});
+        R.mr.ondataavailable=function(e){if(e.data&&e.data.size)R.chunks.push(e.data);};
+        R.mr.onstop=function(){R.blob=new Blob(R.chunks,{type:R.mr.mimeType||'audio/webm'});au2.src=URL.createObjectURL(R.blob);au2.style.display='';go.style.display='none';again.style.display='';use.style.display='';stat.textContent='Listen back. Use it, or record again.';};
+        R.mr.start();R.t0=Date.now();go.textContent='⏹ Stop';stat.textContent='Recording...';
+        R.timer=setInterval(function(){var s=Math.floor((Date.now()-R.t0)/1000);tm.textContent=' '+Math.floor(s/60)+':'+('0'+(s%60)).slice(-2);if(s>=MAXS)stop();},250);
+      }).catch(function(err){stat.textContent=err&&err.name==='NotAllowedError'?'Microphone permission was denied. Allow it in your browser settings and try again.':'Could not start the microphone.';});
+    };
+    again.onclick=fresh;
+    use.onclick=function(){
+      if(!R.blob)return;use.disabled=again.disabled=true;stat.textContent='Saving your recording...';
+      var ext=(R.blob.type.split('/')[1]||'webm').split(';')[0].split('+')[0];
+      var path='nomad-audio-'+Date.now()+'-'+Math.random().toString(36).slice(2,8)+'.'+ext;
+      fetch(SB_URL+'/storage/v1/object/story-media/'+path,{method:'POST',headers:{apikey:SB_ANON,Authorization:'Bearer '+SB_ANON,'Content-Type':R.blob.type||'audio/webm'},body:R.blob})
+        .then(function(r){if(!r.ok)throw new Error('upload');S.audio=SB_URL+'/storage/v1/object/public/story-media/'+path;showRec();refresh();})
+        .catch(function(){use.disabled=again.disabled=false;stat.textContent='Could not save the recording. Check your signal and try again.';});
+    };
+    refresh();
+  }
+
+  // ---- 2 to 5: text fields and permission ----
+  $('place').oninput=function(){S.place=this.value;refresh();};
+  $('title').oninput=function(){S.title=this.value;refresh();};
+  $('author').oninput=function(){S.author=this.value;refresh();};
+  function setOk(v){S.ok=v;$('okYes').classList.toggle('alt',!v);$('okNo').classList.toggle('alt',v||!(v===false));$('okNote').textContent=v?'':'Bob only reads stories he is allowed to share, so we cannot send this one. You can change your mind above.';if(v)$('okNote').textContent='';refresh();}
+  $('okYes').onclick=function(){setOk(true);};
+  $('okNo').onclick=function(){S.ok=false;$('okYes').classList.add('alt');$('okNo').classList.remove('alt');$('okNote').textContent='Bob only reads stories he is allowed to share, so this one cannot be sent. You can change your mind above.';refresh();};
+
+  // ---- 6. photo ----
+  function shrink(file){return new Promise(function(res,rej){var img=new Image(),u=URL.createObjectURL(file);img.onload=function(){var s=Math.min(1,1400/Math.max(img.width,img.height)),cv=document.createElement('canvas');cv.width=Math.round(img.width*s);cv.height=Math.round(img.height*s);cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);URL.revokeObjectURL(u);cv.toBlob(function(b){b?res(b):rej(new Error('blob'));},'image/jpeg',0.82);};img.onerror=function(){rej(new Error('image'));};img.src=u;});}
+  $('bPhoto').onclick=function(){$('photoIn').click();};
+  $('photoIn').onchange=function(){
+    var f=this.files&&this.files[0];if(!f)return;var out=$('photoOut');out.innerHTML='';out.appendChild(mk('p','note','Adding your photo...'));
+    shrink(f).then(function(blob){var path='nomad-img-'+Date.now()+'-'+Math.random().toString(36).slice(2,8)+'.jpg';
+      return fetch(SB_URL+'/storage/v1/object/story-media/'+path,{method:'POST',headers:{apikey:SB_ANON,Authorization:'Bearer '+SB_ANON,'Content-Type':'image/jpeg'},body:blob}).then(function(r){if(!r.ok)throw new Error('upload');S.image=SB_URL+'/storage/v1/object/public/story-media/'+path;showPhoto();refresh();});
+    }).catch(function(){out.innerHTML='';out.appendChild(mk('p','err','Could not add that photo. Try another one.'));});
+  };
+  function showPhoto(){var out=$('photoOut');out.innerHTML='';if(S.image){var i=document.createElement('img');i.className='thumb';i.src=S.image;i.alt='';out.appendChild(i);}$('bPhotoX').style.display=S.image?'':'none';$('bPhoto').textContent=S.image?'Change photo':'📷 Add a photo';}
+  $('bPhotoX').onclick=function(){S.image='';showPhoto();refresh();};
+
+  // ---- 7. map ----
+  function loadMapbox(cb){if(window.mapboxgl)return cb(true);var l=document.createElement('link');l.rel='stylesheet';l.href='https://api.mapbox.com/mapbox-gl-js/v3.7.0/mapbox-gl.css';document.head.appendChild(l);var sc=document.createElement('script');sc.src='https://api.mapbox.com/mapbox-gl-js/v3.7.0/mapbox-gl.js';sc.onload=function(){cb(true);};sc.onerror=function(){cb(false);};document.head.appendChild(sc);}
+  $('bMap').onclick=function(){
+    var a=$('mapArea');a.innerHTML='';var stat=mk('p','note','Tap the map where your story belongs, or use your location if you are there now.'),me=mk('button','btn alt','Use my location'),useb=mk('button','btn','Use this spot'),cancel=mk('button','btn alt','Cancel'),mapEl=mk('div','');mapEl.id='mapBox';
+    [me,useb,cancel].forEach(function(b){b.type='button';});useb.disabled=true;
+    var row=mk('div','row');row.appendChild(me);row.appendChild(useb);row.appendChild(cancel);a.appendChild(stat);a.appendChild(mapEl);a.appendChild(row);
+    var map=null,marker=null,pt=S.pin?{lat:S.pin.lat,lng:S.pin.lng}:null;
+    function put(p,fly){pt={lat:Math.round(p.lat*1e6)/1e6,lng:Math.round(p.lng*1e6)/1e6};
+      if(!marker){marker=new mapboxgl.Marker({color:'#f2b134',draggable:true}).setLngLat([pt.lng,pt.lat]).addTo(map);marker.on('dragend',function(){var q=marker.getLngLat();pt={lat:Math.round(q.lat*1e6)/1e6,lng:Math.round(q.lng*1e6)/1e6};});}else marker.setLngLat([pt.lng,pt.lat]);
+      if(fly)map.flyTo({center:[pt.lng,pt.lat],zoom:Math.max(map.getZoom(),15)});useb.disabled=false;stat.textContent='Drag the pin to adjust, then tap Use this spot.';}
+    loadMapbox(function(ok){if(!ok){stat.textContent='The map could not load. You can skip this part.';return;}
+      mapboxgl.accessToken=MB_TOKEN;map=new mapboxgl.Map({container:mapEl,style:'mapbox://styles/mapbox/outdoors-v12',center:pt?[pt.lng,pt.lat]:[-111.38,56.73],zoom:pt?15:11.5});
+      map.addControl(new mapboxgl.NavigationControl({showCompass:false}),'top-right');map.on('click',function(e){put({lat:e.lngLat.lat,lng:e.lngLat.lng},false);});if(pt)put(pt,false);});
+    me.onclick=function(){if(!map||!navigator.geolocation){stat.textContent='Location is not available here. Tap the map instead.';return;}stat.textContent='Finding you...';navigator.geolocation.getCurrentPosition(function(p){put({lat:p.coords.latitude,lng:p.coords.longitude},true);},function(){stat.textContent='Could not get your location. Tap the map instead.';},{enableHighAccuracy:true,timeout:15000});};
+    cancel.onclick=function(){if(map)map.remove();a.innerHTML='';};
+    useb.onclick=function(){if(!pt)return;if(pt.lat<54.5||pt.lat>58.5||pt.lng<-114.5||pt.lng>-109.5){stat.textContent='That is outside the Fort McMurray area. Move the pin closer.';return;}S.pin=pt;if(map)map.remove();a.innerHTML='';a.appendChild(mk('p','note','Pinned on the map.'));$('bMapX').style.display='';$('bMap').textContent='Change spot';refresh();};
+  };
+  $('bMapX').onclick=function(){S.pin=null;$('mapArea').innerHTML='';$('bMapX').style.display='none';$('bMap').textContent='📍 Choose a spot';refresh();};
+
+  // ---- send ----
+  $('send').onclick=function(){
+    var b=this;b.disabled=true;b.textContent='Sending...';
+    fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({story_form:{story:S.mode==='audio'?'':S.story.trim(),title:S.title.trim(),place:S.place.trim(),author:S.author.trim(),ok_to_publish:S.ok,audio_url:S.mode==='audio'?S.audio:'',image_url:S.image,pin_lat:S.pin?S.pin.lat:null,pin_lng:S.pin?S.pin.lng:null}})})
+      .then(function(r){return r.json().catch(function(){return {};}).then(function(j){return {ok:r.ok,j:j};});})
+      .then(function(x){
+        if(!x.ok){b.disabled=false;b.textContent='Send to Bob';var e=mk('div','err',(x.j&&x.j.error)||'It could not be sent. Please try again.');$('sendHint').textContent='';$('sendHint').appendChild(e);return;}
+        $('form').style.display='none';$('sendBar').style.display='none';document.querySelector('.prog').style.display='none';
+        var d=$('done');d.style.display='';d.innerHTML='';var t=mk('div','thanks');t.appendChild(mk('h2','','Sent. Thank you!'));t.appendChild(mk('p','','Bob reads every story. If he shares yours, it will show up on Beyond the Highway.'));var a=mk('a','btn','Back to Beyond the Highway');a.href='index.html';a.style.cssText='display:inline-block;text-decoration:none;margin-top:8px';t.appendChild(a);d.appendChild(t);window.scrollTo(0,0);
+      })
+      .catch(function(){b.disabled=false;b.textContent='Send to Bob';$('sendHint').textContent='Could not connect. Check your signal and try again.';});
+  };
+
+  showType(true);
+})();
+</script>
+<script src="nomad.js" defer></script>
+</body>
+</html>

@@ -274,8 +274,9 @@
   function setAudio(u) { pendingAudio = u || ''; try { if (u) sessionStorage.setItem(AKEY, u); else sessionStorage.removeItem(AKEY); } catch (e) {} }
   function mkBtn(cls, text) { var b = document.createElement('button'); b.type = 'button'; b.className = cls; b.textContent = text; return b; }
   function addRecordOffer() {
-    var wrap = el('nmRec'), go = mkBtn('nmRecBtn', '\u270D\uFE0F Share my story');
-    wrap.appendChild(go); log.appendChild(wrap); scroll();
+    var wrap = el('nmRec'), pg = document.createElement('a'), go = mkBtn('nmRecBtn alt', 'Or answer here in the chat');
+    pg.className = 'nmRecBtn'; pg.href = 'share-story.html'; pg.textContent = '\u270D\uFE0F Open the story form'; pg.style.cssText = 'display:inline-block;text-decoration:none;margin:0 8px 8px 0';
+    wrap.appendChild(pg); wrap.appendChild(go); log.appendChild(wrap); scroll();
     go.onclick = function () { wrap.remove(); startWizard(); };
   }
   function recPanel(wrap, onDone, onCancel) {

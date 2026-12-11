@@ -1,6 +1,6 @@
 // Beyond the Highway — service worker
 // Bump CACHE whenever you redeploy new content so installed users get the update prompt.
-const CACHE = 'bth-v79';
+const CACHE = 'bth-v80';
 
 // Cached for offline. Spoke pages are added here as they're built.
 const ASSETS = [
@@ -11,7 +11,7 @@ const ASSETS = [
   'stories.html', 'trails.html', 'mystery-tours.html',
   'places.html', 'sports.html', 'facilities.html',
   'local-hub.html', 'events.html', 'local-business.html', 'local-business-hero.jpg',
-  'local-news.html', 'oil-barons.html', 'nomad-app.html', 'manifest-nomad.json', 'nomad-icon-180.png', 'nomad-icon-192.png',
+  'local-news.html', 'oil-barons.html', 'share-story.html', 'nomad-app.html', 'manifest-nomad.json', 'nomad-icon-180.png', 'nomad-icon-192.png',
   'event.html', 'submit-event.html', 'llms.txt', 'assets/cards/onnow.webp', 'assets/cards/local-business-hero.webp', 'assets/cards/places-hero.webp', 'assets/cards/sports-hero.webp', 'assets/cards/trails-hero.webp', 'assets/cards/hub-business.webp', 'assets/cards/hub-classifieds.webp', 'assets/cards/hub-news.webp', 'assets/cards/aboriginal-wide.webp', 'bth-blue.css', 'assets/cards/journey-sunset.webp', 'assets/cards/map-new.webp', 'assets/cards/hidden-gems.webp', 'hidden-gems.html', 'assets/cards/stories.webp', 'assets/cards/trails.webp', 'assets/cards/mystery.webp', 'assets/cards/aboriginal.webp', 'assets/cards/things.webp', 'assets/cards/localhub.webp', 'assets/cards/localnews.webp', 'assets/cards/coupons.webp', 'assets/cards/sports.webp', 'assets/cards/events.webp', 'assets/cards/recommend.webp'
 ];
 
