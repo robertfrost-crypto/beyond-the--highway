@@ -457,22 +457,27 @@
       if (multi) f.rows = 7; card.appendChild(f); scroll(); return f;
     }
     function s1() {
-      head(1, 'Tell your story', 'Type it, paste one you already wrote, or record yourself telling it.');
-      var row = el('nmRecRow'), t = mkBtn('nmRecBtn', '⌨️ Type or paste'), r = mkBtn('nmRecBtn', '🎙 Record it');
-      row.appendChild(t); row.appendChild(r); card.appendChild(row);
-      t.onclick = function () { s1text(); };
-      r.onclick = function () { head(1, 'Record your story'); recPanel(card, function () { W.audio = true; W.story = ''; s2(); }, s1); };
-      scroll();
-    }
-    function s1text() {
-      head(1, 'Type or paste your story', 'In your own words. A few sentences is plenty.');
-      var f = field(true, W.story, 'Your story...', 4000); f.focus();
-      buttons(s1, function () { var v = f.value.trim(); if (v.length < 60) return err('Please add a little more detail, at least a couple of sentences.'); W.story = v; W.audio = false; s2(); }, 'Next');
+      head(1, 'Tell your story', 'Write it, record it, or do both. Listeners can hear you and readers can read it.');
+      var f = field(true, W.story, 'Type or paste your story...', 4000); f.rows = 6;
+      var rec = el('nmRec'); card.appendChild(rec);
+      if (pendingAudio) {
+        var au = document.createElement('audio'); au.controls = true; au.src = pendingAudio; au.style.cssText = 'width:100%;margin-top:10px'; rec.appendChild(au);
+        var again = mkBtn('nmRecBtn alt', 'Record again'); again.style.marginTop = '8px';
+        again.onclick = function () { W.story = f.value; setAudio(''); W.audio = false; s1(); }; rec.appendChild(again);
+      } else {
+        var go = mkBtn('nmRecBtn alt', '\uD83C\uDF99 Record it too'); go.style.marginTop = '8px'; rec.appendChild(go);
+        go.onclick = function () { W.story = f.value; go.style.display = 'none'; recPanel(rec, function () { W.audio = true; s1(); }, s1); };
+      }
+      buttons(null, function () {
+        var v = f.value.trim();
+        if (v.length < 60 && !pendingAudio) return err('Please write a couple of sentences, or record your story.');
+        W.story = v; W.audio = !!pendingAudio; s2();
+      }, 'Next');
     }
     function s2() {
       head(2, 'What is the place called, and where is it?', 'For example: Birchwood Trails, off Confederation Way.');
       var f = field(false, W.place, 'Place name and where', 100); f.focus();
-      buttons(function () { W.audio ? s1() : s1text(); }, function () { if (!f.value.trim()) return err('Please tell us the place.'); W.place = f.value.trim(); s3(); });
+      buttons(s1, function () { if (!f.value.trim()) return err('Please tell us the place.'); W.place = f.value.trim(); s3(); });
     }
     function s3() {
       head(3, 'Give your story a title', 'Your own words, short is fine.');
@@ -510,7 +515,7 @@
       var p = { title: W.title, author: W.author, place: W.place, story: W.story, image: pendingImage, audio: pendingAudio, lat: pendingPin ? pendingPin.lat : null, lng: pendingPin ? pendingPin.lng : null };
       add('a', 'Here is how your story will look. Check it over, then tap Send.');
       addPreview(p, {
-        change: function () { var c2 = el('nmRecBox nmWiz'); c2.appendChild(el('nmWizQ', 'What would you like to change?')); var row = el('nmRecRow'); [['Story', function () { W.audio ? s1() : s1text(); }], ['Place', s2], ['Title', s3], ['Name', s4], ['Photo', s6], ['Map', s7]].forEach(function (x) { var b = mkBtn('nmRecBtn alt', x[0]); b.onclick = function () { c2.remove(); card = el('nmRecBox nmWiz'); log.appendChild(card); x[1](); }; row.appendChild(b); }); c2.appendChild(row); log.appendChild(c2); scroll(); },
+        change: function () { var c2 = el('nmRecBox nmWiz'); c2.appendChild(el('nmWizQ', 'What would you like to change?')); var row = el('nmRecRow'); [['Story', s1], ['Place', s2], ['Title', s3], ['Name', s4], ['Photo', s6], ['Map', s7]].forEach(function (x) { var b = mkBtn('nmRecBtn alt', x[0]); b.onclick = function () { c2.remove(); card = el('nmRecBox nmWiz'); log.appendChild(card); x[1](); }; row.appendChild(b); }); c2.appendChild(row); log.appendChild(c2); scroll(); },
         send: function (go, chg) {
           go.textContent = 'Sending...';
           fetch(WIZ_API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ story_form: { story: W.story, title: W.title, place: W.place, author: W.author, ok_to_publish: W.ok, audio_url: pendingAudio, image_url: pendingImage, pin_lat: pendingPin ? pendingPin.lat : null, pin_lng: pendingPin ? pendingPin.lng : null } }) })
