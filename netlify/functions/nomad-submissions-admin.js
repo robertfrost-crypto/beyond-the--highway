@@ -104,8 +104,8 @@ exports.handler = async function (event) {
           const arr = sc && sc[0] && Array.isArray(sc[0].data) ? sc[0].data : null;
           if (!arr) return reply(502, { error: 'Could not read the Stories list. Try again.' });
           hist = arr.filter(x => x && x.id !== gid);
-          const text = (story === 'Audio story. Listen to the recording.' ? '' : story) + (by ? '\n\nStory by ' + by : '') + (link ? '\n\nMore: ' + link : '');
-          hist.push({ id: gid, kind: 'story', title, short_description: place, reference_image: row.image_url || '', map_link: '', story_title: title, story_text: text.trim(), story_image: '', audio_file: row.audio_url || '', status: 'published', sort_order: hist.reduce((m, x) => Math.max(m, (x && x.sort_order) || 0), 0) + 1 });
+          const text = story === 'Audio story. Listen to the recording.' ? '' : story;
+          hist.push({ id: gid, kind: 'story', by, link, title, short_description: place, reference_image: row.image_url || '', map_link: '', story_title: title, story_text: text.trim(), story_image: '', audio_file: row.audio_url || '', status: 'published', sort_order: hist.reduce((m, x) => Math.max(m, (x && x.sort_order) || 0), 0) + 1 });
         }
       } else {
         await dropFromStories(id);

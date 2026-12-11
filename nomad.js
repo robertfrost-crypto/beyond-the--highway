@@ -549,6 +549,14 @@
     if (!msgs.length) setTimeout(function () { inp.focus(); }, 150);
   }
   function close() { sheet.classList.remove('open'); btn.style.display = ''; document.documentElement.style.overflow = ''; stopMic(); save(false); }
+  // The floating button lags and drifts over the page on iPhone while it scrolls. Hide it while scrolling, bring it back when still.
+  (function () {
+    var tmr = null;
+    function away() { btn.style.transition = 'opacity .12s'; btn.style.opacity = '0'; btn.style.pointerEvents = 'none'; clearTimeout(tmr); tmr = setTimeout(back, 350); }
+    function back() { btn.style.opacity = ''; btn.style.pointerEvents = ''; }
+    window.addEventListener('scroll', away, { passive: true });
+    window.addEventListener('touchmove', away, { passive: true });
+  })();
   btn.onclick = open; $('nmClose').onclick = close; $('nmNew').onclick = reset;
   $('nmPal').onclick = function () { var p = this; p.classList.remove('hop'); void p.offsetWidth; p.classList.add('hop'); };
   // Links inside the chat (Show card, See all, Map) leave the page: remember that the chat was open.

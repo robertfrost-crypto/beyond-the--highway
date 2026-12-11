@@ -158,6 +158,25 @@
   .trail-meta { display: flex; gap: 10px; font-size: 0.78rem; color: var(--ink-soft); margin-top: 8px; flex-wrap: wrap; }
   .trail-meta span { display: inline-flex; align-items: center; gap: 4px; }
 
+  /* Local story cards: same look as the Hidden Gems cards */
+  .lsc{background:#fff;border:1px solid #d5dbe6;border-radius:18px;box-shadow:0 6px 20px rgba(16,34,47,.10);overflow:hidden;margin:0 0 16px;color:#10222f}
+  .lsc .lsc-img{position:relative}
+  .lsc .lsc-img img{display:block;width:100%;height:170px;object-fit:cover}
+  .lsc .lsc-img::after{content:"";position:absolute;left:0;right:0;bottom:0;height:62%;background:linear-gradient(to bottom,rgba(255,255,255,0),#fff)}
+  .lsc .lsc-img + .lsc-b{margin-top:-30px;position:relative}
+  .lsc .lsc-b{padding:14px 16px 16px}
+  .lsc h2{font-family:'Fraunces',Georgia,serif;font-style:normal;font-size:clamp(21px,5.6vw,25px);line-height:1.1;margin:0;color:#10222f}
+  .lsc h2::after{content:"";display:block;width:26px;height:3px;border-radius:3px;margin-top:7px;background:#e0a740}
+  .lsc .lsc-by{margin:8px 0 0;font-size:14px;color:#55657a;font-style:italic}
+  .lsc .lsc-d{margin:8px 0 0;font-size:15px;line-height:1.4;color:#55657a}
+  .lsc .lsc-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+  .lsc .lsc-btn{display:inline-flex;align-items:center;justify-content:center;padding:11px 16px;border-radius:12px;border:1px solid #2a55e0;background:#fff;color:#2a55e0;font-weight:700;font-size:14px;cursor:pointer;font-family:inherit}
+  .lsc .lsc-story{display:none;margin-top:14px;font-size:16px;line-height:1.55;color:#10222f}
+  .lsc.open .lsc-story{display:block}
+  .lsc .lsc-story p{margin:0 0 12px;color:#10222f}
+  .lsc .lsc-story audio{width:100%;margin:0 0 12px}
+  .lsc .lsc-story a{color:#2a55e0;font-weight:700}
+
   /* Story directory grid (Mac Stories layout) */
   .story-grid {
     display: grid;
@@ -2281,6 +2300,8 @@ function renderProgressTrail() {
 // Pagination state for "show more"
 let _visibleCount = 4;
 let _homeTab = 'story';
+const _openLocal = {};
+function toggleLocal(id) { _openLocal[id] = !_openLocal[id]; if (_openLocal[id]) markVisited(id); renderHome(); }
 function setHomeTab(t) { _homeTab = t; _visibleCount = 4; renderHome(); }
 
 function renderHome() {
@@ -2317,6 +2338,26 @@ function renderHome() {
           <p>No stories yet. Tap the gear icon to add one.</p>
         </div>
       ` : `
+        ${_homeTab === 'story' ? shown.map(s => {
+          const img = s.story_image || s.reference_image;
+          const paras = String(s.story_text || '').split(/\n+/).filter(Boolean).map(t => `<p>${escapeHtml(t)}</p>`).join('');
+          const link = /^https?:\/\//i.test(s.link || '') ? s.link : '';
+          return `
+            <article class="lsc ${_openLocal[s.id] ? 'open' : ''}">
+              ${img ? `<div class="lsc-img"><img src="${escapeAttr(img)}" alt="" loading="lazy"></div>` : ''}
+              <div class="lsc-b">
+                <h2>${escapeHtml(s.title)}</h2>
+                ${s.by ? `<p class="lsc-by">Story by ${escapeHtml(s.by)}</p>` : ''}
+                ${s.short_description ? `<p class="lsc-d">${escapeHtml(s.short_description)}</p>` : ''}
+                <div class="lsc-row"><button class="lsc-btn" onclick="toggleLocal('${s.id}')">${_openLocal[s.id] ? 'Hide the story' : 'Read the story'}</button></div>
+                <div class="lsc-story">
+                  ${s.audio_file ? `<audio controls preload="none" src="${escapeAttr(s.audio_file)}"></audio>` : ''}
+                  ${paras}
+                  ${link ? `<p><a href="${escapeAttr(link)}" target="_blank" rel="noopener nofollow">More from ${escapeHtml(s.by || 'this author')} &rarr;</a></p>` : ''}
+                </div>
+              </div>
+            </article>`;
+        }).join('') : `
         <div class="story-grid">
           ${shown.map(s => `
             <button class="story-card" onclick="nav('story-detail', {storyId: '${s.id}'})">
@@ -2330,7 +2371,7 @@ function renderHome() {
               </div>
             </button>
           `).join('')}
-        </div>
+        </div>`}
         ${remaining > 0 ? `
           <button class="btn ghost" style="width:100%; margin-top:16px;" onclick="showMoreStories()">
             Show more (${remaining} remaining)
