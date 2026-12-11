@@ -2,6 +2,10 @@
 // Keys are single lowercase words. Values are category names, tags or words found in listings.
 // Nomad merges this with the built-in list and with anything approved in the nomad_synonyms entry.
 module.exports = {
+  // Local shortcuts people type for well known places
+  evp: ['east village pub', 'east village pub and eatery', 'east village'],
+  ojs: ['original joes', 'original joes restaurant', 'original joes bar and grill'],
+  oj: ['original joes', 'original joes restaurant'],
   // Eating and drinking
   upscale: ['fine dining', 'steakhouse', 'elegant', 'cocktails', 'wine'],
   fancy: ['upscale', 'fine dining', 'steakhouse'],
