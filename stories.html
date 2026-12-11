@@ -2349,9 +2349,9 @@ function renderHome() {
                 <h2>${escapeHtml(s.title)}</h2>
                 ${s.by ? `<p class="lsc-by">Story by ${escapeHtml(s.by)}</p>` : ''}
                 ${s.short_description ? `<p class="lsc-d">${escapeHtml(s.short_description)}</p>` : ''}
+                ${s.audio_file ? `<audio controls preload="metadata" src="${escapeAttr(s.audio_file)}" style="width:100%;margin-top:12px"></audio>` : ''}
                 <div class="lsc-row"><button class="lsc-btn" onclick="toggleLocal('${s.id}')">${_openLocal[s.id] ? 'Hide the story' : 'Read the story'}</button></div>
                 <div class="lsc-story">
-                  ${s.audio_file ? `<audio controls preload="none" src="${escapeAttr(s.audio_file)}"></audio>` : ''}
                   ${paras}
                   ${link ? `<p><a href="${escapeAttr(link)}" target="_blank" rel="noopener nofollow">More from ${escapeHtml(s.by || 'this author')} &rarr;</a></p>` : ''}
                 </div>
@@ -2851,7 +2851,7 @@ function renderJournalPage(entry) {
         <div class="journal-notes ${entry.notes ? '' : 'placeholder'}">${entry.notes ? escapeHtml(entry.notes) : 'Add a note about your visit…'}</div>
         <div class="journal-actions">
           <button class="journal-btn" onclick="startEditNotes('${entry.id}')">✏ Edit</button>
-          <button class="journal-btn" onclick="openPostcard('${entry.id}')">✉ Postcard</button>
+          ${entry.photo ? `<button class="journal-btn" onclick="openPostcard('${entry.id}')">✉ Postcard</button>` : ''}
           <button class="journal-btn danger" onclick="deleteScrapbookEntry('${entry.id}')">🗑</button>
         </div>
       `;
@@ -2861,9 +2861,9 @@ function renderJournalPage(entry) {
         ${stamp}
         <div class="journal-title">${escapeHtml(entry.storyTitle)}</div>
         ${entry.storyHeading ? `<div class="journal-subtitle">${escapeHtml(entry.storyHeading)}</div>` : ''}
-        <div class="journal-photo-frame">
+        ${entry.photo ? `<div class="journal-photo-frame">
           <img src="${entry.photo}" alt="${escapeHtml(entry.storyTitle)}">
-        </div>
+        </div>` : `<div style="text-align:center;color:var(--ink-soft);font-size:0.9rem;margin:8px 0 12px;">You found this one. Add a selfie or photo when you are next there.</div>`}
         <div class="journal-date">${formatScrapbookDate(entry.date)}</div>
         ${notesBlock}
       </div>

@@ -258,9 +258,16 @@ function startGems(){
     im.onload = function(){ var k = Math.min(1, 800 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); res(c.toDataURL('image/jpeg', 0.78)); };
     im.onerror = function(){ URL.revokeObjectURL(u); rej(new Error('image')); }; im.src = u; }); }
   function scrapDB(){ return new Promise(function(res, rej){ var r = indexedDB.open('mac-stories-db', 1); r.onupgradeneeded = function(e){ var d = e.target.result; if(!d.objectStoreNames.contains('kv')) d.createObjectStore('kv'); }; r.onsuccess = function(){ res(r.result); }; r.onerror = function(){ rej(r.error); }; }); }
+  /* Writes the gem into the same scrapbook the Stories page reads. One page per gem: the find is
+     recorded the moment you arrive (no photo needed), and a selfie or photo is attached to that page. */
   function addToScrapbook(g, dataUrl){ return scrapDB().then(function(db){ return new Promise(function(res, rej){
     var tx = db.transaction('kv', 'readwrite'), st = tx.objectStore('kv'), get = st.get('scrapbook');
-    get.onsuccess = function(){ var arr = Array.isArray(get.result) ? get.result : []; arr.push({ id: Math.random().toString(36).slice(2, 10), storyId: 'gem-' + g.id, storyTitle: g.title, storyHeading: g.desc || '', photo: dataUrl, date: new Date().toISOString(), notes: '', matched: true }); st.put(arr, 'scrapbook'); };
+    get.onsuccess = function(){
+      var arr = Array.isArray(get.result) ? get.result : [], sid = 'gem-' + g.id, e = null;
+      for(var i = 0; i < arr.length; i++){ if(arr[i] && arr[i].storyId === sid){ e = arr[i]; break; } }
+      if(!e){ e = { id: Math.random().toString(36).slice(2, 10), storyId: sid, storyTitle: g.title, storyHeading: g.desc || '', photo: '', date: new Date().toISOString(), notes: '', matched: true }; arr.push(e); }
+      if(dataUrl) e.photo = dataUrl;
+      st.put(arr, 'scrapbook'); };
     tx.oncomplete = function(){ db.close(); res(); }; tx.onerror = function(){ rej(tx.error); }; tx.onabort = function(){ rej(tx.error); }; }); }); }
   function showBubble(g, el, fresh){
     var msg = el.querySelector('.gcheck'); msg.style.fontWeight = ''; msg.innerHTML = '';
@@ -284,7 +291,7 @@ function startGems(){
   }
   function checkIn(g, el){
     var msg = el.querySelector('.gcheck'), btn = el.querySelector('.gcheckin');
-    if(found[g.id]){ showBubble(g, el, false); return; }
+    if(found[g.id]){ addToScrapbook(g, '').catch(function(){}); showBubble(g, el, false); return; }
     if(!navigator.geolocation){ msg.textContent = 'This browser cannot read your location.'; return; }
     btn.disabled = true; btn.textContent = 'Checking...'; msg.style.fontWeight = '700'; msg.textContent = 'Finding you... If your phone asks to use your location, tap Allow.';
     try{ msg.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }catch(e){}
@@ -297,7 +304,7 @@ function startGems(){
       var d = dist(me, g), need = (g.radius || 90);
       if(d - acc <= need){
         found[g.id] = new Date().toISOString(); sset('bth_gems_found', found);
-        el.classList.add('isfound'); showBubble(g, el, true);
+        el.classList.add('isfound'); addToScrapbook(g, '').catch(function(){}); showBubble(g, el, true);
         renderScore();
       } else {
         msg.textContent = 'You are about ' + fmt(d) + ' away. Get within about ' + fmt(need) + ' and try again.' + (acc > 40 ? ' Your GPS is rough right now (about ' + Math.round(acc) + ' m).' : '');
