@@ -92,6 +92,11 @@
   .newsbtn svg{flex:0 0 auto;color:var(--blue)}
   footer{margin-top:24px;color:var(--mut);font-size:.82rem;text-align:center}
   footer a{color:var(--blue);font-weight:600}
+  .obrow{display:flex;align-items:center;gap:13px;text-decoration:none;margin:14px 0 4px;padding:13px 15px;border-radius:16px;background:#fff;border:1px solid #d5dbe6;color:#10222f}
+  .obrow .obi{width:38px;height:38px;flex:0 0 auto;border-radius:50%;display:grid;place-items:center;background:#e8eefc;color:#1c46b0}
+  .obrow .obt{flex:1;min-width:0}.obrow .obh{display:block;font-weight:700;font-size:16px}.obrow .obs{display:block;margin-top:1px;font-size:12.5px;color:#55657a}
+  .obrow .oba{color:#1c46b0;font-size:20px}
+  .obrow.gameday{border-color:#f2b134;background:linear-gradient(180deg,#fffaf0,#fff2d4)}.obrow.gameday .obs{color:#8a5a00;font-weight:800}
 </style>
 <link rel="stylesheet" href="bth-desktop.css" media="(min-width:1000px)">
 </head>
@@ -113,6 +118,8 @@
       <p class="ob-sub">Keeping this town informed on what's going on takes real work. Mike Jones does it every week. We source this weekend's lineup from his email.</p>
     </div>
   </div>
+
+  <a class="obrow" id="obRow" href="oil-barons.html" style="display:none"><span class="obi"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></span><span class="obt"><span class="obh">Oil Barons</span><span class="obs" id="obSub"></span></span><span class="oba" aria-hidden="true">&rarr;</span></a>
 
   <header>
     <span class="kick">On Now</span>
@@ -364,5 +371,28 @@ function renderPromos(data){
 </script>
 <script src="install-guide.js" defer></script>
 <script src="nomad.js" defer></script>
+<script>
+/* Oil Barons row: next home game, and GAME DAY on the day. Same logic as the home page button. */
+(function(){
+  var SBU = 'https://ceipylnjdidjqidamkpw.supabase.co', KEY = (typeof SUPABASE_ANON_KEY !== 'undefined') ? SUPABASE_ANON_KEY : '';
+  function now(){ try { var f = new Intl.DateTimeFormat('en-CA', {timeZone:'America/Edmonton', year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', hourCycle:'h23'}).formatToParts(new Date()), o = {}; f.forEach(function(p){ o[p.type] = p.value; }); return { date: o.year + '-' + o.month + '-' + o.day, mins: (+o.hour) * 60 + (+o.minute) }; } catch(e){ return null; } }
+  function tm(t){ var p = String(t || '').split(':'), h = +p[0], m = p[1] || '00'; if (isNaN(h)) return ''; var ap = h >= 12 ? 'pm' : 'am'; h = h % 12 || 12; return h + (m === '00' ? '' : ':' + m) + ' ' + ap; }
+  function dt(ds){ var q = ds.split('-'), d = new Date(Date.UTC(+q[0], +q[1] - 1, +q[2])); return ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getUTCDay()] + ', ' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+q[1] - 1] + ' ' + (+q[2]); }
+  var n = now(); if(!n || !KEY) return;
+  fetch(SBU + '/rest/v1/bth_content?key=eq.oilbarons_games&select=data', { headers: { apikey: KEY, Authorization: 'Bearer ' + KEY } })
+    .then(function(r){ return r.ok ? r.json() : []; })
+    .then(function(rows){
+      var d = rows && rows[0] && rows[0].data; if(!d) return;
+      var list = (d.games || []).filter(function(g){ return g && /^\d{4}-\d{2}-\d{2}$/.test(g.date || ''); }).sort(function(a, b){ return (a.date + (a.time || '')) < (b.date + (b.time || '')) ? -1 : 1; });
+      var next = list.filter(function(g){ if(g.date > n.date) return true; if(g.date < n.date) return false; var p = String(g.time || '19:00').split(':'); return n.mins <= (+p[0]) * 60 + (+p[1] || 0) + 180; })[0];
+      if(!next) return;
+      var opp = String(next.opp || '').replace(/^(the )/i, '').trim().split(/\s+/); if(opp.length > 1) opp.pop(); opp = opp.join(' ');
+      var row = document.getElementById('obRow'), sub = document.getElementById('obSub');
+      if(next.date === n.date){ row.classList.add('gameday'); sub.textContent = 'GAME DAY \u00b7 ' + tm(next.time) + (opp ? ' vs ' + opp : '') + ' \u00b7 Centerfire Place'; }
+      else sub.textContent = 'Next home game: ' + dt(next.date) + ', ' + tm(next.time) + (opp ? ' vs ' + opp : '');
+      row.style.display = '';
+    }).catch(function(){});
+})();
+</script>
 </body>
 </html>
