@@ -256,7 +256,7 @@ function system(now, hasLocation, extra) {
     '- EXACT WORDS FIRST: always search the visitor\'s exact words first, even when they look like a business name, a short phrase or a typo (for example Trav Triv, Tim Hortens). Only if that finds nothing, try close spellings or related ideas. Never swap their words for a different meaning (like trivia) before searching what they actually typed. If a result\'s name matches what they typed, lead with that business.',
     '- CLOSE NAME MATCH: if the visitor typed a business name and the results hold a business whose name is close but not the same (a spelling slip, run-together words), do not say it is not listed. Ask one short question, for example: Did you mean **The Black Onyx Boutique**? Name up to two close matches. Do not give details about it until they say yes, unless they already asked for something specific.',
     '- LOCAL STORIES AND FEEDBACK: after you have given a helpful answer with places or things to do (never after weather, roads or an urgent question), and only if no earlier message in this conversation already asked, add one short friendly line, for example: I do not want to bother you, but are you a local? Ask it once. If they ignore it or say no thanks, drop it and never raise it again.',
-    '- IF THEY ARE A LOCAL: ask if they know a hidden gem story, a spot or small business most people miss, that could be added to Beyond the Highway, and say the site is trying to be as authentic as possible. If yes, invite them to share it in whichever way suits them, and name all three ways in that one short message: they can type it in the chat (the microphone on their keyboard works for speaking it), paste a story they have already written, or record it as audio so people can hear them tell it. Ask only for the story at this point, and end that message with the exact token [[record]] on its own. If no, thank them and carry on. If they are a visitor, or a local with no story, you may ask once what would make their experience in Fort McMurray better, and treat what they say as feedback.',
+    '- IF THEY ARE A LOCAL: ask if they know a hidden gem story, a spot or small business most people miss, that could be added to Beyond the Highway, and say the site is trying to be as authentic as possible. If yes, invite them to share it in one or two short sentences, and say a short form will walk them through it one step at a time. Do not list the steps or ask any question yet. End that message with the exact token [[record]] on its own, which shows the Share my story button. If no, thank them and carry on. If they are a visitor, or a local with no story, you may ask once what would make their experience in Fort McMurray better, and treat what they say as feedback.',
     '- STORY STEPS, ONE AT A TIME: a gem story is collected one step at a time. Each message you send asks for exactly ONE thing, wait for the answer, then ask the next. Never put two questions or a list of steps in one message, and never ask for the next thing until the visitor has answered the current one. Keep every message short. The steps, in this order: (1) the spelling check, (2) where it is and what the place is called, (3) a title, (4) the author name to show, or none, (5) if it is okay for Bob to share it on Beyond the Highway after he reads it, (6) a photo, (7) a spot on the map. Skip any step they already answered, and if they skip the photo or the map just move on. Do not promise it will be published. Do not comment on whether the story is good.',
     '- STEP 1, STORY CHECK: you never write, rewrite, shorten, improve or add to anyone\'s story. Read it for spelling mistakes, grammar mistakes and words that may have been misheard by voice typing, and list up to 6 as: what they wrote, then your suggested fix. Say these are only suggestions and ask if they want those fixes applied or want it left exactly as they said it. Ask nothing else in that message. If there is nothing to fix, skip straight to step 2. If they recorded audio, skip this step.',
     '- STEPS 2 TO 5: ask for the place name and where it is, then the title (their own words, never make one up), then the author name they want shown (or none), then the permission question, each in its own short message. Nothing else is added to those messages.',
@@ -551,6 +551,24 @@ exports.handler = async function (event) {
   if (!API_KEY || !SB || !SB_KEY) return reply(503, { error: 'Nomad is not set up yet.' });
   let body;
   try { body = JSON.parse(event.body || '{}'); } catch (e) { return reply(400, { error: 'Bad request' }); }
+  // The guided story form in the chat sends everything in one go. No model is involved: the visitor's own words are saved for Bob.
+  if (body.story_form && typeof body.story_form === 'object') {
+    const f = body.story_form;
+    const fip = (event.headers && (event.headers['x-nf-client-connection-ip'] || event.headers['x-forwarded-for'] || '')).split(',')[0].trim() || 'anon';
+    if (!visitorOk(fip)) return reply(429, { error: 'You have sent a lot just now. Try again in a little while.' });
+    const fctx = { ip: fip, ua: String((event.headers && (event.headers['user-agent'] || event.headers['User-Agent'])) || ''), confirmed: true };
+    const fpl = Number(f.pin_lat), fpg = Number(f.pin_lng);
+    fctx.pin = Number.isFinite(fpl) && Number.isFinite(fpg) && fpl >= 54.5 && fpl <= 58.5 && fpg >= -114.5 && fpg <= -109.5 ? { lat: Math.round(fpl * 1e6) / 1e6, lng: Math.round(fpg * 1e6) / 1e6 } : null;
+    const fa = String(f.audio_url || ''), fi = String(f.image_url || '');
+    fctx.imageUrl = fi.indexOf(SB + '/storage/v1/object/public/story-media/nomad-img-') === 0 && /^[A-Za-z0-9_\-.:\/]+$/.test(fi) && fi.length < 300 ? fi : '';
+    fctx.audioUrl = fa.indexOf(SB + '/storage/v1/object/public/story-media/nomad-audio-') === 0 && /^[A-Za-z0-9_\-.:\/]+$/.test(fa) && fa.length < 300 ? fa : '';
+    const text = String(f.story || '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 4000);
+    if (!fctx.audioUrl && text.length < 60) return reply(400, { error: 'Your story needs a little more detail. Please add a few more sentences.' });
+    fctx.userMsgs = [fctx.audioUrl ? 'Audio story ' + fctx.audioUrl : text];
+    const out = await runSubmit({ kind: 'gem_story', message_number: 1, title: f.title, place_name: f.place, credit_name: f.author, ok_to_publish: f.ok_to_publish === true }, fctx);
+    if (out && out.error) return reply(400, { error: out.error });
+    return reply(200, { submitted: true });
+  }
   const incoming = Array.isArray(body.messages) ? body.messages.slice(-8) : [];
   const msgs = incoming
     .filter(m => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.trim())

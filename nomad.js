@@ -47,6 +47,7 @@
   '.nmPvBy{margin:8px 0 0;font-size:14px;font-style:italic;color:#4d587a}.nmPvPlace{margin:4px 0 0;font-size:13px;color:#4d587a}.nmPvStory{margin-top:12px;font-size:15.5px;line-height:1.5;color:#101a3a}.nmPvStory .p{margin:0 0 10px;white-space:pre-wrap}.nmPvStory audio{width:100%;margin:0 0 10px}.nmPvMap{display:block;width:100%;border-radius:12px;margin-top:12px}' +
   '.nmMapBox{height:260px;border-radius:12px;overflow:hidden;margin:6px 0;border:1px solid #dbe4ec}' +
   '.nmRec{margin:-2px 0 12px;max-width:92%}.nmRecBtn{border:0;background:#0b6fb8;color:#fff;font:700 14px system-ui;border-radius:999px;padding:10px 16px;cursor:pointer}.nmRecBtn.alt{background:#e8f1f8;color:#0b4f82}.nmRecBtn:disabled{opacity:.5}' +
+  '.nmWiz{margin:0 0 12px;max-width:94%}.nmWizN{font-size:12px;font-weight:700;color:#4d587a;text-transform:uppercase;letter-spacing:.06em}.nmWizBar{height:5px;background:#e3ebf3;border-radius:9px;margin:6px 0 10px;overflow:hidden}.nmWizFill{height:100%;background:#0b6fb8;border-radius:9px}.nmWizQ{font:700 19px/1.25 Georgia,serif;color:#101a3a;margin:0 0 6px}.nmWizIn{width:100%;box-sizing:border-box;font:16px system-ui;padding:10px 12px;border:1px solid #c5d3e0;border-radius:10px;margin-top:8px;resize:vertical}.nmWizErr{color:#b3261e;font-size:14px;margin-top:8px}' +
   '.nmRecBox{background:#fff;border:1px solid #dbe4ec;border-radius:14px;padding:12px}.nmRecStat{font-size:14px;color:#33434f;margin-bottom:4px}.nmRecTime{font-size:22px;font-weight:800;color:#10222f;margin:2px 0 8px}.nmRecRow{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}' +
   '#nmHead{position:relative}' +
   '#nmPal{position:absolute;right:16px;bottom:3px;width:45px;height:60px;background:url(/nomad-mascot.webp?v=1) 100% 0/400% 100% no-repeat;cursor:pointer;-webkit-tap-highlight-color:transparent;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}' +
@@ -273,11 +274,11 @@
   function setAudio(u) { pendingAudio = u || ''; try { if (u) sessionStorage.setItem(AKEY, u); else sessionStorage.removeItem(AKEY); } catch (e) {} }
   function mkBtn(cls, text) { var b = document.createElement('button'); b.type = 'button'; b.className = cls; b.textContent = text; return b; }
   function addRecordOffer() {
-    var wrap = el('nmRec'), go = mkBtn('nmRecBtn', '\uD83C\uDF99 Record my story');
+    var wrap = el('nmRec'), go = mkBtn('nmRecBtn', '\u270D\uFE0F Share my story');
     wrap.appendChild(go); log.appendChild(wrap); scroll();
-    go.onclick = function () { go.style.display = 'none'; recPanel(wrap); };
+    go.onclick = function () { wrap.remove(); startWizard(); };
   }
-  function recPanel(wrap) {
+  function recPanel(wrap, onDone, onCancel) {
     var S = { mr: null, stream: null, chunks: [], t0: 0, timer: null, blob: null, url: '' }, MAXS = 300;
     var box = el('nmRecBox'), stat = el('nmRecStat', 'Tap start, tell your story, then tap stop. Up to 5 minutes.'), tm = el('nmRecTime', '0:00');
     var au = document.createElement('audio'); au.controls = true; au.style.cssText = 'display:none;width:100%;margin-top:8px';
@@ -307,13 +308,13 @@
       }).catch(function (err) { stat.textContent = err && err.name === 'NotAllowedError' ? 'Microphone permission was denied. Allow it in your browser settings and try again.' : 'Could not start the microphone.'; });
     };
     bAgain.onclick = fresh;
-    bX.onclick = function () { stop(); box.remove(); wrap.querySelector('.nmRecBtn').style.display = ''; };
+    bX.onclick = function () { stop(); box.remove(); if (onCancel) { onCancel(); return; } wrap.querySelector('.nmRecBtn').style.display = ''; };
     bUse.onclick = function () {
       if (!S.blob) return; bUse.disabled = bAgain.disabled = true; stat.textContent = 'Saving your recording...';
       var ext = (S.blob.type.split('/')[1] || 'webm').split(';')[0].split('+')[0];
       var path = 'nomad-audio-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.' + ext;
       fetch(SB_URL + '/storage/v1/object/story-media/' + path, { method: 'POST', headers: { apikey: SB_ANON, Authorization: 'Bearer ' + SB_ANON, 'Content-Type': S.blob.type || 'audio/webm' }, body: S.blob })
-        .then(function (r) { if (!r.ok) throw new Error('upload'); setAudio(SB_URL + '/storage/v1/object/public/story-media/' + path); box.remove(); add('a', 'Got your recording. One more step before I send it.'); ask('I recorded my story.'); })
+        .then(function (r) { if (!r.ok) throw new Error('upload'); setAudio(SB_URL + '/storage/v1/object/public/story-media/' + path); box.remove(); if (onDone) { onDone(); return; } add('a', 'Got your recording. One more step before I send it.'); ask('I recorded my story.'); })
         .catch(function () { bUse.disabled = bAgain.disabled = false; stat.textContent = 'Could not save the recording. Check your signal and try again.'; });
     };
   }
@@ -335,9 +336,12 @@
     });
   }
   function addPhotoOffer() {
-    var wrap = el('nmRec'), go = mkBtn('nmRecBtn', '\uD83D\uDCF7 Add a photo'), inp2 = document.createElement('input'), note = el('nmRecStat', '');
+    var wrap = el('nmRec'); log.appendChild(wrap); photoPicker(wrap, null);
+  }
+  function photoPicker(wrap, onDone) {
+    var go = mkBtn('nmRecBtn', '\uD83D\uDCF7 Add a photo'), inp2 = document.createElement('input'), note = el('nmRecStat', '');
     inp2.type = 'file'; inp2.accept = 'image/*'; inp2.style.display = 'none';
-    wrap.appendChild(go); wrap.appendChild(inp2); wrap.appendChild(note); log.appendChild(wrap); scroll();
+    wrap.appendChild(go); wrap.appendChild(inp2); wrap.appendChild(note); scroll();
     go.onclick = function () { inp2.click(); };
     inp2.onchange = function () {
       var f = inp2.files && inp2.files[0]; if (!f) return;
@@ -345,7 +349,7 @@
       shrinkPhoto(f).then(function (blob) {
         var path = 'nomad-img-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.jpg';
         return fetch(SB_URL + '/storage/v1/object/story-media/' + path, { method: 'POST', headers: { apikey: SB_ANON, Authorization: 'Bearer ' + SB_ANON, 'Content-Type': 'image/jpeg' }, body: blob })
-          .then(function (r) { if (!r.ok) throw new Error('upload'); setImage(SB_URL + '/storage/v1/object/public/story-media/' + path); wrap.remove(); add('a', 'Photo added.'); ask('I added a photo.'); });
+          .then(function (r) { if (!r.ok) throw new Error('upload'); setImage(SB_URL + '/storage/v1/object/public/story-media/' + path); if (onDone) { onDone(); return; } wrap.remove(); add('a', 'Photo added.'); ask('I added a photo.'); });
       }).catch(function () { go.disabled = false; note.textContent = 'Could not add that photo. Try another one.'; });
     };
   }
@@ -365,7 +369,7 @@
     wrap.appendChild(go); log.appendChild(wrap); scroll();
     go.onclick = function () { go.style.display = 'none'; mapPanel(wrap); };
   }
-  function mapPanel(wrap) {
+  function mapPanel(wrap, onDone) {
     var box = el('nmRecBox'), stat = el('nmRecStat', 'Tap the map where your story belongs, or use your location if you are there now.'), mapEl = el('nmMapBox');
     var row = el('nmRecRow'), bMe = mkBtn('nmRecBtn alt', 'Use my location'), bUse = mkBtn('nmRecBtn', 'Use this spot'), bX = mkBtn('nmRecBtn alt', 'Cancel');
     bUse.disabled = true; row.appendChild(bMe); row.appendChild(bUse); row.appendChild(bX);
@@ -395,13 +399,13 @@
     bUse.onclick = function () {
       if (!pt) return;
       if (pt.lat < 54.5 || pt.lat > 58.5 || pt.lng < -114.5 || pt.lng > -109.5) { stat.textContent = 'That is outside the Fort McMurray area. Move the pin closer.'; return; }
-      setPin(pt); if (map) map.remove(); box.remove(); add('a', 'Pinned on the map.'); ask('I placed my story on the map.');
+      setPin(pt); if (map) map.remove(); box.remove(); if (onDone) { onDone(); return; } add('a', 'Pinned on the map.'); ask('I placed my story on the map.');
     };
   }
 
   // ---- Preview: the finished story card, shown before anything is sent to Bob ----
   var confirmNext = false;
-  function addPreview(p) {
+  function addPreview(p, hooks) {
     var wrap = el('nmPvWrap'), card = el('nmPv'), im = el('nmPvImg');
     if (p.image) { var img = document.createElement('img'); img.src = p.image; img.alt = ''; im.appendChild(img); }
     var body = el('nmPvBody'), h = document.createElement('h3'); h.textContent = p.title || 'Your title';
@@ -421,8 +425,104 @@
     card.appendChild(im); card.appendChild(body); wrap.appendChild(card);
     var row = el('nmRecRow'), go = mkBtn('nmRecBtn', 'Send to Bob'), chg = mkBtn('nmRecBtn alt', 'Change something');
     row.appendChild(go); row.appendChild(chg); wrap.appendChild(row); log.appendChild(wrap); scroll();
-    go.onclick = function () { go.disabled = chg.disabled = true; confirmNext = true; ask('Yes, send it.'); };
-    chg.onclick = function () { go.disabled = chg.disabled = true; add('a', 'Sure. What would you like to change? You can also add a photo or a map spot.'); inp.focus(); };
+    go.onclick = function () { go.disabled = chg.disabled = true; if (hooks && hooks.send) { hooks.send(go, chg); return; } confirmNext = true; ask('Yes, send it.'); };
+    chg.onclick = function () { if (hooks && hooks.change) { go.disabled = chg.disabled = true; hooks.change(); return; } go.disabled = chg.disabled = true; add('a', 'Sure. What would you like to change? You can also add a photo or a map spot.'); inp.focus(); };
+  }
+
+
+  // ---- Share my story: a short guided form, one step at a time, ending in the finished card ----
+  var WIZ_API = API;
+  function startWizard() {
+    var W = { story: '', audio: false, place: '', title: '', author: '', ok: false, i: 0 };
+    setAudio(''); setImage(''); setPin(null);
+    var card = el('nmRecBox nmWiz'); log.appendChild(card);
+    var STEPS = 7;
+    function head(n, q, hint) {
+      card.innerHTML = '';
+      card.appendChild(el('nmWizN', 'Step ' + n + ' of ' + STEPS));
+      var bar = el('nmWizBar'), fill = el('nmWizFill'); fill.style.width = Math.round(n / STEPS * 100) + '%'; bar.appendChild(fill); card.appendChild(bar);
+      card.appendChild(el('nmWizQ', q)); if (hint) card.appendChild(el('nmRecStat', hint));
+    }
+    function err(msg) { var o = card.querySelector('.nmWizErr'); if (!o) { o = el('nmWizErr'); card.appendChild(o); } o.textContent = msg; }
+    function buttons(back, next, nextLabel, skip) {
+      var row = el('nmRecRow'); row.style.marginTop = '12px';
+      if (back) { var b = mkBtn('nmRecBtn alt', 'Back'); b.onclick = back; row.appendChild(b); }
+      if (skip) { var k = mkBtn('nmRecBtn alt', 'Skip'); k.onclick = skip; row.appendChild(k); }
+      if (next) { var n = mkBtn('nmRecBtn', nextLabel || 'Next'); n.onclick = next; row.appendChild(n); }
+      card.appendChild(row); scroll();
+    }
+    function field(multi, val, ph, max) {
+      var f = document.createElement(multi ? 'textarea' : 'input'); f.className = 'nmWizIn'; f.value = val || ''; f.placeholder = ph || ''; f.maxLength = max;
+      if (multi) f.rows = 7; card.appendChild(f); scroll(); return f;
+    }
+    function s1() {
+      head(1, 'Tell your story', 'Type it, paste one you already wrote, or record yourself telling it.');
+      var row = el('nmRecRow'), t = mkBtn('nmRecBtn', '⌨️ Type or paste'), r = mkBtn('nmRecBtn', '🎙 Record it');
+      row.appendChild(t); row.appendChild(r); card.appendChild(row);
+      t.onclick = function () { s1text(); };
+      r.onclick = function () { head(1, 'Record your story'); recPanel(card, function () { W.audio = true; W.story = ''; s2(); }, s1); };
+      scroll();
+    }
+    function s1text() {
+      head(1, 'Type or paste your story', 'In your own words. A few sentences is plenty.');
+      var f = field(true, W.story, 'Your story...', 4000); f.focus();
+      buttons(s1, function () { var v = f.value.trim(); if (v.length < 60) return err('Please add a little more detail, at least a couple of sentences.'); W.story = v; W.audio = false; s2(); }, 'Next');
+    }
+    function s2() {
+      head(2, 'What is the place called, and where is it?', 'For example: Birchwood Trails, off Confederation Way.');
+      var f = field(false, W.place, 'Place name and where', 100); f.focus();
+      buttons(function () { W.audio ? s1() : s1text(); }, function () { if (!f.value.trim()) return err('Please tell us the place.'); W.place = f.value.trim(); s3(); });
+    }
+    function s3() {
+      head(3, 'Give your story a title', 'Your own words, short is fine.');
+      var f = field(false, W.title, 'Title', 120); f.focus();
+      buttons(s2, function () { if (!f.value.trim()) return err('Please give it a title.'); W.title = f.value.trim(); s4(); });
+    }
+    function s4() {
+      head(4, 'What name should we show?', 'Your first name is fine. Or skip to stay anonymous.');
+      var f = field(false, W.author, 'Your name', 60);
+      buttons(s3, function () { W.author = f.value.trim(); s5(); }, 'Next', function () { W.author = ''; s5(); });
+    }
+    function s5() {
+      head(5, 'Is it okay for Bob to share it?', 'Bob reads every story first. If he likes it, he may share it on Beyond the Highway.');
+      var row = el('nmRecRow'), y = mkBtn('nmRecBtn', 'Yes, that is okay'), n = mkBtn('nmRecBtn alt', 'No, keep it private'), b = mkBtn('nmRecBtn alt', 'Back');
+      row.appendChild(y); row.appendChild(n); row.appendChild(b); card.appendChild(row);
+      y.onclick = function () { W.ok = true; s6(); };
+      n.onclick = function () { card.innerHTML = ''; card.appendChild(el('nmWizQ', 'No problem. Nothing was sent.')); card.appendChild(el('nmRecStat', 'Bob only sees stories he is allowed to share.')); setAudio(''); setImage(''); setPin(null); };
+      b.onclick = s4;
+    }
+    function s6() {
+      head(6, 'Add a photo?', 'Optional. A photo makes the story stand out.');
+      var hold = el('nmRec'); card.appendChild(hold);
+      photoPicker(hold, s7);
+      buttons(s5, null, '', s7);
+    }
+    function s7() {
+      head(7, 'Put it on the map?', 'Optional. Tap the map where your story belongs.');
+      var hold = el('nmRec'); card.appendChild(hold);
+      var go = mkBtn('nmRecBtn', '📍 Choose a spot'); hold.appendChild(go);
+      go.onclick = function () { go.style.display = 'none'; mapPanel(hold, finish); };
+      buttons(s6, null, '', finish);
+    }
+    function finish() {
+      card.remove();
+      var p = { title: W.title, author: W.author, place: W.place, story: W.story, image: pendingImage, audio: pendingAudio, lat: pendingPin ? pendingPin.lat : null, lng: pendingPin ? pendingPin.lng : null };
+      add('a', 'Here is how your story will look. Check it over, then tap Send.');
+      addPreview(p, {
+        change: function () { var c2 = el('nmRecBox nmWiz'); c2.appendChild(el('nmWizQ', 'What would you like to change?')); var row = el('nmRecRow'); [['Story', function () { W.audio ? s1() : s1text(); }], ['Place', s2], ['Title', s3], ['Name', s4], ['Photo', s6], ['Map', s7]].forEach(function (x) { var b = mkBtn('nmRecBtn alt', x[0]); b.onclick = function () { c2.remove(); card = el('nmRecBox nmWiz'); log.appendChild(card); x[1](); }; row.appendChild(b); }); c2.appendChild(row); log.appendChild(c2); scroll(); },
+        send: function (go, chg) {
+          go.textContent = 'Sending...';
+          fetch(WIZ_API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ story_form: { story: W.story, title: W.title, place: W.place, author: W.author, ok_to_publish: W.ok, audio_url: pendingAudio, image_url: pendingImage, pin_lat: pendingPin ? pendingPin.lat : null, pin_lng: pendingPin ? pendingPin.lng : null } }) })
+            .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, j: j }; }); })
+            .then(function (x) {
+              if (!x.ok) { go.textContent = 'Send to Bob'; go.disabled = chg.disabled = false; add('a', (x.j && x.j.error) || 'It could not be sent. Please try again.', 'err'); return; }
+              setAudio(''); setImage(''); setPin(null); go.parentNode.remove(); add('a', 'Sent! Thank you. Bob reads every story.'); save();
+            })
+            .catch(function () { go.textContent = 'Send to Bob'; go.disabled = chg.disabled = false; add('a', 'I could not connect. Check your signal and try again.', 'err'); });
+        }
+      });
+    }
+    s1();
   }
 
   function open() {
