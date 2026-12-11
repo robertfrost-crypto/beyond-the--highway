@@ -265,17 +265,21 @@ function startGems(){
   function showBubble(g, el, fresh){
     var msg = el.querySelector('.gcheck'); msg.style.fontWeight = ''; msg.innerHTML = '';
     var b = document.createElement('div'); b.className = 'gbubble';
-    b.innerHTML = '<b>' + (fresh ? 'You found it!' : 'You already found this one.') + '</b>Take a photo or a selfie with this hidden gem to keep in your scrapbook. Later you can turn it into a postcard.';
-    var cam = document.createElement('button'); cam.type = 'button'; cam.className = 'gcam'; cam.innerHTML = '\uD83D\uDCF7 Take a photo';
-    var inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.setAttribute('capture', 'environment'); inp.style.display = 'none';
-    cam.onclick = function(){ inp.click(); };
-    inp.onchange = function(){
-      var f = inp.files && inp.files[0]; if(!f) return; cam.disabled = true; cam.textContent = 'Saving...';
-      shrinkPhoto(f).then(function(d){ return addToScrapbook(g, d); }).then(function(){
-        b.innerHTML = '<b>Saved to your scrapbook \u2713</b>Nice one. <a href="stories.html#scrapbook" style="font-weight:700">Make it into a postcard</a>';
-      }).catch(function(){ cam.disabled = false; cam.innerHTML = '\uD83D\uDCF7 Take a photo'; var e = document.createElement('div'); e.textContent = 'Could not save that photo. Try again.'; e.style.cssText = 'color:#b3261e;margin-top:8px'; b.appendChild(e); });
-    };
-    b.appendChild(cam); b.appendChild(inp); msg.appendChild(b);
+    b.innerHTML = '<b>' + (fresh ? 'You found it!' : 'You already found this one.') + '</b>Take a selfie with this hidden gem, or a photo of it, to keep in your scrapbook. Later you can turn it into a postcard.';
+    function mkCam(label, facing){
+      var cam = document.createElement('button'); cam.type = 'button'; cam.className = 'gcam'; cam.style.marginRight = '8px'; cam.innerHTML = label;
+      var inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.setAttribute('capture', facing); inp.style.display = 'none';
+      cam.onclick = function(){ inp.value = ''; inp.click(); };
+      inp.onchange = function(){
+        var f = inp.files && inp.files[0]; if(!f) return; cam.disabled = true; cam.textContent = 'Saving...';
+        shrinkPhoto(f).then(function(d){ return addToScrapbook(g, d); }).then(function(){
+          b.innerHTML = '<b>Saved to your scrapbook \u2713</b>Nice one. <a href="stories.html#scrapbook" style="font-weight:700">Make it into a postcard</a>';
+        }).catch(function(){ cam.disabled = false; cam.innerHTML = label; var e = document.createElement('div'); e.textContent = 'Could not save that photo. Try again.'; e.style.cssText = 'color:#b3261e;margin-top:8px'; b.appendChild(e); });
+      };
+      b.appendChild(cam); b.appendChild(inp);
+    }
+    mkCam('\uD83E\uDD33 Selfie', 'user'); mkCam('\uD83D\uDCF7 Photo of the gem', 'environment');
+    msg.appendChild(b);
     try{ b.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }catch(e){}
   }
   function checkIn(g, el){
