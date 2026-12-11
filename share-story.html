@@ -80,7 +80,7 @@ audio{width:100%;margin-top:10px}
       <div class="body">
         <p class="note" style="margin-top:0">Write it, record it, or do both. Listeners can hear you tell it and readers can read it.</p>
         <h3 class="sub">Write it</h3><textarea id="storyText" placeholder="Type or paste your story. A few sentences is plenty."></textarea><p class="note">At least a couple of sentences if you are not recording.</p>
-        <h3 class="sub">Record it</h3><div id="recArea"></div>
+        <h3 class="sub">Record it or upload audio</h3><div id="recArea"></div>
       </div></section>
 
     <section class="sec" id="s-place"><div class="sh"><span class="tick">&#10003;</span><div><h2>2. The place</h2><small>Required. What it is called and where it is.</small></div></div>
@@ -156,15 +156,17 @@ audio{width:100%;margin-top:10px}
     var a=$('recArea');a.innerHTML='';
     if(S.audio){var au=document.createElement('audio');au.controls=true;au.src=S.audioLocal||S.audio;a.appendChild(au);var rw=mk('div','row');var ra=mk('button','btn alt','Record again'),rx=mk('button','btn alt','Remove');ra.type=rx.type='button';ra.onclick=function(){S.audio='';S.audioLocal='';showRec();refresh();};rx.onclick=ra.onclick;rw.appendChild(ra);rw.appendChild(rx);a.appendChild(rw);refresh();return;}
     var R={mr:null,stream:null,chunks:[],t0:0,timer:null,blob:null},MAXS=300;
-    var stat=mk('p','note','Tap start, tell your story, then tap stop. Up to 5 minutes.'),tm=mk('div','',' 0:00');tm.style.cssText='font-size:22px;font-weight:800;margin-top:6px';
+    var stat=mk('p','note','Tap start and tell your story (up to 5 minutes), or upload an audio file.'),tm=mk('div','',' 0:00');tm.style.cssText='font-size:22px;font-weight:800;margin-top:6px';
     var au2=document.createElement('audio');au2.controls=true;au2.style.display='none';
     var row=mk('div','row'),go=mk('button','btn','🎙 Start'),again=mk('button','btn alt','Record again'),use=mk('button','btn','Use this recording');
-    [go,again,use].forEach(function(b){b.type='button';});again.style.display='none';use.style.display='none';
-    row.appendChild(go);row.appendChild(again);row.appendChild(use);
+    var upl=mk('button','btn alt','&#128193; Upload audio file');upl.innerHTML='&#128193; Upload audio file';
+    var fin=document.createElement('input');fin.type='file';fin.accept='audio/*,.mp3,.m4a,.wav,.aac,.ogg,.oga,.opus,.flac,.caf';fin.style.display='none';
+    [go,again,use,upl].forEach(function(b){b.type='button';});again.style.display='none';use.style.display='none';
+    row.appendChild(go);row.appendChild(upl);row.appendChild(fin);row.appendChild(again);row.appendChild(use);
     a.appendChild(stat);a.appendChild(tm);a.appendChild(au2);a.appendChild(row);
     function release(){if(R.timer){clearInterval(R.timer);R.timer=null;}if(R.stream){R.stream.getTracks().forEach(function(t){t.stop();});R.stream=null;}}
     function stop(){if(R.mr&&R.mr.state!=='inactive')R.mr.stop();release();}
-    function fresh(){R.chunks=[];R.blob=null;au2.style.display='none';au2.removeAttribute('src');tm.textContent=' 0:00';go.style.display='';go.textContent='🎙 Start';again.style.display='none';use.style.display='none';stat.textContent='Tap start, tell your story, then tap stop. Up to 5 minutes.';}
+    function fresh(){R.chunks=[];R.blob=null;au2.style.display='none';au2.removeAttribute('src');tm.textContent=' 0:00';go.style.display='';upl.style.display='';fin.value='';go.textContent='🎙 Start';again.style.display='none';use.style.display='none';stat.textContent='Tap start and tell your story (up to 5 minutes), or upload an audio file.';}
     go.onclick=function(){
       if(R.mr&&R.mr.state==='recording')return stop();
       if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.MediaRecorder){stat.textContent='Recording does not work in this browser. Try Safari or Chrome, or type your story instead.';return;}
@@ -178,10 +180,20 @@ audio{width:100%;margin-top:10px}
         R.timer=setInterval(function(){var s=Math.floor((Date.now()-R.t0)/1000);tm.textContent=' '+Math.floor(s/60)+':'+('0'+(s%60)).slice(-2);if(s>=MAXS)stop();},250);
       }).catch(function(err){stat.textContent=err&&err.name==='NotAllowedError'?'Microphone permission was denied. Allow it in your browser settings and try again.':'Could not start the microphone.';});
     };
+    upl.onclick=function(){fin.value='';fin.click();};
+    fin.onchange=function(){
+      var f=fin.files&&fin.files[0];if(!f)return;
+      var nm=(f.name||'').toLowerCase(),okExt=/\.(mp3|m4a|wav|aac|ogg|oga|opus|flac|caf|weba)$/.test(nm);
+      if(/^video\//.test(f.type)||!(/^audio\//.test(f.type)||okExt)){stat.textContent='That looks like a video or another kind of file. Please pick an audio file such as an MP3 or M4A.';fin.value='';return;}
+      if(f.size>25*1024*1024){stat.textContent='That file is too big. Please keep it under 25 MB.';fin.value='';return;}
+      var map={mp3:'audio/mpeg',m4a:'audio/mp4',wav:'audio/wav',aac:'audio/aac',ogg:'audio/ogg',oga:'audio/ogg',opus:'audio/ogg',flac:'audio/flac',caf:'audio/x-caf',weba:'audio/webm'},e=(nm.split('.').pop()||'');
+      R.blob=/^audio\//.test(f.type)?f:new Blob([f],{type:map[e]||'audio/mpeg'});R.ext=e;
+      au2.src=URL.createObjectURL(R.blob);au2.style.display='';go.style.display='none';upl.style.display='none';again.style.display='';use.style.display='';stat.textContent='Listen back. Use it, or pick another.';
+    };
     again.onclick=fresh;
     use.onclick=function(){
       if(!R.blob)return;use.disabled=again.disabled=true;stat.textContent='Saving your recording...';
-      var ext=(R.blob.type.split('/')[1]||'webm').split(';')[0].split('+')[0];
+      var ext=R.ext&&/^[a-z0-9]{2,5}$/.test(R.ext)?R.ext:(R.blob.type.split('/')[1]||'webm').split(';')[0].split('+')[0];
       var path='nomad-audio-'+Date.now()+'-'+Math.random().toString(36).slice(2,8)+'.'+ext;
       fetch(SB_URL+'/storage/v1/object/story-media/'+path,{method:'POST',headers:{apikey:SB_ANON,Authorization:'Bearer '+SB_ANON,'Content-Type':R.blob.type||'audio/webm'},body:R.blob})
         .then(function(r){if(!r.ok)throw new Error('upload');S.audio=SB_URL+'/storage/v1/object/public/story-media/'+path;S.audioLocal=URL.createObjectURL(R.blob);showRec();refresh();})
