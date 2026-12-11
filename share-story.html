@@ -86,7 +86,7 @@ audio{width:100%;margin-top:10px}
       <div class="body"><input type="text" id="title" maxlength="120" placeholder="Title"></div></section>
 
     <section class="sec" id="s-name"><div class="sh"><span class="tick">&#10003;</span><div><h2>4. Your name and link</h2><small>Optional. Leave blank to stay anonymous.</small></div></div>
-      <div class="body"><input type="text" id="author" maxlength="60" placeholder="First name is fine"><input type="text" id="link" maxlength="300" inputmode="url" autocapitalize="none" placeholder="Link to more of your stories or books (optional)" style="margin-top:8px"><p class="note">Want more readers? Add a link to your other stories or books. If Bob shares your story, it shows under it so people can tap through.</p></div></section>
+      <div class="body"><input type="text" id="author" maxlength="60" placeholder="First name is fine"><input type="text" id="link" maxlength="300" inputmode="url" autocapitalize="none" autocorrect="off" spellcheck="false" value="https://" aria-label="Link to more of your stories or books" style="margin-top:8px"><p class="note">Want more readers? Add a link to your other stories or books. If Bob shares your story, it shows under it so people can tap through.</p></div></section>
 
     <section class="sec" id="s-ok"><div class="sh"><span class="tick">&#10003;</span><div><h2>5. Okay for Bob to share it?</h2><small>Required. Bob reads it first, then may share it on Beyond the Highway.</small></div></div>
       <div class="body"><div class="row" style="margin-top:0"><button class="btn alt" id="okYes" type="button">Yes, that is okay</button><button class="btn alt" id="okNo" type="button">No</button></div><div class="note" id="okNote"></div></div></section>
@@ -130,7 +130,7 @@ audio{width:100%;margin-top:10px}
   }
   var cache={imgSrc:'',imgEl:null,audSrc:'',audEl:null};
   function previewImg(src){if(cache.imgSrc!==src||!cache.imgEl){var im=document.createElement('img');im.alt='';im.src=src;cache.imgSrc=src;cache.imgEl=im;}return cache.imgEl;}
-  function previewAud(src){if(cache.audSrc!==src||!cache.audEl){var au=document.createElement('audio');au.controls=true;au.preload='metadata';au.src=src;cache.audSrc=src;cache.audEl=au;}return cache.audEl;}
+  function previewAud(src){if(cache.audSrc!==src||!cache.audEl){var au=document.createElement('audio');au.controls=true;au.preload='auto';au.setAttribute('playsinline','');au.src=src;au.style.width='100%';cache.audSrc=src;cache.audEl=au;}return cache.audEl;}
   function preview(){
     var pv=$('pv');while(pv.firstChild)pv.removeChild(pv.firstChild);
     if(S.image){var w=mk('div','pvImg');w.appendChild(previewImg(S.imageLocal||S.image));pv.appendChild(w);}
@@ -166,7 +166,7 @@ audio{width:100%;margin-top:10px}
       if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.MediaRecorder){stat.textContent='Recording does not work in this browser. Try Safari or Chrome, or type your story instead.';return;}
       navigator.mediaDevices.getUserMedia({audio:true}).then(function(stream){
         R.stream=stream;R.chunks=[];var mime='';
-        ['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg;codecs=opus','audio/ogg'].some(function(m){if(MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(m)){mime=m;return true;}});
+        ['audio/mp4;codecs=mp4a.40.2','audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus','audio/ogg'].some(function(m){if(MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(m)){mime=m;return true;}});
         R.mr=new MediaRecorder(stream,mime?{mimeType:mime}:{});
         R.mr.ondataavailable=function(e){if(e.data&&e.data.size)R.chunks.push(e.data);};
         R.mr.onstop=function(){R.blob=new Blob(R.chunks,{type:R.mr.mimeType||'audio/webm'});au2.src=URL.createObjectURL(R.blob);au2.style.display='';go.style.display='none';again.style.display='';use.style.display='';stat.textContent='Listen back. Use it, or record again.';};
@@ -190,7 +190,8 @@ audio{width:100%;margin-top:10px}
   $('place').oninput=function(){S.place=this.value;refresh();};
   $('title').oninput=function(){S.title=this.value;refresh();};
   $('author').oninput=function(){S.author=this.value;refresh();};
-  $('link').oninput=function(){S.link=this.value;refresh();};
+  $('link').oninput=function(){var v=this.value.replace(/\s/g,'');v=v.replace(/^(https?:\/\/)+(?=https?:\/\/)/i,'');if(!/^https?:\/\//i.test(v)){v='https://'+v.replace(/^[a-z]*:?\/*/i,'');}this.value=v;S.link=/^https?:\/\/$/i.test(v)?'':v;refresh();};
+  $('link').onfocus=function(){var el=this;setTimeout(function(){try{el.setSelectionRange(el.value.length,el.value.length);}catch(e){}},0);};
   function setOk(v){S.ok=v;$('okYes').classList.toggle('alt',!v);$('okNo').classList.toggle('alt',v||!(v===false));$('okNote').textContent=v?'':'Bob only reads stories he is allowed to share, so we cannot send this one. You can change your mind above.';if(v)$('okNote').textContent='';refresh();}
   $('okYes').onclick=function(){setOk(true);};
   $('okNo').onclick=function(){S.ok=false;$('okYes').classList.add('alt');$('okNo').classList.remove('alt');$('okNote').textContent='Bob only reads stories he is allowed to share, so this one cannot be sent. You can change your mind above.';refresh();};

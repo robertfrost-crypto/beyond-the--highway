@@ -296,7 +296,7 @@
       stopMic();
       navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
         S.stream = stream; S.chunks = [];
-        var mime = ''; ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus', 'audio/ogg'].some(function (m) { if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) { mime = m; return true; } });
+        var mime = ''; ['audio/mp4;codecs=mp4a.40.2', 'audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/ogg'].some(function (m) { if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) { mime = m; return true; } });
         S.mr = new MediaRecorder(stream, mime ? { mimeType: mime } : {});
         S.mr.ondataavailable = function (e) { if (e.data && e.data.size) S.chunks.push(e.data); };
         S.mr.onstop = function () {
