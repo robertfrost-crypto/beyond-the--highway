@@ -13,7 +13,7 @@
   '#nmHead{display:block;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;background:linear-gradient(135deg,#0b3a5c,#0b6fb8);color:#fff}' +
   '#nmHead b{font-size:18px}#nmHead small{display:block;opacity:.85;font-size:12.5px;margin-top:1px}' +
   '#nmNew{margin-left:auto;white-space:nowrap;border:0;background:rgba(255,255,255,.18);color:#fff;font:600 13px system-ui;border-radius:999px;padding:8px 12px;cursor:pointer}#nmClose{border:0;background:rgba(255,255,255,.18);color:#fff;font:600 13px system-ui;white-space:nowrap;border-radius:999px;padding:8px 12px;cursor:pointer}#nmTop{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}' +
-  '#nmLog{flex:1;overflow-y:auto;padding:14px;-webkit-overflow-scrolling:touch}' +
+  '#nmLog{flex:1;overflow-y:auto;padding:14px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}' +
   '.nmMsg{max-width:88%;margin:0 0 10px;padding:10px 13px;border-radius:16px;white-space:pre-wrap;word-wrap:break-word}' +
   '.nmMsg.u{margin-left:auto;background:#0b6fb8;color:#fff;border-bottom-right-radius:5px}' +
   '.nmMsg.a{background:#fff;border:1px solid #dbe4ec;border-bottom-left-radius:5px}' +
@@ -100,7 +100,8 @@
   // While the keyboard is up, shrink the sheet to the visible area. When it closes, go back to full screen.
   function fitKeyboard() {
     var v = window.visualViewport; if (!v) return;
-    if (v.height < window.innerHeight - 80) {
+    var ae = document.activeElement, typing = !!(ae && sheet.contains(ae) && /^(INPUT|TEXTAREA)$/.test(ae.tagName));
+    if (typing && v.height < window.innerHeight - 80) {
       sheet.style.bottom = 'auto'; sheet.style.top = v.offsetTop + 'px'; sheet.style.height = v.height + 'px';
       scroll();
     } else { sheet.style.top = ''; sheet.style.bottom = ''; sheet.style.height = ''; }
@@ -165,7 +166,7 @@
   }
   function addLinks(list) {
     (list || []).forEach(function (l) {
-      if (!l || !l.url || !/^(https?:|tel:)/i.test(l.url)) return;
+      if (!l || !l.url || !/^(https?:|tel:|onnow\.html$)/i.test(l.url)) return;
       var a = document.createElement('a'); a.className = 'nmAll'; a.href = l.url; a.textContent = l.label || 'Open'; a.style.margin = '0 0 12px';
       if (/^https?:/i.test(l.url)) { a.target = '_blank'; a.rel = 'noopener'; }
       log.appendChild(a);
