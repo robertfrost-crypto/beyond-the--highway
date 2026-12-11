@@ -18,6 +18,14 @@ async function sb(path, opts) {
   return r.status === 204 ? null : r.json().catch(() => null);
 }
 
+// History and events stories live in the Stories page's own list ('stories'). Ours are the ones with an id like c12.
+async function dropFromStories(id) {
+  const cur = await sb('bth_content?key=eq.stories&select=data');
+  const arr = cur && cur[0] && Array.isArray(cur[0].data) ? cur[0].data : null;
+  if (!arr || !arr.some(x => x && x.id === 'c' + id)) return;
+  await sb('bth_content?on_conflict=key', { method: 'POST', headers: Object.assign({ Prefer: 'resolution=merge-duplicates,return=minimal' }, H()), body: JSON.stringify({ key: 'stories', data: arr.filter(x => x && x.id !== 'c' + id) }) });
+}
+
 exports.handler = async function (event) {
   if (event.httpMethod === 'OPTIONS') return reply(204, {});
   if (event.httpMethod !== 'POST') return reply(405, { error: 'Use POST' });
@@ -28,7 +36,7 @@ exports.handler = async function (event) {
   if (lockedOut(ip)) return reply(429, { error: 'Too many wrong PINs. Try again later.' });
   if (String(b.pin || '') !== PIN) { noteFail(ip); return reply(401, { error: 'That PIN did not match.' }); }
   try {
-    const cols = 'id,created_at,kind,title,image_url,lat,lng,published_id,place,story,story_original,fixes,credit_name,author_link,ok_to_publish,audio_url,status,decided_at';
+    const cols = 'id,created_at,kind,title,image_url,lat,lng,published_id,place,story,story_original,fixes,credit_name,author_link,ok_to_publish,audio_url,status,decided_at,story_type';
     if (b.action === 'list') {
       const [open, done] = await Promise.all([
         sb(`nomad_submissions?status=eq.new&select=${cols}&order=created_at.desc&limit=100`),
@@ -51,6 +59,7 @@ exports.handler = async function (event) {
       const row = rows && rows[0];
       if (!row) return reply(404, { error: 'Not found' });
       if (row.kind === 'gem_story') {
+        await dropFromStories(id);
         const cur = await sb('bth_content?key=eq.community_gems&select=data');
         const data = cur && cur[0] && cur[0].data && typeof cur[0].data === 'object' ? cur[0].data : null;
         if (data && Array.isArray(data.items) && data.items.some(x => x && x.id === 'c' + id)) {
@@ -72,11 +81,12 @@ exports.handler = async function (event) {
       const rows = await sb(`nomad_submissions?id=eq.${id}&select=id,kind,image_url,audio_url,status`);
       const row = rows && rows[0];
       if (!row || row.kind !== 'gem_story') return reply(404, { error: 'Not found' });
+      const type = b.type === 'history' ? 'history' : 'gem';
+      const gid = 'c' + id;
       const cur = await sb('bth_content?key=eq.community_gems&select=data');
       const data = cur && cur[0] && cur[0].data && typeof cur[0].data === 'object' ? cur[0].data : {};
-      let items = Array.isArray(data.items) ? data.items : [];
-      const gid = 'c' + id;
-      items = items.filter(x => x && x.id !== gid);
+      let items = (Array.isArray(data.items) ? data.items : []).filter(x => x && x.id !== gid);
+      let hist = null;
       if (b.action === 'publish') {
         const clean = (v, max) => String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
         const title = clean(b.title, 120), story = clean(b.story, 4000), by = clean(b.author, 60), place = clean(b.place, 100);
@@ -85,12 +95,25 @@ exports.handler = async function (event) {
         const lat = Number(b.lat), lng = Number(b.lng);
         if (!title) return reply(400, { error: 'Add a title first.' });
         if (!story || (story.length < 20 && !row.audio_url)) return reply(400, { error: 'The story text is missing.' });
-        if (!(Number.isFinite(lat) && Number.isFinite(lng) && lat >= 54.5 && lat <= 58.5 && lng >= -114.5 && lng <= -109.5)) return reply(400, { error: 'Set the map spot first. It needs a latitude and longitude near Fort McMurray.' });
-        items.push({ id: gid, title, by, link, place, story, img: row.image_url || '', audio: row.audio_url || '', lat: Math.round(lat * 1e6) / 1e6, lng: Math.round(lng * 1e6) / 1e6, at: new Date().toISOString() });
+        if (type === 'gem') {
+          if (!(Number.isFinite(lat) && Number.isFinite(lng) && lat >= 54.5 && lat <= 58.5 && lng >= -114.5 && lng <= -109.5)) return reply(400, { error: 'Set the map spot first. It needs a latitude and longitude near Fort McMurray.' });
+          await dropFromStories(id);
+          items.push({ id: gid, title, by, link, place, story, img: row.image_url || '', audio: row.audio_url || '', lat: Math.round(lat * 1e6) / 1e6, lng: Math.round(lng * 1e6) / 1e6, at: new Date().toISOString() });
+        } else {
+          const sc = await sb('bth_content?key=eq.stories&select=data');
+          const arr = sc && sc[0] && Array.isArray(sc[0].data) ? sc[0].data : null;
+          if (!arr) return reply(502, { error: 'Could not read the Stories list. Try again.' });
+          hist = arr.filter(x => x && x.id !== gid);
+          const text = (story === 'Audio story. Listen to the recording.' ? '' : story) + (by ? '\n\nStory by ' + by : '') + (link ? '\n\nMore: ' + link : '');
+          hist.push({ id: gid, title, short_description: place, reference_image: row.image_url || '', map_link: '', story_title: title, story_text: text.trim(), story_image: '', audio_file: row.audio_url || '', status: 'published', sort_order: hist.reduce((m, x) => Math.max(m, (x && x.sort_order) || 0), 0) + 1 });
+        }
+      } else {
+        await dropFromStories(id);
       }
+      if (hist) await sb('bth_content?on_conflict=key', { method: 'POST', headers: Object.assign({ Prefer: 'resolution=merge-duplicates,return=minimal' }, H()), body: JSON.stringify({ key: 'stories', data: hist }) });
       await sb('bth_content?on_conflict=key', { method: 'POST', headers: Object.assign({ Prefer: 'resolution=merge-duplicates,return=minimal' }, H()), body: JSON.stringify({ key: 'community_gems', data: Object.assign({}, data, { items }) }) });
       const status = b.action === 'publish' ? 'published' : 'approved';
-      await sb(`nomad_submissions?id=eq.${id}`, { method: 'PATCH', headers: Object.assign({ Prefer: 'return=minimal' }, H()), body: JSON.stringify({ status, published_id: b.action === 'publish' ? gid : null, decided_at: new Date().toISOString() }) });
+      await sb(`nomad_submissions?id=eq.${id}`, { method: 'PATCH', headers: Object.assign({ Prefer: 'return=minimal' }, H()), body: JSON.stringify({ status, published_id: b.action === 'publish' ? gid : null, story_type: type, decided_at: new Date().toISOString() }) });
       return reply(200, { ok: true, status });
     }
     return reply(400, { error: 'Bad request' });

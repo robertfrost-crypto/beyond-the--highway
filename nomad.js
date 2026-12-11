@@ -434,7 +434,7 @@
   // ---- Share my story: a short guided form, one step at a time, ending in the finished card ----
   var WIZ_API = API;
   function startWizard() {
-    var W = { story: '', audio: false, place: '', title: '', author: '', ok: false, i: 0 };
+    var W = { type: 'gem', story: '', audio: false, place: '', title: '', author: '', ok: false, i: 0 };
     setAudio(''); setImage(''); setPin(null);
     var card = el('nmRecBox nmWiz'); log.appendChild(card);
     var STEPS = 7;
@@ -518,7 +518,7 @@
         change: function () { var c2 = el('nmRecBox nmWiz'); c2.appendChild(el('nmWizQ', 'What would you like to change?')); var row = el('nmRecRow'); [['Story', s1], ['Place', s2], ['Title', s3], ['Name', s4], ['Photo', s6], ['Map', s7]].forEach(function (x) { var b = mkBtn('nmRecBtn alt', x[0]); b.onclick = function () { c2.remove(); card = el('nmRecBox nmWiz'); log.appendChild(card); x[1](); }; row.appendChild(b); }); c2.appendChild(row); log.appendChild(c2); scroll(); },
         send: function (go, chg) {
           go.textContent = 'Sending...';
-          fetch(WIZ_API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ story_form: { story: W.story, title: W.title, place: W.place, author: W.author, ok_to_publish: W.ok, audio_url: pendingAudio, image_url: pendingImage, pin_lat: pendingPin ? pendingPin.lat : null, pin_lng: pendingPin ? pendingPin.lng : null } }) })
+          fetch(WIZ_API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ story_form: { story_type: W.type, story: W.story, title: W.title, place: W.place, author: W.author, ok_to_publish: W.ok, audio_url: pendingAudio, image_url: pendingImage, pin_lat: pendingPin ? pendingPin.lat : null, pin_lng: pendingPin ? pendingPin.lng : null } }) })
             .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, j: j }; }); })
             .then(function (x) {
               if (!x.ok) { go.textContent = 'Send to Bob'; go.disabled = chg.disabled = false; add('a', (x.j && x.j.error) || 'It could not be sent. Please try again.', 'err'); return; }
@@ -528,7 +528,16 @@
         }
       });
     }
-    s1();
+    function s0() {
+      card.innerHTML = '';
+      card.appendChild(el('nmWizQ', 'What kind of story is it?'));
+      card.appendChild(el('nmRecStat', 'A hidden gem goes on the Hidden Gems map. History and events goes in Stories. Bob can still change it.'));
+      var row = el('nmRecRow'); row.style.marginTop = '12px';
+      var a = mkBtn('nmRecBtn', 'A hidden gem'); a.onclick = function () { W.type = 'gem'; s1(); }; row.appendChild(a);
+      var b = mkBtn('nmRecBtn', 'History and events'); b.onclick = function () { W.type = 'history'; s1(); }; row.appendChild(b);
+      card.appendChild(row); scroll();
+    }
+    s0();
   }
 
   function open() {

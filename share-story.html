@@ -72,6 +72,10 @@ audio{width:100%;margin-top:10px}
   <div class="prog"><div class="progTxt" id="progTxt">0 of 4 required parts done</div><div class="bar"><div class="fill" id="fill"></div></div></div>
 
   <div id="form">
+    <section class="sec" id="s-type"><div class="sh"><span class="tick">&#10003;</span><div><h2>What kind of story is it?</h2><small>Pick one. Bob can still change it.</small></div></div>
+      <div class="body"><div class="row" style="margin-top:0"><button class="btn" id="tyGem" type="button">A hidden gem</button><button class="btn alt" id="tyHist" type="button">History and events</button></div>
+      <p class="note" id="tyNote">A spot, trail or small business most people miss. It goes on the Hidden Gems map.</p></div></section>
+
     <section class="sec" id="s-story"><div class="sh"><span class="tick">&#10003;</span><div><h2>1. Your story</h2><small>Required</small></div></div>
       <div class="body">
         <p class="note" style="margin-top:0">Write it, record it, or do both. Listeners can hear you tell it and readers can read it.</p>
@@ -111,7 +115,7 @@ audio{width:100%;margin-top:10px}
   var MB_TOKEN='pk.eyJ1IjoiYmV5b25kdGhlaHd5IiwiYSI6ImNtczkwOXh0azBqbmsyeHB4NHNqanA1dG8ifQ.-kQIDXdfDz9OYH-J-nhvIA';
   var API='/.netlify/functions/nomad';
   function $(i){return document.getElementById(i);}
-  var S={link:'',story:'',audio:'',place:'',title:'',author:'',ok:false,image:'',pin:null,mode:''};
+  var S={type:'gem',link:'',story:'',audio:'',place:'',title:'',author:'',ok:false,image:'',pin:null,mode:''};
 
   function mk(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e;}
   function setDone(id,on){$(id).classList.toggle('done',!!on);}
@@ -141,7 +145,7 @@ audio{width:100%;margin-top:10px}
     if(S.audio){st.appendChild(previewAud(S.audioLocal||S.audio));}
     if(S.story.trim())st.appendChild(mk('div','',S.story));else if(!S.audio)st.textContent='Your story will show here.';
     b.appendChild(st);
-    if(S.link.trim()){var lk=mk('p','pvPlace','');var la=mk('a','','More from '+(S.author.trim()||'this author')+' \u2192');la.href='#';la.onclick=function(e){e.preventDefault();};lk.appendChild(la);b.appendChild(lk);}
+    if(S.link.trim()){var lk=mk('p','pvPlace','');var la=mk('a','','More from '+(S.author.trim()||'this author')+' \u2192');la.href=S.link.trim();la.target='_blank';la.rel='noopener';lk.appendChild(la);b.appendChild(lk);}
     if(S.pin){var m=document.createElement('img');m.className='pvMap';m.alt='Map spot';m.src='https://api.mapbox.com/styles/v1/mapbox/outdoors-v12/static/pin-s+f2b134('+S.pin.lng+','+S.pin.lat+')/'+S.pin.lng+','+S.pin.lat+',13.5,0/600x220@2x?access_token='+MB_TOKEN;m.onerror=function(){m.remove();};b.appendChild(m);}
     pv.appendChild(b);
   }
@@ -185,6 +189,12 @@ audio{width:100%;margin-top:10px}
     };
     refresh();
   }
+
+  function setType(t){S.type=t;$('tyGem').classList.toggle('alt',t!=='gem');$('tyHist').classList.toggle('alt',t!=='history');
+    $('tyNote').textContent=t==='gem'?'A spot, trail or small business most people miss. It goes on the Hidden Gems map.':'A person, a moment or something that happened here. It goes in Stories.';
+    $('place').placeholder=t==='gem'?'Example: Birchwood Trails, off Confederation Way':'Example: The 1983 flood, or Syncrude Gate';preview_ph();}
+  function preview_ph(){refresh();}
+  $('tyGem').onclick=function(){setType('gem');};$('tyHist').onclick=function(){setType('history');};
 
   // ---- 2 to 5: text fields and permission ----
   $('place').oninput=function(){S.place=this.value;refresh();};
@@ -230,7 +240,7 @@ audio{width:100%;margin-top:10px}
   // ---- send ----
   $('send').onclick=function(){
     var b=this;b.disabled=true;b.textContent='Sending...';
-    fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({story_form:{story:S.story.trim(),title:S.title.trim(),place:S.place.trim(),author:S.author.trim(),author_link:S.link.trim(),ok_to_publish:S.ok,audio_url:S.audio,image_url:S.image,pin_lat:S.pin?S.pin.lat:null,pin_lng:S.pin?S.pin.lng:null}})})
+    fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({story_form:{story_type:S.type,story:S.story.trim(),title:S.title.trim(),place:S.place.trim(),author:S.author.trim(),author_link:S.link.trim(),ok_to_publish:S.ok,audio_url:S.audio,image_url:S.image,pin_lat:S.pin?S.pin.lat:null,pin_lng:S.pin?S.pin.lng:null}})})
       .then(function(r){return r.json().catch(function(){return {};}).then(function(j){return {ok:r.ok,j:j};});})
       .then(function(x){
         if(!x.ok){b.disabled=false;b.textContent='Send to Bob';var e=mk('div','err',(x.j&&x.j.error)||'It could not be sent. Please try again.');$('sendHint').textContent='';$('sendHint').appendChild(e);return;}

@@ -94,8 +94,9 @@
     c.appendChild(el('p', 'q', r.title || r.place || 'Hidden gem story'));
     c.appendChild(el('p', 'meta', new Date(r.created_at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })));
     var tags = el('div', 'who');
-    tag(tags, 'real', 'Hidden gem story');
-    if (live) tag(tags, 'many', 'Live on Hidden Gems');
+    var fTy = el('select'); [['gem', 'A hidden gem (Hidden Gems map)'], ['history', 'History and events (Stories)']].forEach(function (o) { var op = el('option', '', o[1]); op.value = o[0]; fTy.appendChild(op); }); fTy.value = r.story_type === 'history' ? 'history' : 'gem';
+    tag(tags, 'real', r.story_type === 'history' ? 'History and events' : 'Hidden gem story');
+    if (live) tag(tags, 'many', r.story_type === 'history' ? 'Live in Stories' : 'Live on Hidden Gems');
     tag(tags, r.ok_to_publish ? 'real' : 'junk', r.ok_to_publish ? 'Okay to share' : 'Not cleared to share');
     if (r.fixes && r.fixes.length) tag(tags, 'unclear', r.fixes.length + ' spelling fix' + (r.fixes.length > 1 ? 'es' : '') + ' they approved');
     if (r.audio_url) tag(tags, '', 'Has audio'); if (r.image_url) tag(tags, '', 'Has photo'); if (r.lat != null) tag(tags, '', 'Has map spot');
@@ -104,9 +105,9 @@
     fLk.value = r.author_link || ''; fLk.maxLength = 300; fLk.inputMode = 'url'; fT.value = r.title || ''; fT.maxLength = 120; fA.value = r.credit_name || ''; fA.maxLength = 60; fP.value = r.place || ''; fP.maxLength = 100;
     fS.value = r.story || ''; fS.maxLength = 4000; fLa.value = r.lat == null ? '' : r.lat; fLo.value = r.lng == null ? '' : r.lng; fLa.inputMode = fLo.inputMode = 'decimal';
     function field(label, input) { var d = el('div'); d.appendChild(el('label', '', label)); d.appendChild(input); return d; }
-    c.appendChild(field('Title', fT)); c.appendChild(field('Author name shown (leave blank for none)', fA)); c.appendChild(field('Link to their other stories or books (leave blank for none)', fLk)); c.appendChild(field('Place name', fP));
+    c.appendChild(field('Publish it as', fTy)); c.appendChild(field('Title', fT)); c.appendChild(field('Author name shown (leave blank for none)', fA)); c.appendChild(field('Link to their other stories or books (leave blank for none)', fLk)); c.appendChild(field('Place name', fP));
     c.appendChild(field('Story (their words. Fix typos only.)', fS));
-    var two = el('div', 'two'); two.appendChild(field('Latitude', fLa)); two.appendChild(field('Longitude', fLo)); c.appendChild(two);
+    var two = el('div', 'two'); two.id = 'geo'; two.appendChild(field('Latitude', fLa)); two.appendChild(field('Longitude', fLo)); c.appendChild(two);
     var maps = el('a', '', 'Check the spot in Google Maps'); maps.target = '_blank'; maps.rel = 'noopener'; c.appendChild(maps);
     if (r.fixes && r.fixes.length) {
       var d = document.createElement('details'); d.appendChild(el('summary', '', 'What they said before the fixes'));
@@ -125,10 +126,12 @@
       maps.style.display = isFinite(la) && isFinite(lo) ? '' : 'none';
     }
     [fT, fA, fP, fS, fLa, fLo, fLk].forEach(function (i) { i.addEventListener('input', paint); }); paint();
+    function typeUi() { var h = fTy.value === 'history'; two.style.display = h ? 'none' : ''; if (h) maps.style.display = 'none'; else paint(); }
+    fTy.addEventListener('change', typeUi); typeUi();
     var row = el('div', 'row'), msg = el('div', 'err');
     function send(action) {
       Array.prototype.forEach.call(row.querySelectorAll('button'), function (b) { b.disabled = true; });
-      call({ action: action, id: r.id, title: fT.value, author: fA.value, link: fLk.value, place: fP.value, story: fS.value, lat: fLa.value, lng: fLo.value }).then(function (x) {
+      call({ action: action, id: r.id, title: fT.value, author: fA.value, link: fLk.value, place: fP.value, story: fS.value, lat: fLa.value, lng: fLo.value, type: fTy.value }).then(function (x) {
         if (!x.ok) { msg.textContent = (x.j && x.j.error) || 'That did not work. Try again.'; Array.prototype.forEach.call(row.querySelectorAll('button'), function (b) { b.disabled = false; }); return; }
         load(true);
       });
