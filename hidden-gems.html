@@ -249,9 +249,12 @@ function startGems(){
     var msg = el.querySelector('.gcheck'), btn = el.querySelector('.gcheckin');
     if(found[g.id]){ msg.textContent = 'Already found. Nice.'; return; }
     if(!navigator.geolocation){ msg.textContent = 'This browser cannot read your location.'; return; }
-    btn.disabled = true; msg.textContent = 'Finding you...';
+    btn.disabled = true; btn.textContent = 'Checking...'; msg.style.fontWeight = '700'; msg.textContent = 'Finding you... If your phone asks to use your location, tap Allow.';
+    try{ msg.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }catch(e){}
+    var settled = false, dog = setTimeout(function(){ if(settled) return; settled = true; btn.disabled = false; btn.textContent = 'I\u2019m here'; msg.textContent = 'Your phone did not answer with a location. Check that Location Services is on for your browser, then tap I\u2019m here again.'; }, 25000);
+    function fin(){ settled = true; clearTimeout(dog); btn.disabled = false; btn.textContent = 'I\u2019m here'; }
     navigator.geolocation.getCurrentPosition(function(pos){
-      btn.disabled = false;
+      if(settled) return; fin();
       var me = { lat: pos.coords.latitude, lng: pos.coords.longitude }, acc = Math.min(pos.coords.accuracy || 0, 100);
       here = me;
       var d = dist(me, g), need = (g.radius || 90);
@@ -262,7 +265,7 @@ function startGems(){
       } else {
         msg.textContent = 'You are about ' + fmt(d) + ' away. Get within about ' + fmt(need) + ' and try again.' + (acc > 40 ? ' Your GPS is rough right now (about ' + Math.round(acc) + ' m).' : '');
       }
-    }, function(e){ btn.disabled = false; msg.textContent = geoErr(e); }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 5000 });
+    }, function(e){ if(settled) return; fin(); msg.textContent = geoErr(e); }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 5000 });
   }
 
   /* ---- map ---- */
