@@ -2305,7 +2305,7 @@ function renderHome() {
 
       ${(nStories && nChallenges) ? `
         <div style="display:flex; gap:8px; margin:6px 0 14px;">
-          <button class="btn ${_homeTab === 'story' ? '' : 'ghost'}" style="flex:1;" onclick="setHomeTab('story')">📖 Stories (${nStories})</button>
+          <button class="btn ${_homeTab === 'story' ? '' : 'ghost'}" style="flex:1;" onclick="setHomeTab('story')">📖 Local Stories (${nStories})</button>
           <button class="btn ${_homeTab === 'challenge' ? '' : 'ghost'}" style="flex:1;" onclick="setHomeTab('challenge')">🎯 Challenges (${nChallenges})</button>
         </div>
         ${_homeTab === 'challenge' ? `<p style="color:var(--ink-soft); margin:-4px 0 12px;">Hunts. Find the spot, line up the shot, or answer the question to open the story.</p>` : ''}
@@ -2358,7 +2358,7 @@ function renderStoryDetail() {
   app.innerHTML = topbar() + `
     <div class="page">
       <button class="back-btn" onclick="nav('home')">← All stories</button>
-      <div class="eyebrow">${plain ? 'Story' : 'Challenge'}</div>
+      <div class="eyebrow">${plain ? 'Local Story' : 'Challenge'}</div>
       <h1>${escapeHtml(story.title)}</h1>
       ${(story.story_image || story.reference_image) ? `
         <div class="story-hero" style="background-image:url('${story.story_image || story.reference_image}'); margin-bottom:14px;"></div>
