@@ -1468,6 +1468,12 @@ async function saveStoriesAsync(arr) {
   return store.setSync('stories', arr);
 }
 function getStory(id) { return loadStories().find(s => s.id === id); }
+// A "challenge" is a hunt: line up a photo, find the spot, or answer a question before the story opens.
+// A plain "story" just opens and reads. An explicit kind wins; otherwise a story with any of those extras is a challenge.
+function storyKind(s) {
+  if (s && (s.kind === 'story' || s.kind === 'challenge')) return s.kind;
+  return (s && (s.reference_image || s.geocache || s.trivia)) ? 'challenge' : 'story';
+}
 function uid() { return Math.random().toString(36).slice(2, 10); }
 
 // ---------- Scrapbook ----------
@@ -2274,11 +2280,17 @@ function renderProgressTrail() {
 // ---------- HOME ----------
 // Pagination state for "show more"
 let _visibleCount = 4;
+let _homeTab = 'story';
+function setHomeTab(t) { _homeTab = t; _visibleCount = 4; renderHome(); }
 
 function renderHome() {
-  const stories = loadStories()
+  const all = loadStories()
     .filter(s => s.status === 'published')
     .sort((a,b) => (a.sort_order||0) - (b.sort_order||0));
+  const nStories = all.filter(s => storyKind(s) === 'story').length, nChallenges = all.length - nStories;
+  if (_homeTab === 'challenge' && !nChallenges) _homeTab = 'story';
+  if (_homeTab === 'story' && !nStories && nChallenges) _homeTab = 'challenge';
+  const stories = all.filter(s => storyKind(s) === _homeTab);
   const shown = stories.slice(0, _visibleCount);
   const remaining = stories.length - shown.length;
 
@@ -2290,6 +2302,14 @@ function renderHome() {
       </div>
 
       ${renderProgressTrail()}
+
+      ${(nStories && nChallenges) ? `
+        <div style="display:flex; gap:8px; margin:6px 0 14px;">
+          <button class="btn ${_homeTab === 'story' ? '' : 'ghost'}" style="flex:1;" onclick="setHomeTab('story')">📖 Stories (${nStories})</button>
+          <button class="btn ${_homeTab === 'challenge' ? '' : 'ghost'}" style="flex:1;" onclick="setHomeTab('challenge')">🎯 Challenges (${nChallenges})</button>
+        </div>
+        ${_homeTab === 'challenge' ? `<p style="color:var(--ink-soft); margin:-4px 0 12px;">Hunts. Find the spot, line up the shot, or answer the question to open the story.</p>` : ''}
+      ` : ''}
 
       ${stories.length === 0 ? `
         <div class="empty-state">
@@ -2332,11 +2352,13 @@ function showMoreStories() {
 function renderStoryDetail() {
   const story = getStory(state.storyId);
   if (!story) return nav('home');
+  const plain = storyKind(story) === 'story';
+  if (plain) markVisited(state.storyId);
 
   app.innerHTML = topbar() + `
     <div class="page">
       <button class="back-btn" onclick="nav('home')">← All stories</button>
-      <div class="eyebrow">Story</div>
+      <div class="eyebrow">${plain ? 'Story' : 'Challenge'}</div>
       <h1>${escapeHtml(story.title)}</h1>
       ${(story.story_image || story.reference_image) ? `
         <div class="story-hero" style="background-image:url('${story.story_image || story.reference_image}'); margin-bottom:14px;"></div>
@@ -2349,7 +2371,7 @@ function renderStoryDetail() {
         </div>
       ` : ''}
 
-      ${(!state.storyUnlocked && story.geocache) ? `
+      ${((!plain && !state.storyUnlocked) && story.geocache) ? `
         <div class="divider"></div>
         <h3>🧭 Find this spot</h3>
         <p>Walk toward the location, then check in to see how close you are.</p>
@@ -2371,7 +2393,7 @@ function renderStoryDetail() {
         </div>
       ` : ''}
 
-      ${(!state.storyUnlocked && story.trivia) ? `
+      ${((!plain && !state.storyUnlocked) && story.trivia) ? `
         <div class="divider"></div>
         <h3>❓ Or answer this instead</h3>
         <p>${escapeHtml(story.trivia.question)}</p>
@@ -2384,7 +2406,7 @@ function renderStoryDetail() {
         ${state.triviaResult === 'incorrect' ? `<div class="match-result fail">Not quite — the correct answer is highlighted above.</div>` : ''}
       ` : ''}
 
-      ${!state.storyUnlocked ? `
+      ${(!plain && !state.storyUnlocked) ? `
         <div class="divider"></div>
         ${story.reference_image ? `
           <h3>What you're looking for</h3>
@@ -2993,6 +3015,14 @@ function renderAdminStory() {
       </div>
 
       <div class="field">
+        <label>Type</label>
+        <select id="s_kind">
+          <option value="story" ${storyKind(story) === 'story' ? 'selected' : ''}>Story (opens and reads, no photo match)</option>
+          <option value="challenge" ${storyKind(story) === 'challenge' ? 'selected' : ''}>Challenge (hunt: photo match, find the spot or trivia)</option>
+        </select>
+      </div>
+
+      <div class="field">
         <label>Short description (shown on the card)</label>
         <textarea id="s_short_description" rows="2">${escapeHtml(story.short_description || '')}</textarea>
       </div>
@@ -3247,6 +3277,7 @@ function captureStoryFormFields(story) {
   if (!story || !document.getElementById('s_title')) return;
   story.title = document.getElementById('s_title').value.trim() || 'Untitled';
   story.short_description = document.getElementById('s_short_description').value.trim();
+  const kindEl = document.getElementById('s_kind'); if (kindEl) story.kind = kindEl.value === 'challenge' ? 'challenge' : 'story';
   let rawMapLink = document.getElementById('s_map_link').value.trim();
   // Auto-convert raw coordinates (e.g. "56.7336, -111.3790" or "56.7336° N, 111.3790° W") to Google Maps URL
   if (rawMapLink && !rawMapLink.startsWith('http')) {
