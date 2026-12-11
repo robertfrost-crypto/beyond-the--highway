@@ -45,6 +45,11 @@
   .note.ok{color:var(--green-1)} .note.err{color:#f3a98c}
   .hide{display:none}
   .needs{border-left:5px solid #f5c542 !important}
+  /* lit-up alert on the Nomad / claims review buttons */
+  .alertDot{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;padding:0 7px;margin-left:8px;border-radius:999px;background:#f5c542;color:#3b2a00;font-weight:900;font-size:.8rem;vertical-align:middle;box-shadow:0 0 0 0 rgba(245,197,66,.7);animation:alertPulse 1.6s infinite}
+  .alertDot::before{content:"\1F514";margin-right:4px;font-size:.78rem}
+  a.hasAlert{border-left:5px solid #f5c542 !important;box-shadow:0 0 14px rgba(245,197,66,.55)}
+  @keyframes alertPulse{0%{box-shadow:0 0 0 0 rgba(245,197,66,.75)}70%{box-shadow:0 0 0 10px rgba(245,197,66,0)}100%{box-shadow:0 0 0 0 rgba(245,197,66,0)}}
   .needsHead{border-left:5px solid #f5c542}
   #reviewSummary{font-size:1.05rem;margin:4px 0 0}
   .row{display:flex; gap:10px} .row .btn{flex:1}
@@ -3315,6 +3320,32 @@
     }
   }
   setInterval(run, 1500);
+})();
+</script>
+<script>
+/* Lights up the review buttons that have something waiting (new Nomad stories, feedback flags, link requests). */
+(function(){
+  var ITEMS = [
+    ['nomad-submissions.html','/.netlify/functions/nomad-submissions-admin','new from visitors'],
+    ['nomad-feedback.html','/.netlify/functions/nomad-feedback-admin','to review'],
+    ['claims.html','/.netlify/functions/claim-admin','waiting']
+  ];
+  function paint(href, n, what){
+    var a = document.querySelector('a[href="' + href + '"]'); if(!a) return;
+    var old = a.querySelector('.alertDot'); if(old) old.remove();
+    a.classList.toggle('hasAlert', n > 0);
+    if(n > 0){ var d = document.createElement('span'); d.className = 'alertDot'; d.textContent = n; d.title = n + ' ' + what; a.appendChild(d); }
+  }
+  function check(){
+    ITEMS.forEach(function(it){
+      fetch(it[1], { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ pin:'2005', action:'list' }) })
+        .then(function(r){ return r.ok ? r.json() : null; })
+        .then(function(j){ if(j && Array.isArray(j.open)) paint(it[0], j.open.length, it[2]); })
+        .catch(function(){});
+    });
+  }
+  check(); setInterval(check, 60000);
+  document.addEventListener('visibilitychange', function(){ if(!document.hidden) check(); });
 })();
 </script>
 </body>
