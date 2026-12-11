@@ -113,14 +113,34 @@
       var d = document.createElement('details'); d.appendChild(el('summary', '', 'What they said before the fixes'));
       d.appendChild(el('div', 'ans', r.story_original || '')); d.appendChild(el('div', 'meta', r.fixes.map(function (f) { return f.from + ' became ' + f.to; }).join(', '))); c.appendChild(d);
     }
+    if (r.image_url || r.audio_url) {
+      c.appendChild(el('div', 'pvlabel', 'Check what they sent before publishing'));
+      var rm = el('div', 'rmedia');
+      if (r.image_url) {
+        var big = document.createElement('img'); big.alt = 'Photo they sent'; big.src = r.image_url; big.style.cssText = 'display:block;width:100%;max-height:480px;object-fit:contain;background:#eef2f6;border-radius:12px';
+        big.onerror = function () { big.style.display = 'none'; note.textContent = 'The photo did not load. Tap Open the photo, or try again in a moment.'; };
+        rm.appendChild(big);
+        var note = el('div', 'meta', ''); var op = el('a', '', 'Open the photo full size'); op.href = r.image_url; op.target = '_blank'; op.rel = 'noopener'; op.style.cssText = 'display:inline-block;margin:6px 12px 0 0;font-weight:700'; rm.appendChild(op); rm.appendChild(note);
+      }
+      if (r.audio_url) {
+        var au = document.createElement('audio'); au.controls = true; au.preload = 'metadata'; au.src = r.audio_url; au.style.cssText = 'width:100%;margin-top:10px'; rm.appendChild(au);
+        var oa = el('a', '', 'Open the recording'); oa.href = r.audio_url; oa.target = '_blank'; oa.rel = 'noopener'; oa.style.cssText = 'display:inline-block;margin-top:6px;font-weight:700'; rm.appendChild(oa);
+      }
+      c.appendChild(rm);
+    }
     c.appendChild(el('div', 'pvlabel', 'How it will look'));
     var pv = el('div', 'pv'); c.appendChild(pv);
     function esc(t) { return String(t).replace(/[&<>"]/g, function (x) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[x]; }); }
+    var pvImg = null, pvAud = null;
+    if (r.image_url) { pvImg = document.createElement('img'); pvImg.alt = ''; pvImg.decoding = 'async'; pvImg.src = r.image_url; }
+    if (r.audio_url) { pvAud = document.createElement('audio'); pvAud.controls = true; pvAud.preload = 'metadata'; pvAud.src = r.audio_url; }
     function paint() {
       var story = fS.value.trim(), audioOnly = r.audio_url && story === 'Audio story. Listen to the recording.';
-      pv.innerHTML = '<article class="gem"><div class="gimg">' + (r.image_url ? '<img src="' + esc(r.image_url) + '" alt="">' : '') + '</div><div class="gb"><h3>' + esc(fT.value.trim() || 'Your title') + '</h3>' +
+      pv.innerHTML = '<article class="gem"><div class="gimg"></div><div class="gb"><h3>' + esc(fT.value.trim() || 'Your title') + '</h3>' +
         (fA.value.trim() ? '<p class="gby">Story by ' + esc(fA.value.trim()) + '</p>' : '') + '<p class="gd">' + esc(fP.value.trim() || 'A story from a local.') + '</p>' +
-        '<div class="gstory">' + (fLk.value.trim() ? '<p><a href="' + esc(/^https?:\/\//i.test(fLk.value.trim()) ? fLk.value.trim() : 'https://' + fLk.value.trim()) + '" target="_blank" rel="noopener">More from ' + esc(fA.value.trim() || 'this author') + '</a></p>' : '') + (r.audio_url ? '<audio controls preload="none" src="' + esc(r.audio_url) + '"></audio>' : '') + (audioOnly || !story ? '' : '<p>' + esc(story) + '</p>') + '</div></div></article>';
+        '<div class="gstory">' + (fLk.value.trim() ? '<p><a href="' + esc(/^https?:\/\//i.test(fLk.value.trim()) ? fLk.value.trim() : 'https://' + fLk.value.trim()) + '" target="_blank" rel="noopener">More from ' + esc(fA.value.trim() || 'this author') + '</a></p>' : '') + '<span class="aslot"></span>' + (audioOnly || !story ? '' : '<p>' + esc(story) + '</p>') + '</div></div></article>';
+      var gi = pv.querySelector('.gimg'); if (gi && pvImg) gi.appendChild(pvImg);
+      var asl = pv.querySelector('.aslot'); if (asl && pvAud) asl.appendChild(pvAud);
       var la = parseFloat(fLa.value), lo = parseFloat(fLo.value);
       maps.href = isFinite(la) && isFinite(lo) ? 'https://www.google.com/maps/search/?api=1&query=' + la + ',' + lo : '#';
       maps.style.display = isFinite(la) && isFinite(lo) ? '' : 'none';
