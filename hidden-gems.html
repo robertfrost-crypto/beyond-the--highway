@@ -379,6 +379,16 @@ function startGems(){
   }catch(e){ go(); }
 })();
 </script>
+<script>
+/* The Nomad button floats over the page. While a finger is on the map it steps aside so it never covers the map, then comes back. */
+(function(){
+  var w = document.querySelector('.gmapwrap'), t = null;
+  function btn(){ return document.getElementById('nmBtn'); }
+  function hide(){ clearTimeout(t); var b = btn(); if(b){ b.style.transition = 'opacity .15s'; b.style.opacity = '0'; b.style.pointerEvents = 'none'; } }
+  function show(){ clearTimeout(t); t = setTimeout(function(){ var b = btn(); if(b){ b.style.opacity = ''; b.style.pointerEvents = ''; } }, 1200); }
+  if(w){ w.addEventListener('touchstart', hide, { passive: true }); ['touchend','touchcancel'].forEach(function(e){ w.addEventListener(e, show, { passive: true }); }); }
+})();
+</script>
 <script src="visitor-tracker.js" defer></script>
 <script src="install-guide.js" defer></script>
 <script src="nomad.js" defer></script>
