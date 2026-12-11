@@ -239,7 +239,7 @@
     </a>
 <a class="tile wide" href="onnow.html"><span class="tile-img"><img src="assets/cards/onnow.webp" alt="" loading="lazy" decoding="async" width="900" height="380"></span>
       <span class="tile-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></span>
-      <span class="tile-text"><span class="tile-title">On Now</span><span class="tile-sub">Live on stage this weekend — theatre, concerts and shows, courtesy of On Stage Productions (Mike Jones).</span></span>
+      <span class="tile-text"><span class="tile-title">On Now</span><span class="tile-sub" id="onnowSub">Live on stage this weekend — theatre, concerts and shows, courtesy of On Stage Productions (Mike Jones).</span></span>
       <span class="tile-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span>
     </a>
 
@@ -662,6 +662,47 @@
     else window.prompt('Copy this link', URL_);
   });
 })();
+</script>
+<script>
+  // ---- On Now tile: if the weekly schedule has something on today, the tile says "On tonight: ..." (Fort McMurray time).
+  // Anything unclear leaves the normal tile text alone.
+  (function(){
+    var sub=document.getElementById('onnowSub'); if(!sub) return;
+    var URL_='https://ceipylnjdidjqidamkpw.supabase.co';
+    var KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNlaXB5bG5qZGlkanFpZGFta3B3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODMyOTQ1MjAsImV4cCI6MjA5ODg3MDUyMH0.TGZYRcjscN3ysRfTT5iHSl2pTOIhvMF6dCd-elm7L7g';
+    var DAYS=['sun','mon','tue','wed','thu','fri','sat'], MON=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+    function nowYMM(){
+      var p=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Edmonton',year:'numeric',month:'numeric',day:'numeric',weekday:'short'}).formatToParts(new Date()), o={};
+      p.forEach(function(x){o[x.type]=x.value;});
+      return {y:+o.year,m:+o.month-1,d:+o.day,w:DAYS.indexOf(o.weekday.slice(0,3).toLowerCase())};
+    }
+    function inRange(r,t){
+      var m=/([A-Za-z]{3})[a-z]* (\d+)\s*[\u2013-]\s*(?:([A-Za-z]{3})[a-z]* )?(\d+),? (\d{4})/.exec(String(r||'')); if(!m) return true;
+      var m1=MON.indexOf(m[1].toLowerCase()), m2=m[3]?MON.indexOf(m[3].toLowerCase()):m1; if(m1<0||m2<0) return true;
+      var a=new Date(+m[5],m1,+m[2]).getTime(), b=new Date(+m[5],m2,+m[4]).getTime(), c=new Date(t.y,t.m,t.d).getTime();
+      return c>=a&&c<=b;
+    }
+    function isToday(d,t){
+      d=String(d||'').toLowerCase(); if(!d||d.indexOf('ongoing')>-1) return false;
+      var dm=/(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.? (\d{1,2})/.exec(d);
+      if(dm) return MON.indexOf(dm[1])===t.m && +dm[2]===t.d;
+      var me=DAYS[t.w], rng=/(sun|mon|tue|wed|thu|fri|sat)[a-z]*\s*-\s*(sun|mon|tue|wed|thu|fri|sat)/.exec(d);
+      if(rng){ var i=DAYS.indexOf(rng[1]), j=DAYS.indexOf(rng[2]); for(var k=i;;k=(k+1)%7){ if(DAYS[k]===me) return true; if(k===j) break; } }
+      return new RegExp('\\b'+me).test(d);
+    }
+    fetch(URL_+'/rest/v1/bth_content?key=eq.onnow_content&select=data',{headers:{apikey:KEY,Authorization:'Bearer '+KEY}})
+      .then(function(r){return r.ok?r.json():[];})
+      .then(function(rows){
+        var data=rows&&rows[0]&&rows[0].data; if(!data||!Array.isArray(data.venues)) return;
+        var t=nowYMM(); if(!inRange(data.range,t)) return;
+        var list=[];
+        data.venues.forEach(function(v){ (v.events||[]).forEach(function(e){ if(e&&e.n&&isToday(e.d,t)) list.push({n:String(e.n),v:String(v.venue||'')}); }); });
+        if(!list.length) return;
+        var f=list[0], txt='On tonight: '+f.n+(f.v?' at '+f.v:'');
+        if(list.length>1) txt+=' and '+(list.length-1)+' more';
+        sub.textContent=txt+'.';
+      }).catch(function(){});
+  })();
 </script>
 </body>
 </html>
