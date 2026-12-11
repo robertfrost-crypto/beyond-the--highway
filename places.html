@@ -482,12 +482,16 @@ const BOOST=(_qs.get('boost')||'').split(',').map(x=>x.toLowerCase().trim()).fil
 const BOOST_LABEL=(_qs.get('boost')||'').split(',')[0].trim();
 const DEEP = { from:_qs.get('from')==='onnow', title:_qs.get('place')||'', menu:_qs.get('menu')==='1', scrolled:false, menuShown:false, done:false, until:Date.now()+8000 };
 if (DEEP.from) { const _b=document.getElementById('backToOnNow'); if(_b) _b.classList.remove('hidden'); }
+let _deepMoved=false; ['touchstart','wheel','keydown','mousedown'].forEach(e=>addEventListener(e,()=>{_deepMoved=true;},{passive:true,once:true}));
+function deepScroll(first){ if(_deepMoved||DEEP.done) return; let w=null; document.querySelectorAll('.facility-wrap').forEach(x=>{ if(!w && x.dataset.trackTitle===DEEP.title) w=x; }); if(w) w.scrollIntoView({behavior:first?'smooth':'auto',block:'start'}); }
 function applyDeepLink(){
   if(!DEEP.title || DEEP.done || Date.now()>DEEP.until) return;
   let w=null; document.querySelectorAll('.facility-wrap').forEach(x=>{ if(!w && x.dataset.trackTitle===DEEP.title) w=x; });
   if(!w) return;
   w.classList.add('open'); const row=w.querySelector('.facility'); if(row) row.setAttribute('aria-expanded','true');
-  if(!DEEP.scrolled){ DEEP.scrolled=true; setTimeout(()=>w.scrollIntoView({behavior:'smooth',block:'start'}),60); }
+  // Scroll now, then again as images and re-renders shift the layout, until the visitor touches the page.
+  if(!DEEP.scrolled){ DEEP.scrolled=true; setTimeout(()=>deepScroll(true),60); [500,1200,2500].forEach(t=>setTimeout(()=>deepScroll(false),t)); }
+  else if(!_deepMoved) setTimeout(()=>deepScroll(false),30);
   if(DEEP.menu && !DEEP.menuShown){
     const it=items.find(x=>x.title===DEEP.title); const c=(it&&it.cardId&&CARDS[it.cardId])||null;
     if(c && hasMenu(c)){ DEEP.menuShown=true; openMenu(DEEP.title,c); }
