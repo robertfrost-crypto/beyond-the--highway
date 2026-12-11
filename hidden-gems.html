@@ -54,6 +54,11 @@
 .gem .gcheck{margin-top:12px;font-size:14px;color:var(--ink);line-height:1.35;min-height:1em}
 .gbtn[disabled]{opacity:.55}
 .gpromo{margin:18px 0 4px;padding:14px 16px;border-radius:16px;background:#fff7e0;border:1px solid #e2c36a}.gpromo b{display:block;font-size:16px;margin-bottom:4px}.gpromo p{margin:0 0 10px;font-size:14px;line-height:1.4;color:var(--ink)}
+.gbubble{position:relative;margin-top:14px;padding:12px 14px;border-radius:16px;background:#e8f7ee;border:1px solid #1f9d55;color:var(--ink);font-size:14px;line-height:1.4}
+.gbubble:before{content:"";position:absolute;top:-8px;left:30px;width:14px;height:14px;background:#e8f7ee;border-left:1px solid #1f9d55;border-top:1px solid #1f9d55;transform:rotate(45deg)}
+.gbubble b{display:block;font-size:15px;margin-bottom:2px}
+.gcam{display:inline-flex;align-items:center;gap:8px;margin-top:10px;padding:12px 18px;border:0;border-radius:999px;background:#1f9d55;color:#fff;font:700 15px system-ui,sans-serif;cursor:pointer}
+.gcam[disabled]{opacity:.6}
 .gprev{margin:12px 0;padding:10px 12px;border-radius:12px;background:#fff7e0;border:1px dashed #d4a72c;font-size:13px;color:var(--ink)}
 </style>
 </head>
@@ -247,9 +252,35 @@ function startGems(){
     if(e && e.code === 3) return 'Could not get a GPS fix in time. Step into the open and try again.';
     return 'Could not get your location. Try again in a moment.';
   }
+  /* ---- photo for the scrapbook: kept on this phone, same place as the Stories scrapbook ---- */
+  function shrinkPhoto(file){ return new Promise(function(res, rej){
+    var u = URL.createObjectURL(file), im = new Image();
+    im.onload = function(){ var k = Math.min(1, 800 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); res(c.toDataURL('image/jpeg', 0.78)); };
+    im.onerror = function(){ URL.revokeObjectURL(u); rej(new Error('image')); }; im.src = u; }); }
+  function scrapDB(){ return new Promise(function(res, rej){ var r = indexedDB.open('mac-stories-db', 1); r.onupgradeneeded = function(e){ var d = e.target.result; if(!d.objectStoreNames.contains('kv')) d.createObjectStore('kv'); }; r.onsuccess = function(){ res(r.result); }; r.onerror = function(){ rej(r.error); }; }); }
+  function addToScrapbook(g, dataUrl){ return scrapDB().then(function(db){ return new Promise(function(res, rej){
+    var tx = db.transaction('kv', 'readwrite'), st = tx.objectStore('kv'), get = st.get('scrapbook');
+    get.onsuccess = function(){ var arr = Array.isArray(get.result) ? get.result : []; arr.push({ id: Math.random().toString(36).slice(2, 10), storyId: 'gem-' + g.id, storyTitle: g.title, storyHeading: g.desc || '', photo: dataUrl, date: new Date().toISOString(), notes: '', matched: true }); st.put(arr, 'scrapbook'); };
+    tx.oncomplete = function(){ db.close(); res(); }; tx.onerror = function(){ rej(tx.error); }; tx.onabort = function(){ rej(tx.error); }; }); }); }
+  function showBubble(g, el, fresh){
+    var msg = el.querySelector('.gcheck'); msg.style.fontWeight = ''; msg.innerHTML = '';
+    var b = document.createElement('div'); b.className = 'gbubble';
+    b.innerHTML = '<b>' + (fresh ? 'You found it!' : 'You already found this one.') + '</b>Take a photo or a selfie with this hidden gem to keep in your scrapbook. Later you can turn it into a postcard.';
+    var cam = document.createElement('button'); cam.type = 'button'; cam.className = 'gcam'; cam.innerHTML = '\uD83D\uDCF7 Take a photo';
+    var inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.setAttribute('capture', 'environment'); inp.style.display = 'none';
+    cam.onclick = function(){ inp.click(); };
+    inp.onchange = function(){
+      var f = inp.files && inp.files[0]; if(!f) return; cam.disabled = true; cam.textContent = 'Saving...';
+      shrinkPhoto(f).then(function(d){ return addToScrapbook(g, d); }).then(function(){
+        b.innerHTML = '<b>Saved to your scrapbook \u2713</b>Nice one. <a href="stories.html#scrapbook" style="font-weight:700">Make it into a postcard</a>';
+      }).catch(function(){ cam.disabled = false; cam.innerHTML = '\uD83D\uDCF7 Take a photo'; var e = document.createElement('div'); e.textContent = 'Could not save that photo. Try again.'; e.style.cssText = 'color:#b3261e;margin-top:8px'; b.appendChild(e); });
+    };
+    b.appendChild(cam); b.appendChild(inp); msg.appendChild(b);
+    try{ b.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }catch(e){}
+  }
   function checkIn(g, el){
     var msg = el.querySelector('.gcheck'), btn = el.querySelector('.gcheckin');
-    if(found[g.id]){ msg.textContent = 'Already found. Nice.'; return; }
+    if(found[g.id]){ showBubble(g, el, false); return; }
     if(!navigator.geolocation){ msg.textContent = 'This browser cannot read your location.'; return; }
     btn.disabled = true; btn.textContent = 'Checking...'; msg.style.fontWeight = '700'; msg.textContent = 'Finding you... If your phone asks to use your location, tap Allow.';
     try{ msg.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }catch(e){}
@@ -262,7 +293,7 @@ function startGems(){
       var d = dist(me, g), need = (g.radius || 90);
       if(d - acc <= need){
         found[g.id] = new Date().toISOString(); sset('bth_gems_found', found);
-        el.classList.add('isfound'); msg.innerHTML = 'You found it! <a href="stories.html#scrapbook" style="font-weight:700">Save your journey with a postcard</a>';
+        el.classList.add('isfound'); showBubble(g, el, true);
         renderScore();
       } else {
         msg.textContent = 'You are about ' + fmt(d) + ' away. Get within about ' + fmt(need) + ' and try again.' + (acc > 40 ? ' Your GPS is rough right now (about ' + Math.round(acc) + ' m).' : '');
