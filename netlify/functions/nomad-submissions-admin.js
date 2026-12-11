@@ -43,6 +43,29 @@ exports.handler = async function (event) {
       await sb(`nomad_submissions?id=eq.${id}`, { method: 'PATCH', headers: Object.assign({ Prefer: 'return=minimal' }, H()), body: JSON.stringify({ status, decided_at: status === 'new' ? null : new Date().toISOString() }) });
       return reply(200, { ok: true, status });
     }
+    if (b.action === 'delete') {
+      // Removes the submission completely: the live Hidden Gems card (if any), its recording and photo in storage, and the row itself.
+      const id = parseInt(b.id, 10);
+      if (!id) return reply(400, { error: 'Bad request' });
+      const rows = await sb(`nomad_submissions?id=eq.${id}&select=id,kind,image_url,audio_url`);
+      const row = rows && rows[0];
+      if (!row) return reply(404, { error: 'Not found' });
+      if (row.kind === 'gem_story') {
+        const cur = await sb('bth_content?key=eq.community_gems&select=data');
+        const data = cur && cur[0] && cur[0].data && typeof cur[0].data === 'object' ? cur[0].data : null;
+        if (data && Array.isArray(data.items) && data.items.some(x => x && x.id === 'c' + id)) {
+          await sb('bth_content?on_conflict=key', { method: 'POST', headers: Object.assign({ Prefer: 'resolution=merge-duplicates,return=minimal' }, H()), body: JSON.stringify({ key: 'community_gems', data: Object.assign({}, data, { items: data.items.filter(x => x && x.id !== 'c' + id) }) }) });
+        }
+      }
+      const pre = SB + '/storage/v1/object/public/story-media/';
+      for (const u of [row.audio_url, row.image_url]) {
+        if (typeof u === 'string' && u.indexOf(pre) === 0 && /^[A-Za-z0-9_\-.:\/]+$/.test(u)) {
+          try { await fetch(SB + '/storage/v1/object/story-media/' + u.slice(pre.length), { method: 'DELETE', headers: H() }); } catch (e) { /* the row still goes */ }
+        }
+      }
+      await sb(`nomad_submissions?id=eq.${id}`, { method: 'DELETE', headers: Object.assign({ Prefer: 'return=minimal' }, H()) });
+      return reply(200, { ok: true });
+    }
     if (b.action === 'publish' || b.action === 'unpublish') {
       const id = parseInt(b.id, 10);
       if (!id) return reply(400, { error: 'Bad request' });

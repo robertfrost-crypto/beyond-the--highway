@@ -81,10 +81,10 @@
     var row = el('div', 'row');
     if (allowAct) {
       var ok = el('button', 'ok', 'Mark as read'); ok.onclick = function () { decide(r.id, 'approve', row); }; row.appendChild(ok);
-      var no = el('button', 'no', 'Dismiss'); no.onclick = function () { decide(r.id, 'reject', row); }; row.appendChild(no);
+      var no = el('button', 'no', 'Dismiss'); no.onclick = function () { removeFor(r, row); }; row.appendChild(no);
     } else {
       c.appendChild(el('div', 'meta', r.status === 'rejected' ? 'Dismissed' : 'Read'));
-      var re = el('button', 'no', 'Move back to review'); re.onclick = function () { decide(r.id, 'reopen', row); }; row.appendChild(re);
+      var re = el('button', 'no', 'Move back to review'); re.onclick = function () { decide(r.id, 'reopen', row); }; row.appendChild(re); var del = el('button', 'no', 'Delete'); del.onclick = function () { removeFor(r, row); }; row.appendChild(del);
     }
     c.appendChild(row); return c;
   }
@@ -119,7 +119,7 @@
       var story = fS.value.trim(), audioOnly = r.audio_url && story === 'Audio story. Listen to the recording.';
       pv.innerHTML = '<article class="gem"><div class="gimg">' + (r.image_url ? '<img src="' + esc(r.image_url) + '" alt="">' : '') + '</div><div class="gb"><h3>' + esc(fT.value.trim() || 'Your title') + '</h3>' +
         (fA.value.trim() ? '<p class="gby">Story by ' + esc(fA.value.trim()) + '</p>' : '') + '<p class="gd">' + esc(fP.value.trim() || 'A story from a local.') + '</p>' +
-        '<div class="gstory">' + (fLk.value.trim() ? '<p><a href="#" onclick="return false">More from ' + esc(fA.value.trim() || 'this author') + '</a></p>' : '') + (r.audio_url ? '<audio controls preload="none" src="' + esc(r.audio_url) + '"></audio>' : '') + (audioOnly || !story ? '' : '<p>' + esc(story) + '</p>') + '</div></div></article>';
+        '<div class="gstory">' + (fLk.value.trim() ? '<p><a href="' + esc(/^https?:\/\//i.test(fLk.value.trim()) ? fLk.value.trim() : 'https://' + fLk.value.trim()) + '" target="_blank" rel="noopener">More from ' + esc(fA.value.trim() || 'this author') + '</a></p>' : '') + (r.audio_url ? '<audio controls preload="none" src="' + esc(r.audio_url) + '"></audio>' : '') + (audioOnly || !story ? '' : '<p>' + esc(story) + '</p>') + '</div></div></article>';
       var la = parseFloat(fLa.value), lo = parseFloat(fLo.value);
       maps.href = isFinite(la) && isFinite(lo) ? 'https://www.google.com/maps/search/?api=1&query=' + la + ',' + lo : '#';
       maps.style.display = isFinite(la) && isFinite(lo) ? '' : 'none';
@@ -135,16 +135,25 @@
     }
     if (live) {
       var up = el('button', 'ok', 'Update the live story'); up.onclick = function () { send('publish'); }; row.appendChild(up);
-      var dn = el('button', 'no', 'Take it down'); dn.onclick = function () { send('unpublish'); }; row.appendChild(dn);
+      var dn = el('button', 'no', 'Take it down'); dn.onclick = function () { send('unpublish'); }; row.appendChild(dn); var dl = el('button', 'no', 'Delete'); dl.onclick = function () { removeFor(r, row); }; row.appendChild(dl);
     } else {
       var pub = el('button', 'ok', 'Approve and publish'); pub.onclick = function () { send('publish'); }; row.appendChild(pub);
-      if (allowAct) { var no = el('button', 'no', 'Dismiss'); no.onclick = function () { decide(r.id, 'reject', row); }; row.appendChild(no); }
-      else { var re = el('button', 'no', 'Move back to review'); re.onclick = function () { decide(r.id, 'reopen', row); }; row.appendChild(re); }
+      if (allowAct) { var no = el('button', 'no', 'Dismiss'); no.onclick = function () { removeFor(r, row); }; row.appendChild(no); }
+      else { var re = el('button', 'no', 'Move back to review'); re.onclick = function () { decide(r.id, 'reopen', row); }; row.appendChild(re); var del = el('button', 'no', 'Delete'); del.onclick = function () { removeFor(r, row); }; row.appendChild(del); }
     }
     c.appendChild(row); c.appendChild(msg);
     return c;
   }
   function card(r, allowAct) { return r.kind === 'gem_story' ? gemCard(r, allowAct) : plain(r, allowAct); }
+  function removeFor(r, row) {
+    if (!window.confirm('Are you sure you want to delete this? It will be removed completely, including any recording or photo, and cannot be brought back.')) return;
+    if (!window.confirm('Delete it for good?')) return;
+    Array.prototype.forEach.call(row.querySelectorAll('button'), function (b) { b.disabled = true; });
+    call({ action: 'delete', id: r.id }).then(function (x) {
+      if (!x.ok) { row.appendChild(el('div', 'err', (x.j && x.j.error) || 'That did not work. Try again.')); Array.prototype.forEach.call(row.querySelectorAll('button'), function (b) { b.disabled = false; }); return; }
+      load(true);
+    });
+  }
   function decide(id, decision, row) {
     Array.prototype.forEach.call(row.querySelectorAll('button'), function (b) { b.disabled = true; });
     call({ action: 'decide', id: id, decision: decision }).then(function (x) {
