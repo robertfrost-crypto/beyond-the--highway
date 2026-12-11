@@ -196,7 +196,7 @@ async function runSubmit(input, ctx) {
   if (kind === 'gem_story' && !(ctx.audioUrl) && original.length < 60) return { error: 'That is too short to be a story. Ask for a little more detail.' };
   if (kind === 'gem_story' && !ctx.confirmed) return { error: 'The visitor has not seen the preview yet. Call preview_story first and wait for them to tap Send.' };
   if (kind === 'gem_story' && input.ok_to_publish !== true) return { error: 'Do not send it yet. Ask the visitor if Bob may share it on Beyond the Highway after he reads it.' };
-  let story = ctx.audioUrl && kind === 'gem_story' ? 'Audio story. Listen to the recording.' : original; const applied = [];
+  let story = ctx.audioUrl && kind === 'gem_story' && original.indexOf('Audio story ') === 0 ? 'Audio story. Listen to the recording.' : original; const applied = [];
   (Array.isArray(input.approved_fixes) ? input.approved_fixes : []).slice(0, 20).forEach(f => {
     const from = subClean(f && f.from, 60), to = subClean(f && f.to, 60);
     if (from && from !== to && story.indexOf(from) > -1) { story = story.split(from).join(to); applied.push({ from, to }); }
@@ -570,7 +570,7 @@ exports.handler = async function (event) {
     fctx.audioUrl = fa.indexOf(SB + '/storage/v1/object/public/story-media/nomad-audio-') === 0 && /^[A-Za-z0-9_\-.:\/]+$/.test(fa) && fa.length < 300 ? fa : '';
     const text = String(f.story || '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 4000);
     if (!fctx.audioUrl && text.length < 60) return reply(400, { error: 'Your story needs a little more detail. Please add a few more sentences.' });
-    fctx.userMsgs = [fctx.audioUrl ? 'Audio story ' + fctx.audioUrl : text];
+    fctx.userMsgs = [text ? text : 'Audio story ' + fctx.audioUrl];
     const out = await runSubmit({ kind: 'gem_story', message_number: 1, title: f.title, place_name: f.place, credit_name: f.author, author_link: f.author_link, ok_to_publish: f.ok_to_publish === true }, fctx);
     if (out && out.error) return reply(400, { error: out.error });
     return reply(200, { submitted: true });

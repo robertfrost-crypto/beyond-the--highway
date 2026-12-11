@@ -59,6 +59,7 @@ audio{width:100%;margin-top:10px}
 .sendHint{font-size:12.5px;color:var(--soft);flex:1}
 .thanks{background:#fff;border:2px solid var(--ok);border-radius:18px;padding:20px;text-align:center;margin:10px 0}
 #nmBtn{bottom:calc(86px + env(safe-area-inset-bottom)) !important}
+.sub{font:800 14px system-ui,sans-serif;color:var(--soft);margin:14px 0 6px;letter-spacing:.03em;text-transform:uppercase}
 .thanks h2{font-family:var(--serif);margin:0 0 6px}
 </style>
 </head>
@@ -73,8 +74,9 @@ audio{width:100%;margin-top:10px}
   <div id="form">
     <section class="sec" id="s-story"><div class="sh"><span class="tick">&#10003;</span><div><h2>1. Your story</h2><small>Required</small></div></div>
       <div class="body">
-        <div class="row" style="margin-top:0"><button class="btn" id="bType" type="button">&#9000;&#65039; Type or paste</button><button class="btn alt" id="bRec" type="button">&#127897; Record it</button></div>
-        <div id="storyArea"></div>
+        <p class="note" style="margin-top:0">Write it, record it, or do both. Listeners can hear you tell it and readers can read it.</p>
+        <h3 class="sub">Write it</h3><textarea id="storyText" placeholder="Type or paste your story. A few sentences is plenty."></textarea><p class="note">At least a couple of sentences if you are not recording.</p>
+        <h3 class="sub">Record it</h3><div id="recArea"></div>
       </div></section>
 
     <section class="sec" id="s-place"><div class="sh"><span class="tick">&#10003;</span><div><h2>2. The place</h2><small>Required. What it is called and where it is.</small></div></div>
@@ -116,7 +118,7 @@ audio{width:100%;margin-top:10px}
 
   // ---- progress, ticks and live preview ----
   function refresh(){
-    var storyOk=S.mode==='audio'?!!S.audio:S.story.trim().length>=60;
+    var storyOk=S.story.trim().length>=60||!!S.audio;
     var req=[storyOk,!!S.place.trim(),!!S.title.trim(),S.ok];
     setDone('s-story',storyOk);setDone('s-place',req[1]);setDone('s-title',req[2]);setDone('s-name',!!(S.author.trim()||S.link.trim()));
     setDone('s-ok',S.ok);setDone('s-photo',!!S.image);setDone('s-map',!!S.pin);
@@ -134,7 +136,7 @@ audio{width:100%;margin-top:10px}
     b.appendChild(mk('p','pvPlace',S.place||'A story from a local'));
     var st=mk('div','pvStory');
     if(S.audio){var au=document.createElement('audio');au.controls=true;au.preload='none';au.src=S.audio;st.appendChild(au);}
-    if(S.mode!=='audio')st.textContent=S.story||'Your story will show here.';
+    if(S.story.trim())st.appendChild(mk('div','',S.story));else if(!S.audio)st.textContent='Your story will show here.';
     b.appendChild(st);
     if(S.link.trim()){var lk=mk('p','pvPlace','');var la=mk('a','','More from '+(S.author.trim()||'this author')+' \u2192');la.href='#';la.onclick=function(e){e.preventDefault();};lk.appendChild(la);b.appendChild(lk);}
     if(S.pin){var m=document.createElement('img');m.className='pvMap';m.alt='Map spot';m.src='https://api.mapbox.com/styles/v1/mapbox/outdoors-v12/static/pin-s+f2b134('+S.pin.lng+','+S.pin.lat+')/'+S.pin.lng+','+S.pin.lat+',13.5,0/600x220@2x?access_token='+MB_TOKEN;m.onerror=function(){m.remove();};b.appendChild(m);}
@@ -142,19 +144,10 @@ audio{width:100%;margin-top:10px}
   }
 
   // ---- 1. story: type/paste or record ----
-  function showType(noFocus){
-    S.mode='text';S.audio='';var a=$('storyArea');a.innerHTML='';
-    var t=document.createElement('textarea');t.placeholder='Type or paste your story. A few sentences is plenty.';t.value=S.story;t.style.marginTop='10px';
-    t.oninput=function(){S.story=t.value;refresh();};a.appendChild(t);
-    a.appendChild(mk('p','note','At least a couple of sentences.'));if(!noFocus)t.focus();
-    $('bType').classList.remove('alt');$('bRec').classList.add('alt');refresh();
-  }
-  $('bType').onclick=function(){showType();};
-  $('bRec').onclick=function(){showRec();};
+  $('storyText').oninput=function(){S.story=this.value;refresh();};
   function showRec(){
-    S.mode='audio';S.story='';var a=$('storyArea');a.innerHTML='';
-    $('bRec').classList.remove('alt');$('bType').classList.add('alt');
-    if(S.audio){var au=document.createElement('audio');au.controls=true;au.src=S.audio;a.appendChild(au);var ra=mk('button','btn alt','Record again');ra.type='button';ra.style.marginTop='10px';ra.onclick=function(){S.audio='';showRec();refresh();};a.appendChild(ra);refresh();return;}
+    var a=$('recArea');a.innerHTML='';
+    if(S.audio){var au=document.createElement('audio');au.controls=true;au.src=S.audio;a.appendChild(au);var rw=mk('div','row');var ra=mk('button','btn alt','Record again'),rx=mk('button','btn alt','Remove');ra.type=rx.type='button';ra.onclick=function(){S.audio='';showRec();refresh();};rx.onclick=ra.onclick;rw.appendChild(ra);rw.appendChild(rx);a.appendChild(rw);refresh();return;}
     var R={mr:null,stream:null,chunks:[],t0:0,timer:null,blob:null},MAXS=300;
     var stat=mk('p','note','Tap start, tell your story, then tap stop. Up to 5 minutes.'),tm=mk('div','',' 0:00');tm.style.cssText='font-size:22px;font-weight:800;margin-top:6px';
     var au2=document.createElement('audio');au2.controls=true;au2.style.display='none';
@@ -233,7 +226,7 @@ audio{width:100%;margin-top:10px}
   // ---- send ----
   $('send').onclick=function(){
     var b=this;b.disabled=true;b.textContent='Sending...';
-    fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({story_form:{story:S.mode==='audio'?'':S.story.trim(),title:S.title.trim(),place:S.place.trim(),author:S.author.trim(),author_link:S.link.trim(),ok_to_publish:S.ok,audio_url:S.mode==='audio'?S.audio:'',image_url:S.image,pin_lat:S.pin?S.pin.lat:null,pin_lng:S.pin?S.pin.lng:null}})})
+    fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({story_form:{story:S.story.trim(),title:S.title.trim(),place:S.place.trim(),author:S.author.trim(),author_link:S.link.trim(),ok_to_publish:S.ok,audio_url:S.audio,image_url:S.image,pin_lat:S.pin?S.pin.lat:null,pin_lng:S.pin?S.pin.lng:null}})})
       .then(function(r){return r.json().catch(function(){return {};}).then(function(j){return {ok:r.ok,j:j};});})
       .then(function(x){
         if(!x.ok){b.disabled=false;b.textContent='Send to Bob';var e=mk('div','err',(x.j&&x.j.error)||'It could not be sent. Please try again.');$('sendHint').textContent='';$('sendHint').appendChild(e);return;}
@@ -243,7 +236,7 @@ audio{width:100%;margin-top:10px}
       .catch(function(){b.disabled=false;b.textContent='Send to Bob';$('sendHint').textContent='Could not connect. Check your signal and try again.';});
   };
 
-  showType(true);
+  showRec();refresh();
 })();
 </script>
 <script src="nomad.js" defer></script>
