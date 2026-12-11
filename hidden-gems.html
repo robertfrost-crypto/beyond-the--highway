@@ -53,6 +53,7 @@
 .gem .gdist{font-size:13px;color:var(--ink-soft);margin-top:6px}
 .gem .gcheck{margin-top:12px;font-size:14px;color:var(--ink);line-height:1.35;min-height:1em}
 .gbtn[disabled]{opacity:.55}
+.gpromo{margin:18px 0 4px;padding:14px 16px;border-radius:16px;background:#fff7e0;border:1px solid #e2c36a}.gpromo b{display:block;font-size:16px;margin-bottom:4px}.gpromo p{margin:0 0 10px;font-size:14px;line-height:1.4;color:var(--ink)}
 .gprev{margin:12px 0;padding:10px 12px;border-radius:12px;background:#fff7e0;border:1px dashed #d4a72c;font-size:13px;color:var(--ink)}
 </style>
 </head>
@@ -82,6 +83,7 @@
     </div>
     <p class="gtrackinfo" id="gTrackInfo"></p>
     <div id="gemsList"></div>
+    <div class="gpromo"><b>&#9993; Save your journey</b><p>Snap a photo at a story spot, add a few words, and turn it into a postcard you can share. Your photos and postcards are kept in your scrapbook.</p><a class="gbtn solid" href="stories.html#scrapbook">Open the postcard maker</a></div>
     <p class="gfine">Your location is only read when you tap a button here. It is never sent to us. Your found gems and walk are saved on this phone only.</p>
   </div>
 <script>
@@ -260,7 +262,7 @@ function startGems(){
       var d = dist(me, g), need = (g.radius || 90);
       if(d - acc <= need){
         found[g.id] = new Date().toISOString(); sset('bth_gems_found', found);
-        el.classList.add('isfound'); msg.textContent = 'You found it!';
+        el.classList.add('isfound'); msg.innerHTML = 'You found it! <a href="stories.html#scrapbook" style="font-weight:700">Save your journey with a postcard</a>';
         renderScore();
       } else {
         msg.textContent = 'You are about ' + fmt(d) + ' away. Get within about ' + fmt(need) + ' and try again.' + (acc > 40 ? ' Your GPS is rough right now (about ' + Math.round(acc) + ' m).' : '');

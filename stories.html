@@ -3605,7 +3605,7 @@ function recCancel() {
 }
 
 initStorage()
-  .then(() => { render(); initInstallBanner(); })
+  .then(() => { render(); initInstallBanner(); if (location.hash === '#scrapbook') nav('scrapbook'); })
   .catch(err => { console.error('[init] storage failed, continuing without persistence:', err); render(); initInstallBanner(); });
 
 // ---------- Add to Home Screen banner ----------
