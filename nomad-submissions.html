@@ -100,11 +100,11 @@
     if (r.fixes && r.fixes.length) tag(tags, 'unclear', r.fixes.length + ' spelling fix' + (r.fixes.length > 1 ? 'es' : '') + ' they approved');
     if (r.audio_url) tag(tags, '', 'Has audio'); if (r.image_url) tag(tags, '', 'Has photo'); if (r.lat != null) tag(tags, '', 'Has map spot');
     c.appendChild(tags);
-    var fT = el('input'), fA = el('input'), fP = el('input'), fS = el('textarea'), fLa = el('input'), fLo = el('input');
-    fT.value = r.title || ''; fT.maxLength = 120; fA.value = r.credit_name || ''; fA.maxLength = 60; fP.value = r.place || ''; fP.maxLength = 100;
+    var fLk = el('input'), fT = el('input'), fA = el('input'), fP = el('input'), fS = el('textarea'), fLa = el('input'), fLo = el('input');
+    fLk.value = r.author_link || ''; fLk.maxLength = 300; fLk.inputMode = 'url'; fT.value = r.title || ''; fT.maxLength = 120; fA.value = r.credit_name || ''; fA.maxLength = 60; fP.value = r.place || ''; fP.maxLength = 100;
     fS.value = r.story || ''; fS.maxLength = 4000; fLa.value = r.lat == null ? '' : r.lat; fLo.value = r.lng == null ? '' : r.lng; fLa.inputMode = fLo.inputMode = 'decimal';
     function field(label, input) { var d = el('div'); d.appendChild(el('label', '', label)); d.appendChild(input); return d; }
-    c.appendChild(field('Title', fT)); c.appendChild(field('Author name shown (leave blank for none)', fA)); c.appendChild(field('Place name', fP));
+    c.appendChild(field('Title', fT)); c.appendChild(field('Author name shown (leave blank for none)', fA)); c.appendChild(field('Link to their other stories or books (leave blank for none)', fLk)); c.appendChild(field('Place name', fP));
     c.appendChild(field('Story (their words. Fix typos only.)', fS));
     var two = el('div', 'two'); two.appendChild(field('Latitude', fLa)); two.appendChild(field('Longitude', fLo)); c.appendChild(two);
     var maps = el('a', '', 'Check the spot in Google Maps'); maps.target = '_blank'; maps.rel = 'noopener'; c.appendChild(maps);
@@ -119,16 +119,16 @@
       var story = fS.value.trim(), audioOnly = r.audio_url && story === 'Audio story. Listen to the recording.';
       pv.innerHTML = '<article class="gem"><div class="gimg">' + (r.image_url ? '<img src="' + esc(r.image_url) + '" alt="">' : '') + '</div><div class="gb"><h3>' + esc(fT.value.trim() || 'Your title') + '</h3>' +
         (fA.value.trim() ? '<p class="gby">Story by ' + esc(fA.value.trim()) + '</p>' : '') + '<p class="gd">' + esc(fP.value.trim() || 'A story from a local.') + '</p>' +
-        '<div class="gstory">' + (r.audio_url ? '<audio controls preload="none" src="' + esc(r.audio_url) + '"></audio>' : '') + (audioOnly || !story ? '' : '<p>' + esc(story) + '</p>') + '</div></div></article>';
+        '<div class="gstory">' + (fLk.value.trim() ? '<p><a href="#" onclick="return false">More from ' + esc(fA.value.trim() || 'this author') + '</a></p>' : '') + (r.audio_url ? '<audio controls preload="none" src="' + esc(r.audio_url) + '"></audio>' : '') + (audioOnly || !story ? '' : '<p>' + esc(story) + '</p>') + '</div></div></article>';
       var la = parseFloat(fLa.value), lo = parseFloat(fLo.value);
       maps.href = isFinite(la) && isFinite(lo) ? 'https://www.google.com/maps/search/?api=1&query=' + la + ',' + lo : '#';
       maps.style.display = isFinite(la) && isFinite(lo) ? '' : 'none';
     }
-    [fT, fA, fP, fS, fLa, fLo].forEach(function (i) { i.addEventListener('input', paint); }); paint();
+    [fT, fA, fP, fS, fLa, fLo, fLk].forEach(function (i) { i.addEventListener('input', paint); }); paint();
     var row = el('div', 'row'), msg = el('div', 'err');
     function send(action) {
       Array.prototype.forEach.call(row.querySelectorAll('button'), function (b) { b.disabled = true; });
-      call({ action: action, id: r.id, title: fT.value, author: fA.value, place: fP.value, story: fS.value, lat: fLa.value, lng: fLo.value }).then(function (x) {
+      call({ action: action, id: r.id, title: fT.value, author: fA.value, link: fLk.value, place: fP.value, story: fS.value, lat: fLa.value, lng: fLo.value }).then(function (x) {
         if (!x.ok) { msg.textContent = (x.j && x.j.error) || 'That did not work. Try again.'; Array.prototype.forEach.call(row.querySelectorAll('button'), function (b) { b.disabled = false; }); return; }
         load(true);
       });

@@ -150,6 +150,12 @@ const TOOL_PREVIEW = {
 
 const SUB_PER_IP_DAY = 3, SUB_SITE_DAY = 60;
 const SUB_BOT_UA = /bot|crawl|spider|slurp|headless|phantom|puppeteer|playwright|lighthouse|curl|wget|python|axios|node-fetch|go-http|monitor|preview|facebookexternalhit/i;
+const subLink = (v) => {
+  let u = String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f\s]/g, '').slice(0, 300);
+  if (!u) return null;
+  if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
+  try { const x = new URL(u); if (!/^https?:$/.test(x.protocol) || !x.hostname.includes('.')) return null; return x.href.slice(0, 300); } catch (e) { return null; }
+};
 const subClean = (v, max) => String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
 
 async function subCount(filter) {
@@ -201,7 +207,7 @@ async function runSubmit(input, ctx) {
     if (await subCount('&dup_key=eq.' + dup)) return { ok: true, note: 'Already sent. Thank the visitor.' };
     if (await subCount('&ip_hash=eq.' + ipHash) >= SUB_PER_IP_DAY) return { error: 'This visitor has sent plenty today. Thank them and say Bob will read what they sent.' };
     if (await subCount('') >= SUB_SITE_DAY) return { error: 'Could not send that right now. Ask them to try again tomorrow.' };
-    const row = { kind, title: kind === 'gem_story' ? (subClean(input.title, 120) || null) : null, image_url: kind === 'gem_story' && ctx.imageUrl ? ctx.imageUrl : null, lat: kind === 'gem_story' && ctx.pin ? ctx.pin.lat : null, lng: kind === 'gem_story' && ctx.pin ? ctx.pin.lng : null, place: subClean(input.place_name, 100) || null, story, story_original: applied.length ? original : null, audio_url: kind === 'gem_story' && ctx.audioUrl ? ctx.audioUrl : null, fixes: applied.length ? applied : null, credit_name: subClean(input.credit_name, 60) || null, ok_to_publish: kind === 'gem_story' && input.ok_to_publish === true, ip_hash: ipHash, user_agent: ctx.ua.slice(0, 300), dup_key: dup };
+    const row = { kind, title: kind === 'gem_story' ? (subClean(input.title, 120) || null) : null, image_url: kind === 'gem_story' && ctx.imageUrl ? ctx.imageUrl : null, lat: kind === 'gem_story' && ctx.pin ? ctx.pin.lat : null, lng: kind === 'gem_story' && ctx.pin ? ctx.pin.lng : null, place: subClean(input.place_name, 100) || null, story, story_original: applied.length ? original : null, audio_url: kind === 'gem_story' && ctx.audioUrl ? ctx.audioUrl : null, fixes: applied.length ? applied : null, credit_name: subClean(input.credit_name, 60) || null, author_link: kind === 'gem_story' ? subLink(input.author_link) : null, ok_to_publish: kind === 'gem_story' && input.ok_to_publish === true, ip_hash: ipHash, user_agent: ctx.ua.slice(0, 300), dup_key: dup };
     const r = await fetch(`${SB}/rest/v1/nomad_submissions`, { method: 'POST', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify(row) });
     if (!r.ok) return { error: 'Could not send that right now.' };
   } catch (e) { return { error: 'Could not send that right now.' }; }
@@ -565,7 +571,7 @@ exports.handler = async function (event) {
     const text = String(f.story || '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 4000);
     if (!fctx.audioUrl && text.length < 60) return reply(400, { error: 'Your story needs a little more detail. Please add a few more sentences.' });
     fctx.userMsgs = [fctx.audioUrl ? 'Audio story ' + fctx.audioUrl : text];
-    const out = await runSubmit({ kind: 'gem_story', message_number: 1, title: f.title, place_name: f.place, credit_name: f.author, ok_to_publish: f.ok_to_publish === true }, fctx);
+    const out = await runSubmit({ kind: 'gem_story', message_number: 1, title: f.title, place_name: f.place, credit_name: f.author, author_link: f.author_link, ok_to_publish: f.ok_to_publish === true }, fctx);
     if (out && out.error) return reply(400, { error: out.error });
     return reply(200, { submitted: true });
   }

@@ -83,8 +83,8 @@ audio{width:100%;margin-top:10px}
     <section class="sec" id="s-title"><div class="sh"><span class="tick">&#10003;</span><div><h2>3. A title</h2><small>Required. Your own words, short is fine.</small></div></div>
       <div class="body"><input type="text" id="title" maxlength="120" placeholder="Title"></div></section>
 
-    <section class="sec" id="s-name"><div class="sh"><span class="tick">&#10003;</span><div><h2>4. Your name</h2><small>Optional. Leave blank to stay anonymous.</small></div></div>
-      <div class="body"><input type="text" id="author" maxlength="60" placeholder="First name is fine"></div></section>
+    <section class="sec" id="s-name"><div class="sh"><span class="tick">&#10003;</span><div><h2>4. Your name and link</h2><small>Optional. Leave blank to stay anonymous.</small></div></div>
+      <div class="body"><input type="text" id="author" maxlength="60" placeholder="First name is fine"><input type="text" id="link" maxlength="300" inputmode="url" autocapitalize="none" placeholder="Link to more of your stories or books (optional)" style="margin-top:8px"><p class="note">A website, your books or your other stories. If Bob shares your story, readers can tap through to it.</p></div></section>
 
     <section class="sec" id="s-ok"><div class="sh"><span class="tick">&#10003;</span><div><h2>5. Okay for Bob to share it?</h2><small>Required. Bob reads it first, then may share it on Beyond the Highway.</small></div></div>
       <div class="body"><div class="row" style="margin-top:0"><button class="btn alt" id="okYes" type="button">Yes, that is okay</button><button class="btn alt" id="okNo" type="button">No</button></div><div class="note" id="okNote"></div></div></section>
@@ -109,7 +109,7 @@ audio{width:100%;margin-top:10px}
   var MB_TOKEN='pk.eyJ1IjoiYmV5b25kdGhlaHd5IiwiYSI6ImNtczkwOXh0azBqbmsyeHB4NHNqanA1dG8ifQ.-kQIDXdfDz9OYH-J-nhvIA';
   var API='/.netlify/functions/nomad';
   function $(i){return document.getElementById(i);}
-  var S={story:'',audio:'',place:'',title:'',author:'',ok:false,image:'',pin:null,mode:''};
+  var S={link:'',story:'',audio:'',place:'',title:'',author:'',ok:false,image:'',pin:null,mode:''};
 
   function mk(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e;}
   function setDone(id,on){$(id).classList.toggle('done',!!on);}
@@ -118,7 +118,7 @@ audio{width:100%;margin-top:10px}
   function refresh(){
     var storyOk=S.mode==='audio'?!!S.audio:S.story.trim().length>=60;
     var req=[storyOk,!!S.place.trim(),!!S.title.trim(),S.ok];
-    setDone('s-story',storyOk);setDone('s-place',req[1]);setDone('s-title',req[2]);setDone('s-name',!!S.author.trim());
+    setDone('s-story',storyOk);setDone('s-place',req[1]);setDone('s-title',req[2]);setDone('s-name',!!(S.author.trim()||S.link.trim()));
     setDone('s-ok',S.ok);setDone('s-photo',!!S.image);setDone('s-map',!!S.pin);
     var n=req.filter(Boolean).length;
     $('progTxt').textContent=n===4?'All required parts done. Check the preview and send.':n+' of 4 required parts done';
@@ -136,6 +136,7 @@ audio{width:100%;margin-top:10px}
     if(S.audio){var au=document.createElement('audio');au.controls=true;au.preload='none';au.src=S.audio;st.appendChild(au);}
     if(S.mode!=='audio')st.textContent=S.story||'Your story will show here.';
     b.appendChild(st);
+    if(S.link.trim()){var lk=mk('p','pvPlace','');var la=mk('a','','More from '+(S.author.trim()||'this author')+' \u2192');la.href='#';la.onclick=function(e){e.preventDefault();};lk.appendChild(la);b.appendChild(lk);}
     if(S.pin){var m=document.createElement('img');m.className='pvMap';m.alt='Map spot';m.src='https://api.mapbox.com/styles/v1/mapbox/outdoors-v12/static/pin-s+f2b134('+S.pin.lng+','+S.pin.lat+')/'+S.pin.lng+','+S.pin.lat+',13.5,0/600x220@2x?access_token='+MB_TOKEN;m.onerror=function(){m.remove();};b.appendChild(m);}
     pv.appendChild(b);
   }
@@ -193,6 +194,7 @@ audio{width:100%;margin-top:10px}
   $('place').oninput=function(){S.place=this.value;refresh();};
   $('title').oninput=function(){S.title=this.value;refresh();};
   $('author').oninput=function(){S.author=this.value;refresh();};
+  $('link').oninput=function(){S.link=this.value;refresh();};
   function setOk(v){S.ok=v;$('okYes').classList.toggle('alt',!v);$('okNo').classList.toggle('alt',v||!(v===false));$('okNote').textContent=v?'':'Bob only reads stories he is allowed to share, so we cannot send this one. You can change your mind above.';if(v)$('okNote').textContent='';refresh();}
   $('okYes').onclick=function(){setOk(true);};
   $('okNo').onclick=function(){S.ok=false;$('okYes').classList.add('alt');$('okNo').classList.remove('alt');$('okNote').textContent='Bob only reads stories he is allowed to share, so this one cannot be sent. You can change your mind above.';refresh();};
@@ -231,7 +233,7 @@ audio{width:100%;margin-top:10px}
   // ---- send ----
   $('send').onclick=function(){
     var b=this;b.disabled=true;b.textContent='Sending...';
-    fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({story_form:{story:S.mode==='audio'?'':S.story.trim(),title:S.title.trim(),place:S.place.trim(),author:S.author.trim(),ok_to_publish:S.ok,audio_url:S.mode==='audio'?S.audio:'',image_url:S.image,pin_lat:S.pin?S.pin.lat:null,pin_lng:S.pin?S.pin.lng:null}})})
+    fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({story_form:{story:S.mode==='audio'?'':S.story.trim(),title:S.title.trim(),place:S.place.trim(),author:S.author.trim(),author_link:S.link.trim(),ok_to_publish:S.ok,audio_url:S.mode==='audio'?S.audio:'',image_url:S.image,pin_lat:S.pin?S.pin.lat:null,pin_lng:S.pin?S.pin.lng:null}})})
       .then(function(r){return r.json().catch(function(){return {};}).then(function(j){return {ok:r.ok,j:j};});})
       .then(function(x){
         if(!x.ok){b.disabled=false;b.textContent='Send to Bob';var e=mk('div','err',(x.j&&x.j.error)||'It could not be sent. Please try again.');$('sendHint').textContent='';$('sendHint').appendChild(e);return;}

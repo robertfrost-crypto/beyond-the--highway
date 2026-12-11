@@ -17,6 +17,7 @@
 .gem h2{font-family:var(--serif);font-size:clamp(21px,5.6vw,25px);line-height:1.1;margin:0;color:var(--ink)}
 .gem h2::after{content:"";display:block;width:26px;height:3px;border-radius:3px;margin-top:7px;background:var(--gold)}
 .gem .gd{margin:8px 0 0;font-size:15px;line-height:1.4;color:var(--ink-soft)}
+.gem .glink{margin:10px 0 0}.gem .glink a{color:#2a55e0;font-weight:700}
 .gem .gby{margin:8px 0 0;font-size:14px;color:var(--ink-soft);font-style:italic}
 .gem .gplace{margin:4px 0 0;font-size:13px;color:var(--ink-soft)}
 .gem .grow{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
@@ -221,6 +222,7 @@ function startGems(){
         '<div class="gstory">' +
           (g.audio ? '<audio class="gaudio" controls preload="none" src="' + esc(g.audio) + '"></audio>' : '') +
           g.story.map(function(p){ return '<p>' + esc(p) + '</p>'; }).join('') +
+          (g.link ? '<p class="glink"><a href="' + esc(g.link) + '" target="_blank" rel="noopener nofollow">More from ' + esc(g.by || 'this author') + ' &rarr;</a></p>' : '') +
           (g.photos ? g.photos.map(function(ph){ return '<figure><img class="gph" src="' + esc(ph.src) + '" alt="' + esc(ph.cap) + '" loading="lazy" decoding="async"><figcaption>' + esc(ph.cap) + '</figcaption></figure>'; }).join('') : '') +
           (g.note ? '<div class="gnote">' + esc(g.note) + '</div>' : '') +
         '</div></div>';
@@ -371,7 +373,7 @@ function startGems(){
           if(!it || !it.id || !it.title || !isFinite(it.lat) || !isFinite(it.lng)) return;
           GEMS.push({ live:true, id:String(it.id), area:'community', title:String(it.title), desc: it.place ? String(it.place) : 'A story from a local.',
             img: it.img || 'assets/cards/hidden-gems.webp', lat:+it.lat, lng:+it.lng, radius:90,
-            story: it.story && it.story !== 'Audio story. Listen to the recording.' ? [String(it.story)] : [], audio: it.audio || undefined, by: it.by || undefined });
+            story: it.story && it.story !== 'Audio story. Listen to the recording.' ? [String(it.story)] : [], audio: it.audio || undefined, by: it.by || undefined, link: /^https?:\/\//i.test(it.link || '') ? String(it.link) : undefined });
         });
       }).catch(function(){}).then(function(){ clearTimeout(t); go(); });
   }catch(e){ go(); }
