@@ -101,7 +101,7 @@
    radius = how close (metres) a phone must be to check in. audio and by are optional. */
 /* An area with an order list is a trail: numbered pins, numbered cards and a drawn route. Every other area is plain pins. */
 var AREAS = [
-  { id: 'birchwood', name: 'Birchwood Trails', order: ['thickwood-skywalk','firesmart-garden','raven-bridge','grouse-bridge','birchwood-lookout'] },
+  { id: 'birchwood', name: 'Birchwood Trails', order: ['c16','c17','c18','c19','c20'] },
   { id: 'downtown', name: 'Downtown' },
   { id: 'abasand', name: 'Abasand' },
   { id: 'thickwood', name: 'Thickwood' },
@@ -109,31 +109,6 @@ var AREAS = [
   { id: 'community', name: 'From locals' }
 ];
 var GEMS = [
-  { live:false, id:'thickwood-skywalk', area:'birchwood', title:'Thickwood Skywalk',
-    desc:'A lookout on the Thickwood side of the Birchwood Trails.',
-    img:'assets/gems/skywalk-card.webp', lat:56.7377148, lng:-111.4554102, radius:90,
-    story:['The Thickwood Skywalk sits on the edge of the Birchwood Trails in Thickwood Heights, a short walk from the FireSmart garden.','Story coming soon.'],
-    photos:[ { src:'assets/gems/birchwood-entrance.webp', cap:'An entrance to the Birchwood Trails.' } ] },
-  { live:false, id:'firesmart-garden', area:'birchwood', title:'FireSmart Demonstration Garden',
-    desc:'A short, easy family walk with giant painted rocks, nature plaques, a lookout over the valley, and a garden that shows how to protect your home from wildfire.',
-    img:'assets/gems/firesmart-card.webp', lat:56.7369704, lng:-111.4535854, radius:90,
-    story:['Some of the best stops in Fort McMurray take only a few minutes to reach. This one is a short, easy walk off Cornwall Drive, gentle enough for little legs and made for families. Watch for the painted rocks along the way. They are huge, they look like giant bugs, and they are big enough for kids to sit on.','Take your time at the plaques. They tell the story of the plants and wildlife of the region, so every few steps you learn something new about the boreal forest around you. There are places to sit and rest along the way, so you can take it at your own pace.','At the end, the lookout is the reward. Stand and take in the view, watch the birds flutter through the trees, and look down into the Conn Creek valley, where a little creek runs along the bottom.','There is a deeper story here too. The FireSmart garden was built after the devastating 2016 wildfire destroyed about 2,400 homes and buildings in Fort McMurray. What you learn along the walk, about protecting your own home and looking after your neighbours, grew out of that loss. But the trail is also a celebration of resilience and hope. It stands for the people of Fort McMurray who came together to rebuild, and for a community that is stronger than ever.'],
-    photos:[ { src:'assets/gems/autumn-path-glow.webp', cap:'Autumn light on the Birchwood Trails.' }, { src:'assets/gems/autumn-sun-flare.webp', cap:'The sun through the aspens, Birchwood Trails.' } ] },
-  { live:false, id:'raven-bridge', area:'birchwood', title:'Raven Bridge',
-    desc:'A footbridge deep in the valley on Beaver Trail, where Bear Trail and Fox Trail meet. A checkpoint on the way down to the creek.',
-    img:'assets/gems/raven-card.webp', lat:56.7367837, lng:-111.4467026, radius:90,
-    story:['Raven Bridge is not really the destination. It is a checkpoint on a journey, and the journey is the point.','The trails here lead you down into the valley, and the farther you go, the quieter the city becomes. Somewhere along the way the traffic fades out, and the sounds of the wilderness take over. Wind moves through the trees, birds call from the branches, and the creek keeps you company at the bottom.','By the time you cross Raven Bridge, you are standing in a different Fort McMurray. Visitors say it is a good spot for birdwatching.','In winter, the valley becomes cross-country ski country. The trails can take you down to the valley floor, or you can stay up on the flatter ground around the edges, where the trails stay gentler. Either way, you can make the day as challenging as you like. On the way down into the valley you will come across springs that leave icy patches on the trail in some spots, so ski with that in mind.'],
-    photos:[ { src:'assets/gems/raven-winter-ski.webp', cap:'Winter on the Birchwood Trails, February 2016.' } ] },
-  { live:false, id:'grouse-bridge', area:'birchwood', title:'Grouse Bridge',
-    desc:'A footbridge on Bear Trail, a short walk north of Raven Bridge, further along the valley floor.',
-    img:'assets/gems/grouse-deer-card.webp', lat:56.7423206, lng:-111.4493472, radius:90,
-    story:['Grouse Bridge is another checkpoint, not the end of the line. From Raven Bridge the trail keeps meandering through the valley along the creek, rising and dropping over changing terrain.','Some of the climbs are steep and will test your legs. Others are gentle enough that you barely notice them. Either way, the reward is the same. Down here the sounds of the city are gone, and the wilderness is all around you.','Cross the bridge, keep listening, and let the valley set the pace.','Nature does not stop for the cold. In winter the creek may look frozen over, but do not trust the ice. It is most likely very thin.'],
-    photos:[ { src:'assets/gems/grouse-deer.webp', cap:'A young deer watching from the trees.' } ] },
-  { live:false, id:'birchwood-lookout', area:'birchwood', title:'Birchwood Trails Lookout',
-    desc:'A steep lookout in the Birchwood Trails with a big view of downtown. Not recommended for kids.',
-    img:'assets/gems/lookout-card.webp', lat:56.7492214, lng:-111.4146828, radius:90,
-    story:['This lookout is one of the lesser known stops in the Birchwood Trails, and the view is the reason to come. From here you can see downtown Fort McMurray spread out below, and it is a spot where you can watch the fireworks.','It is also a place that asks for your respect. The hillside looks unstable in places, and it is not recommended for kids.','Like any hiking adventure, keep your wits about you and make careful decisions. The view is worth the trip, but it does come with some risk, so watch your step.'],
-    note:'Very steep drop off. No safety barriers.' },
   /* Pin is the trailhead, so check-in does not require the steep route down to the falls. */
   { live:false, id:'monahan-falls', area:'thickwood', title:'Monahan Falls',
     desc:'A tiny, one of a kind waterfall in the Conn Creek valley, for careful and experienced hikers.',
@@ -149,7 +124,7 @@ var GEMS = [
 ];
 /* A suggested route is just an ordered list of gem ids. */
 var ROUTES = [
-  { id:'birchwood-west', area:'birchwood', name:'Birchwood west loop', stops:['thickwood-skywalk','firesmart-garden','raven-bridge','grouse-bridge'] }
+  { id:'birchwood-west', area:'birchwood', name:'Birchwood west loop', stops:['c16','c17','c18','c19'] }
 ];
 
 function startGems(){
@@ -472,8 +447,9 @@ function startGems(){
         items.forEach(function(it){
           if(!it || !it.id || !it.title || !isFinite(it.lat) || !isFinite(it.lng)) return;
           GEMS.push({ live:true, id:String(it.id), area: AREAS.some(function(a){ return a.id === it.area; }) ? it.area : 'community', title:String(it.title), desc: it.place ? String(it.place) : 'A story from a local.',
-            img: it.img || 'assets/cards/hidden-gems.webp', lat:+it.lat, lng:+it.lng, radius:90,
-            story: it.story && it.story !== 'Audio story. Listen to the recording.' ? [String(it.story)] : [], audio: it.audio || undefined, by: it.by || undefined, link: /^https?:\/\//i.test(it.link || '') ? String(it.link) : undefined });
+            img: it.img || 'assets/cards/hidden-gems.webp', lat:+it.lat, lng:+it.lng, radius: +it.radius > 0 ? +it.radius : 90,
+            story: it.story && it.story !== 'Audio story. Listen to the recording.' ? String(it.story).split(/\n\s*\n/).map(function(x){ return x.trim(); }).filter(Boolean) : [],
+            photos: Array.isArray(it.photos) ? it.photos.filter(function(x){ return x && typeof x.src === 'string'; }).map(function(x){ return { src: x.src, cap: String(x.cap || '') }; }) : undefined, note: it.note ? String(it.note) : undefined, audio: it.audio || undefined, by: it.by || undefined, link: /^https?:\/\//i.test(it.link || '') ? String(it.link) : undefined });
         });
       }).then(function(){
         return fetch(SBU + '/rest/v1/bth_content?key=eq.gem_photos&select=data', { headers: { apikey: ANON, Authorization: 'Bearer ' + ANON } })

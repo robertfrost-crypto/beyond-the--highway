@@ -128,7 +128,7 @@
     if (r.audio_url) tag(tags, '', 'Has audio'); if (r.image_url) tag(tags, '', 'Has photo'); if (r.lat != null) tag(tags, '', 'Has map spot');
     c.appendChild(tags);
     var fLk = el('input'), fT = el('input'), fA = el('input'), fP = el('input'), fS = el('textarea'), fLa = el('input'), fLo = el('input');
-    fLk.value = r.author_link || ''; fLk.maxLength = 300; fLk.inputMode = 'url'; fT.value = r.title || ''; fT.maxLength = 120; fA.value = r.credit_name || ''; fA.maxLength = 60; fP.value = r.place || ''; fP.maxLength = 100;
+    fLk.value = r.author_link || ''; fLk.maxLength = 300; fLk.inputMode = 'url'; fT.value = r.title || ''; fT.maxLength = 120; fA.value = r.credit_name || ''; fA.maxLength = 60; fP.value = r.place || ''; fP.maxLength = 200;
     fS.value = r.story || ''; fS.maxLength = 4000; fLa.value = r.lat == null ? '' : r.lat; fLo.value = r.lng == null ? '' : r.lng; fLa.inputMode = fLo.inputMode = 'decimal';
     function field(label, input) { var d = el('div'); d.appendChild(el('label', '', label)); d.appendChild(input); return d; }
     c.appendChild(field('Publish it as', fTy)); c.appendChild(field('Title', fT)); c.appendChild(field('Author name shown (leave blank for none)', fA)); c.appendChild(field('Link to their other stories or books (leave blank for none)', fLk)); c.appendChild(field('Place name', fP));

@@ -152,11 +152,13 @@ exports.handler = async function (event) {
       const gid = 'c' + id;
       const cur = await sb('bth_content?key=eq.community_gems&select=data');
       const data = cur && cur[0] && cur[0].data && typeof cur[0].data === 'object' ? cur[0].data : {};
+      const prev = (Array.isArray(data.items) ? data.items : []).find(x => x && x.id === gid) || {};
       let items = (Array.isArray(data.items) ? data.items : []).filter(x => x && x.id !== gid);
       let hist = null;
       if (b.action === 'publish') {
         const clean = (v, max) => String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
-        const title = clean(b.title, 120), story = clean(b.story, 4000), by = clean(b.author, 60), place = clean(b.place, 100);
+        const title = clean(b.title, 120), by = clean(b.author, 60), place = clean(b.place, 200);
+        const story = String(b.story == null ? '' : b.story).replace(/\r/g, '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, ' ').replace(/[ \t]+/g, ' ').replace(/ ?\n ?/g, '\n').replace(/\n{3,}/g, '\n\n').trim().slice(0, 4000);
         let link = clean(b.link, 300).replace(/\s/g, '');
         if (link) { if (!/^https?:\/\//i.test(link)) link = 'https://' + link; try { const x = new URL(link); link = /^https?:$/.test(x.protocol) && x.hostname.includes('.') ? x.href.slice(0, 300) : ''; } catch (e) { link = ''; } }
         const lat = Number(b.lat), lng = Number(b.lng);
@@ -165,7 +167,7 @@ exports.handler = async function (event) {
         if (type === 'gem') {
           if (!(Number.isFinite(lat) && Number.isFinite(lng) && lat >= 54.5 && lat <= 58.5 && lng >= -114.5 && lng <= -109.5)) return reply(400, { error: 'Set the map spot first. It needs a latitude and longitude near Fort McMurray.' });
           await dropFromStories(id);
-          items.push({ id: gid, area: AREAS.includes(b.area) ? b.area : 'community', title, by, link, place, story, img: row.image_url || '', audio: row.audio_url || '', lat: Math.round(lat * 1e6) / 1e6, lng: Math.round(lng * 1e6) / 1e6, at: new Date().toISOString() });
+          items.push({ id: gid, area: AREAS.includes(b.area) ? b.area : 'community', title, by, link, place, story, img: row.image_url || '', audio: row.audio_url || '', lat: Math.round(lat * 1e6) / 1e6, lng: Math.round(lng * 1e6) / 1e6, radius: prev.radius || undefined, photos: prev.photos || undefined, note: prev.note || undefined, at: new Date().toISOString() });
         } else {
           const sc = await sb('bth_content?key=eq.stories&select=data');
           const arr = sc && sc[0] && Array.isArray(sc[0].data) ? sc[0].data : null;
