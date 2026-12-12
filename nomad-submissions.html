@@ -101,6 +101,19 @@
     };
     img.src = url;
   }
+  // Shrinks a photo on the phone (longest side 1600 pixels) and returns it as a JPEG data URL for the server.
+  function shrinkPhoto(file) {
+    return new Promise(function (res, rej) {
+      var img = new Image(), u = URL.createObjectURL(file);
+      img.onload = function () {
+        var s = Math.min(1, 1600 / Math.max(img.width, img.height)), cv = document.createElement('canvas');
+        cv.width = Math.round(img.width * s); cv.height = Math.round(img.height * s);
+        cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height); URL.revokeObjectURL(u);
+        try { res(cv.toDataURL('image/jpeg', 0.85)); } catch (e) { rej(e); }
+      };
+      img.onerror = function () { URL.revokeObjectURL(u); rej(new Error('image')); }; img.src = u;
+    });
+  }
   function gemCard(r, allowAct) {
     var live = r.status === 'published';
     var c = el('div', 'card f');
@@ -141,6 +154,26 @@
       }
       c.appendChild(rm);
     }
+    // Add or replace the photo. It is saved right away (the live story is updated too if there is one).
+    c.appendChild(el('div', 'pvlabel', 'Photo'));
+    var phBtn = el('button', 'no', r.image_url ? 'Replace the photo' : 'Add a photo'), phIn = document.createElement('input'), phNote = el('div', 'meta', '');
+    phIn.type = 'file'; phIn.accept = 'image/*'; phIn.style.display = 'none';
+    phBtn.onclick = function () { phIn.click(); };
+    phIn.onchange = function () {
+      var f = phIn.files && phIn.files[0]; if (!f) return;
+      phBtn.disabled = true; phNote.textContent = 'Uploading the photo...';
+      shrinkPhoto(f).then(function (dataUrl) { return call({ action: 'photo', id: r.id, image: dataUrl }); }).then(function (x) {
+        phBtn.disabled = false; phIn.value = '';
+        if (!x.ok) { phNote.textContent = (x.j && x.j.error) || 'The photo did not upload. Try again.'; return; }
+        r.image_url = x.j.image_url;
+        if (big) { big.style.display = 'block'; loadPhoto(big, r.image_url); }
+        if (!pvImg) { pvImg = document.createElement('img'); pvImg.alt = ''; }
+        loadPhoto(pvImg, r.image_url); paint();
+        phBtn.textContent = 'Replace the photo';
+        phNote.textContent = live ? 'Photo saved. It is already on the live story.' : 'Photo saved. It goes live when you publish.';
+      }).catch(function () { phBtn.disabled = false; phIn.value = ''; phNote.textContent = 'Could not read that photo. Try another one.'; });
+    };
+    c.appendChild(phBtn); c.appendChild(phIn); c.appendChild(phNote);
     c.appendChild(el('div', 'pvlabel', 'How it will look'));
     var pv = el('div', 'pv'); c.appendChild(pv);
     function esc(t) { return String(t).replace(/[&<>"]/g, function (x) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[x]; }); }

@@ -75,6 +75,46 @@ exports.handler = async function (event) {
       await sb(`nomad_submissions?id=eq.${id}`, { method: 'DELETE', headers: Object.assign({ Prefer: 'return=minimal' }, H()) });
       return reply(200, { ok: true });
     }
+    if (b.action === 'photo') {
+      // Bob adds or replaces the photo on a story. The page shrinks it first and sends it as a JPEG data URL.
+      // The new photo is saved to the story-media bucket, the row is updated, and if the story is already live its card is updated too.
+      const id = parseInt(b.id, 10);
+      const m = /^data:image\/jpeg;base64,([A-Za-z0-9+\/=]+)$/.exec(String(b.image || ''));
+      if (!id || !m) return reply(400, { error: 'Bad request' });
+      const buf = Buffer.from(m[1], 'base64');
+      if (buf.length < 1000 || buf.length > 4 * 1024 * 1024) return reply(400, { error: 'That photo is empty or too large.' });
+      const rows = await sb(`nomad_submissions?id=eq.${id}&select=id,kind,image_url,status,story_type`);
+      const row = rows && rows[0];
+      if (!row || row.kind !== 'gem_story') return reply(404, { error: 'Not found' });
+      const path = 'nomad-img-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.jpg';
+      const up = await fetch(SB + '/storage/v1/object/story-media/' + path, { method: 'POST', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'image/jpeg' }, body: buf });
+      if (!up.ok) return reply(502, { error: 'The photo did not upload. Try again.' });
+      const pre = SB + '/storage/v1/object/public/story-media/';
+      const url = pre + path;
+      await sb(`nomad_submissions?id=eq.${id}`, { method: 'PATCH', headers: Object.assign({ Prefer: 'return=minimal' }, H()), body: JSON.stringify({ image_url: url }) });
+      if (row.status === 'published') {
+        const gid = 'c' + id;
+        if (row.story_type === 'history') {
+          const sc = await sb('bth_content?key=eq.stories&select=data');
+          const arr = sc && sc[0] && Array.isArray(sc[0].data) ? sc[0].data : null;
+          if (arr && arr.some(x => x && x.id === gid)) {
+            await sb('bth_content?on_conflict=key', { method: 'POST', headers: Object.assign({ Prefer: 'resolution=merge-duplicates,return=minimal' }, H()), body: JSON.stringify({ key: 'stories', data: arr.map(x => x && x.id === gid ? Object.assign({}, x, { reference_image: url }) : x) }) });
+          }
+        } else {
+          const cur = await sb('bth_content?key=eq.community_gems&select=data');
+          const data = cur && cur[0] && cur[0].data && typeof cur[0].data === 'object' ? cur[0].data : null;
+          if (data && Array.isArray(data.items) && data.items.some(x => x && x.id === gid)) {
+            await sb('bth_content?on_conflict=key', { method: 'POST', headers: Object.assign({ Prefer: 'resolution=merge-duplicates,return=minimal' }, H()), body: JSON.stringify({ key: 'community_gems', data: Object.assign({}, data, { items: data.items.map(x => x && x.id === gid ? Object.assign({}, x, { img: url }) : x) }) }) });
+          }
+        }
+      }
+      // The photo it replaces is removed from storage once the new one is saved.
+      const old = row.image_url;
+      if (typeof old === 'string' && old.indexOf(pre) === 0 && /^[A-Za-z0-9_\-.:\/]+$/.test(old)) {
+        try { await fetch(SB + '/storage/v1/object/story-media/' + old.slice(pre.length), { method: 'DELETE', headers: H() }); } catch (e) { /* the new photo is already saved */ }
+      }
+      return reply(200, { ok: true, image_url: url });
+    }
     if (b.action === 'publish' || b.action === 'unpublish') {
       const id = parseInt(b.id, 10);
       if (!id) return reply(400, { error: 'Bad request' });
