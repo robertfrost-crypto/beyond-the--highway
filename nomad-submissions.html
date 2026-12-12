@@ -132,6 +132,8 @@
     fS.value = r.story || ''; fS.maxLength = 4000; fLa.value = r.lat == null ? '' : r.lat; fLo.value = r.lng == null ? '' : r.lng; fLa.inputMode = fLo.inputMode = 'decimal';
     function field(label, input) { var d = el('div'); d.appendChild(el('label', '', label)); d.appendChild(input); return d; }
     c.appendChild(field('Publish it as', fTy)); c.appendChild(field('Title', fT)); c.appendChild(field('Author name shown (leave blank for none)', fA)); c.appendChild(field('Link to their other stories or books (leave blank for none)', fLk)); c.appendChild(field('Place name', fP));
+    var fAr = el('select'); [['community', 'From locals (no area yet)'], ['downtown', 'Downtown'], ['abasand', 'Abasand'], ['thickwood', 'Thickwood'], ['birchwood', 'Birchwood Trails'], ['outlying', 'Outside town (Syncrude, Crane Lake, and so on)']].forEach(function (o) { var op = el('option', '', o[1]); op.value = o[0]; fAr.appendChild(op); }); fAr.value = r.area || 'community';
+    var arF = field('Area on the Hidden Gems map', fAr); c.appendChild(arF);
     c.appendChild(field('Story (their words. Fix typos only.)', fS));
     var two = el('div', 'two'); two.id = 'geo'; two.appendChild(field('Latitude', fLa)); two.appendChild(field('Longitude', fLo)); c.appendChild(two);
     var maps = el('a', '', 'Check the spot in Google Maps'); maps.target = '_blank'; maps.rel = 'noopener'; c.appendChild(maps);
@@ -192,12 +194,12 @@
       maps.style.display = isFinite(la) && isFinite(lo) ? '' : 'none';
     }
     [fT, fA, fP, fS, fLa, fLo, fLk].forEach(function (i) { i.addEventListener('input', paint); }); paint();
-    function typeUi() { var h = fTy.value === 'history'; two.style.display = h ? 'none' : ''; if (h) maps.style.display = 'none'; else paint(); }
+    function typeUi() { var h = fTy.value === 'history'; arF.style.display = h ? 'none' : ''; two.style.display = h ? 'none' : ''; if (h) maps.style.display = 'none'; else paint(); }
     fTy.addEventListener('change', typeUi); typeUi();
     var row = el('div', 'row'), msg = el('div', 'err');
     function send(action) {
       Array.prototype.forEach.call(row.querySelectorAll('button'), function (b) { b.disabled = true; });
-      call({ action: action, id: r.id, title: fT.value, author: fA.value, link: fLk.value, place: fP.value, story: fS.value, lat: fLa.value, lng: fLo.value, type: fTy.value }).then(function (x) {
+      call({ action: action, id: r.id, title: fT.value, author: fA.value, link: fLk.value, place: fP.value, story: fS.value, lat: fLa.value, lng: fLo.value, area: fAr.value, type: fTy.value }).then(function (x) {
         if (!x.ok) { msg.textContent = (x.j && x.j.error) || 'That did not work. Try again.'; Array.prototype.forEach.call(row.querySelectorAll('button'), function (b) { b.disabled = false; }); return; }
         load(true);
       });
@@ -213,7 +215,18 @@
     c.appendChild(row); c.appendChild(msg);
     return c;
   }
-  function card(r, allowAct) { return r.kind === 'gem_story' ? gemCard(r, allowAct) : plain(r, allowAct); }
+  function photoCard(r, allowAct) {
+    var c = el('div', 'card f'), row = el('div', 'row'), msg = el('div', 'err'), live = r.status === 'published';
+    c.appendChild(el('p', 'q', 'Visitor photo for: ' + (r.title || r.place)));
+    c.appendChild(el('p', 'meta', new Date(r.created_at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + (r.credit_name ? ' . From ' + r.credit_name : ' . No name given')));
+    var tags = el('div', 'who'); tag(tags, live ? 'many' : 'unclear', live ? 'Showing on the gem' : 'Waiting for your okay'); c.appendChild(tags);
+    var img = el('img'); img.alt = ''; img.style.cssText = 'width:100%;max-height:340px;object-fit:contain;border-radius:12px;background:#eef1f5;margin-top:8px'; c.appendChild(img);
+    loadPhoto(img, r.image_url, function () { img.style.display = 'none'; msg.textContent = 'The photo did not load.'; });
+    if (!live) { var ok = el('button', 'ok', 'Approve photo'); ok.onclick = function () { Array.prototype.forEach.call(row.querySelectorAll('button'), function (b) { b.disabled = true; }); call({ action: 'photo_ok', id: r.id }).then(function (x) { if (!x.ok) { msg.textContent = (x.j && x.j.error) || 'That did not work. Try again.'; Array.prototype.forEach.call(row.querySelectorAll('button'), function (b) { b.disabled = false; }); return; } load(true); }); }; row.appendChild(ok); }
+    var no = el('button', 'no', live ? 'Remove photo' : 'Dismiss'); no.onclick = function () { removeFor(r, row); }; row.appendChild(no);
+    c.appendChild(row); c.appendChild(msg); return c;
+  }
+  function card(r, allowAct) { return r.kind === 'gem_story' ? gemCard(r, allowAct) : r.kind === 'gem_photo' ? photoCard(r, allowAct) : plain(r, allowAct); }
   function removeFor(r, row) {
     if (!window.confirm('Are you sure you want to delete this? It will be removed completely, including any recording or photo, and cannot be brought back.')) return;
     if (!window.confirm('Delete it for good?')) return;

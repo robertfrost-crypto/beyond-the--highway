@@ -5,6 +5,8 @@ const SB = process.env.SUPABASE_URL;
 const SB_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY;
 const PIN = process.env.NOMAD_ADMIN_PIN || '2005';
 
+const AREAS = ['birchwood', 'downtown', 'abasand', 'thickwood', 'outlying', 'community'];
+const WRITE = () => Object.assign({ Prefer: 'resolution=merge-duplicates,return=minimal' }, { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' });
 const H = () => ({ apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' });
 const reply = (code, obj) => ({ statusCode: code, headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Content-Type', 'Cache-Control': 'no-store' }, body: JSON.stringify(obj) });
 
@@ -36,7 +38,7 @@ exports.handler = async function (event) {
   if (lockedOut(ip)) return reply(429, { error: 'Too many wrong PINs. Try again later.' });
   if (String(b.pin || '') !== PIN) { noteFail(ip); return reply(401, { error: 'That PIN did not match.' }); }
   try {
-    const cols = 'id,created_at,kind,title,image_url,lat,lng,published_id,place,story,story_original,fixes,credit_name,author_link,ok_to_publish,audio_url,status,decided_at,story_type';
+    const cols = 'id,created_at,kind,title,image_url,lat,lng,published_id,place,story,story_original,fixes,credit_name,author_link,ok_to_publish,audio_url,status,decided_at,story_type,area';
     if (b.action === 'list') {
       const [open, done] = await Promise.all([
         sb(`nomad_submissions?status=eq.new&select=${cols}&order=created_at.desc&limit=100`),
@@ -55,9 +57,18 @@ exports.handler = async function (event) {
       // Removes the submission completely: the live Hidden Gems card (if any), its recording and photo in storage, and the row itself.
       const id = parseInt(b.id, 10);
       if (!id) return reply(400, { error: 'Bad request' });
-      const rows = await sb(`nomad_submissions?id=eq.${id}&select=id,kind,image_url,audio_url`);
+      const rows = await sb(`nomad_submissions?id=eq.${id}&select=id,kind,image_url,audio_url,place`);
       const row = rows && rows[0];
       if (!row) return reply(404, { error: 'Not found' });
+      if (row.kind === 'gem_photo') {
+        const gp = await sb('bth_content?key=eq.gem_photos&select=data');
+        const gd = gp && gp[0] && gp[0].data && typeof gp[0].data === 'object' ? gp[0].data : {};
+        if (Array.isArray(gd[row.place])) {
+          gd[row.place] = gd[row.place].filter(x => x && x.sid !== id);
+          if (!gd[row.place].length) delete gd[row.place];
+          await sb('bth_content?on_conflict=key', { method: 'POST', headers: WRITE(), body: JSON.stringify({ key: 'gem_photos', data: gd }) });
+        }
+      }
       if (row.kind === 'gem_story') {
         await dropFromStories(id);
         const cur = await sb('bth_content?key=eq.community_gems&select=data');
@@ -115,6 +126,22 @@ exports.handler = async function (event) {
       }
       return reply(200, { ok: true, image_url: url });
     }
+    if (b.action === 'photo_ok') {
+      // A visitor photo: approving adds it under its gem on the Hidden Gems page.
+      const id = parseInt(b.id, 10);
+      if (!id) return reply(400, { error: 'Bad request' });
+      const rows = await sb(`nomad_submissions?id=eq.${id}&select=id,kind,image_url,place,credit_name`);
+      const row = rows && rows[0];
+      if (!row || row.kind !== 'gem_photo' || !/^[a-z0-9-]{1,60}$/i.test(row.place || '') || !row.image_url) return reply(404, { error: 'Not found' });
+      const gp = await sb('bth_content?key=eq.gem_photos&select=data');
+      const gd = gp && gp[0] && gp[0].data && typeof gp[0].data === 'object' ? gp[0].data : {};
+      const list = (Array.isArray(gd[row.place]) ? gd[row.place] : []).filter(x => x && x.sid !== id);
+      list.push({ sid: id, src: row.image_url, by: row.credit_name || '' });
+      gd[row.place] = list;
+      await sb('bth_content?on_conflict=key', { method: 'POST', headers: WRITE(), body: JSON.stringify({ key: 'gem_photos', data: gd }) });
+      await sb(`nomad_submissions?id=eq.${id}`, { method: 'PATCH', headers: Object.assign({ Prefer: 'return=minimal' }, H()), body: JSON.stringify({ status: 'published', decided_at: new Date().toISOString() }) });
+      return reply(200, { ok: true, status: 'published' });
+    }
     if (b.action === 'publish' || b.action === 'unpublish') {
       const id = parseInt(b.id, 10);
       if (!id) return reply(400, { error: 'Bad request' });
@@ -138,7 +165,7 @@ exports.handler = async function (event) {
         if (type === 'gem') {
           if (!(Number.isFinite(lat) && Number.isFinite(lng) && lat >= 54.5 && lat <= 58.5 && lng >= -114.5 && lng <= -109.5)) return reply(400, { error: 'Set the map spot first. It needs a latitude and longitude near Fort McMurray.' });
           await dropFromStories(id);
-          items.push({ id: gid, title, by, link, place, story, img: row.image_url || '', audio: row.audio_url || '', lat: Math.round(lat * 1e6) / 1e6, lng: Math.round(lng * 1e6) / 1e6, at: new Date().toISOString() });
+          items.push({ id: gid, area: AREAS.includes(b.area) ? b.area : 'community', title, by, link, place, story, img: row.image_url || '', audio: row.audio_url || '', lat: Math.round(lat * 1e6) / 1e6, lng: Math.round(lng * 1e6) / 1e6, at: new Date().toISOString() });
         } else {
           const sc = await sb('bth_content?key=eq.stories&select=data');
           const arr = sc && sc[0] && Array.isArray(sc[0].data) ? sc[0].data : null;
@@ -153,7 +180,7 @@ exports.handler = async function (event) {
       if (hist) await sb('bth_content?on_conflict=key', { method: 'POST', headers: Object.assign({ Prefer: 'resolution=merge-duplicates,return=minimal' }, H()), body: JSON.stringify({ key: 'stories', data: hist }) });
       await sb('bth_content?on_conflict=key', { method: 'POST', headers: Object.assign({ Prefer: 'resolution=merge-duplicates,return=minimal' }, H()), body: JSON.stringify({ key: 'community_gems', data: Object.assign({}, data, { items }) }) });
       const status = b.action === 'publish' ? 'published' : 'approved';
-      await sb(`nomad_submissions?id=eq.${id}`, { method: 'PATCH', headers: Object.assign({ Prefer: 'return=minimal' }, H()), body: JSON.stringify({ status, published_id: b.action === 'publish' ? gid : null, story_type: type, decided_at: new Date().toISOString() }) });
+      await sb(`nomad_submissions?id=eq.${id}`, { method: 'PATCH', headers: Object.assign({ Prefer: 'return=minimal' }, H()), body: JSON.stringify({ status, published_id: b.action === 'publish' ? gid : null, area: AREAS.includes(b.area) ? b.area : null, story_type: type, decided_at: new Date().toISOString() }) });
       return reply(200, { ok: true, status });
     }
     return reply(400, { error: 'Bad request' });

@@ -42,6 +42,7 @@
 .gmapwrap{position:sticky;top:8px;z-index:5;border-radius:18px;overflow:hidden;border:1px solid var(--line);box-shadow:var(--shadow)}
 #gmap{width:100%;height:36vh;min-height:230px;background:var(--tint)}
 .gem{scroll-margin-top:calc(36vh + 40px)}
+.gaddph{margin-top:10px}.gaddph .gbtn{padding:8px 12px;font-size:13px;font-weight:600}.gphform{margin-top:10px;padding:12px;border-radius:12px;background:var(--tint);border:1px solid var(--line);font-size:14px;line-height:1.4}.gphform input[type=text]{width:100%;box-sizing:border-box;margin:8px 0;padding:10px;border:1px solid var(--line);border-radius:10px;font:inherit}.gphform .fine{font-size:12px;color:var(--ink-soft)}
 .gstop{margin:0 0 6px;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#b9821a}
 .gpin.dot{width:20px;height:20px;border-width:2px;font-size:0}
 .gmapmsg{position:absolute;left:10px;right:10px;bottom:10px;background:rgba(255,255,255,.95);border-radius:12px;padding:8px 12px;font-size:13px;color:var(--ink);display:none;box-shadow:var(--shadow-sm)}
@@ -104,6 +105,7 @@ var AREAS = [
   { id: 'downtown', name: 'Downtown' },
   { id: 'abasand', name: 'Abasand' },
   { id: 'thickwood', name: 'Thickwood' },
+  { id: 'outlying', name: 'Outside town' },
   { id: 'community', name: 'From locals' }
 ];
 var GEMS = [
@@ -240,6 +242,7 @@ function startGems(){
         '<button type="button" class="gbtn gtoggle">Read the story</button>' +
         '<a class="gbtn" href="' + dir + '" target="_blank" rel="noopener">Directions</a></div>' +
         '<div class="gcheck"></div>' +
+        '<div class="gaddph"><button type="button" class="gbtn gaddbtn">\uD83D\uDCF7 Add your photo</button><input type="file" accept="image/*" style="display:none"><div class="gphbox"></div></div>' +
         '<div class="gstory">' +
           (g.audio ? '<audio class="gaudio" controls preload="none" src="' + esc(g.audio) + '"></audio>' : '') +
           g.story.map(function(p){ return '<p>' + esc(p) + '</p>'; }).join('') +
@@ -251,9 +254,39 @@ function startGems(){
         var open = el.classList.toggle('open'); this.textContent = open ? 'Hide the story' : 'Read the story';
       };
       el.querySelector('.gcheckin').onclick = function(){ checkIn(g, el); };
+      setupAddPhoto(g, el);
       Array.prototype.forEach.call(el.querySelectorAll('.gimg, h2'), function(t){ t.style.cursor = 'pointer'; t.onclick = function(){ focusGem(g); }; });
       root.appendChild(el);
     });
+  }
+  /* ---- visitors add a photo. It goes to Bob first and only shows once he approves it. ---- */
+  function shrinkTo(file, max){ return new Promise(function(res, rej){
+    var u = URL.createObjectURL(file), im = new Image();
+    im.onload = function(){ var k = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); try{ res(c.toDataURL('image/jpeg', 0.82)); }catch(e){ rej(e); } };
+    im.onerror = function(){ URL.revokeObjectURL(u); rej(new Error('image')); }; im.src = u; }); }
+  function setupAddPhoto(g, el){
+    var btn = el.querySelector('.gaddbtn'), inp = el.querySelector('.gaddph input'), box = el.querySelector('.gphbox');
+    btn.onclick = function(){ inp.value = ''; inp.click(); };
+    inp.onchange = function(){
+      var f = inp.files && inp.files[0]; if(!f) return;
+      box.innerHTML = '<div class="gphform">Getting your photo ready...</div>';
+      shrinkTo(f, 1600).then(function(data){
+        var nm = ''; try{ nm = localStorage.getItem('bth_gem_photo_name') || ''; }catch(e){}
+        box.innerHTML = '<div class="gphform"><b>Add this photo to ' + esc(g.title) + '</b><input type="text" maxlength="40" placeholder="Your name (optional)" value="' + esc(nm) + '"><div class="fine">Every photo is checked before it shows. By sending it you say it is yours and we may show it here with your name.</div><div class="grow"><button type="button" class="gbtn solid gsend">Send photo</button><button type="button" class="gbtn gcancel">Cancel</button></div><div class="gphmsg"></div></div>';
+        var msg = box.querySelector('.gphmsg'), name = box.querySelector('input'), send = box.querySelector('.gsend');
+        box.querySelector('.gcancel').onclick = function(){ box.innerHTML = ''; };
+        send.onclick = function(){
+          send.disabled = true; msg.textContent = 'Sending...';
+          try{ localStorage.setItem('bth_gem_photo_name', name.value.trim()); }catch(e){}
+          fetch('/.netlify/functions/gem-photo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ gem: g.id, title: g.title, name: name.value, image: data }) })
+            .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ return { ok: r.ok, j: j }; }); })
+            .then(function(x){
+              if(x.ok){ box.innerHTML = '<div class="gphform"><b>Thank you!</b> Your photo will show here once it has been approved.</div>'; }
+              else { send.disabled = false; msg.textContent = (x.j && x.j.error) || 'That did not send. Try again.'; }
+            }).catch(function(){ send.disabled = false; msg.textContent = 'That did not send. Check your connection and try again.'; });
+        };
+      }).catch(function(){ box.innerHTML = '<div class="gphform">Could not read that photo. Try another one.</div>'; });
+    };
   }
   function focusGem(g){
     Array.prototype.forEach.call(document.querySelectorAll('.gem.sel'), function(x){ x.classList.remove('sel'); });
@@ -442,6 +475,16 @@ function startGems(){
             img: it.img || 'assets/cards/hidden-gems.webp', lat:+it.lat, lng:+it.lng, radius:90,
             story: it.story && it.story !== 'Audio story. Listen to the recording.' ? [String(it.story)] : [], audio: it.audio || undefined, by: it.by || undefined, link: /^https?:\/\//i.test(it.link || '') ? String(it.link) : undefined });
         });
+      }).then(function(){
+        return fetch(SBU + '/rest/v1/bth_content?key=eq.gem_photos&select=data', { headers: { apikey: ANON, Authorization: 'Bearer ' + ANON } })
+          .then(function(r){ return r.ok ? r.json() : []; })
+          .then(function(rows){
+            var d = rows && rows[0] && rows[0].data && typeof rows[0].data === 'object' ? rows[0].data : {};
+            GEMS.forEach(function(g){
+              var l = d[g.id]; if(!Array.isArray(l)) return;
+              l.forEach(function(x){ if(x && typeof x.src === 'string' && x.src.indexOf(SBU + '/storage/') === 0){ (g.photos = g.photos || []).push({ src: x.src, cap: x.by ? 'Photo by ' + String(x.by).slice(0, 40) : 'Photo from a visitor' }); } });
+            });
+          });
       }).catch(function(){}).then(function(){ clearTimeout(t); go(); });
   }catch(e){ go(); }
 })();
