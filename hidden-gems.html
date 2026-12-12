@@ -39,8 +39,11 @@
 .gscore-top span{color:var(--ink-soft);font-size:13px}
 .gbar{height:10px;border-radius:8px;background:var(--tint);margin-top:8px;overflow:hidden;border:1px solid var(--line)}
 .gbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold),#e2972a);transition:width .4s}
-.gmapwrap{position:relative;border-radius:18px;overflow:hidden;border:1px solid var(--line);box-shadow:var(--shadow)}
-#gmap{width:100%;height:52vh;min-height:300px;background:var(--tint)}
+.gmapwrap{position:sticky;top:8px;z-index:5;border-radius:18px;overflow:hidden;border:1px solid var(--line);box-shadow:var(--shadow)}
+#gmap{width:100%;height:36vh;min-height:230px;background:var(--tint)}
+.gem{scroll-margin-top:calc(36vh + 40px)}
+.gstop{margin:0 0 6px;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#b9821a}
+.gpin.dot{width:20px;height:20px;border-width:2px;font-size:0}
 .gmapmsg{position:absolute;left:10px;right:10px;bottom:10px;background:rgba(255,255,255,.95);border-radius:12px;padding:8px 12px;font-size:13px;color:var(--ink);display:none;box-shadow:var(--shadow-sm)}
 .gtools{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0 4px}
 .gtrackinfo{margin:4px 2px 0;font-size:13px;color:var(--ink-soft);min-height:1em}
@@ -95,8 +98,11 @@
 /* ---------- Hidden Gems data. Add a gem by copying a block. ----------
    live:true shows it to everyone. live:false only shows on hidden-gems.html?preview=1.
    radius = how close (metres) a phone must be to check in. audio and by are optional. */
+/* An area with an order list is a trail: numbered pins, numbered cards and a drawn route. Every other area is plain pins. */
 var AREAS = [
-  { id: 'birchwood', name: 'Birchwood Trails' },
+  { id: 'birchwood', name: 'Birchwood Trails', order: ['thickwood-skywalk','firesmart-garden','raven-bridge','grouse-bridge','birchwood-lookout'] },
+  { id: 'downtown', name: 'Downtown' },
+  { id: 'abasand', name: 'Abasand' },
   { id: 'thickwood', name: 'Thickwood' },
   { id: 'community', name: 'From locals' }
 ];
@@ -181,6 +187,11 @@ function startGems(){
   var curArea = 'all', here = null, map = null, markers = {}, routeOn = false, routeCache = {}, watchId = null;
 
   function inScope(g){ return curArea === 'all' || g.area === curArea; }
+  function trailOrder(){ var a = AREAS.filter(function(x){ return x.id === curArea; })[0]; return a && a.order ? a.order : null; }
+  function stopNo(g){ var o = trailOrder(); if(!o) return 0; var i = o.indexOf(g.id); return i < 0 ? 0 : i + 1; }
+  function labelPins(){
+    shown.forEach(function(g){ var el = markers[g.id]; if(!el) return; var n = stopNo(g); el.textContent = n ? String(n) : ''; el.classList.toggle('dot', !n); });
+  }
   function renderScore(){
     var list = shown.filter(inScope), n = list.filter(function(g){ return found[g.id]; }).length;
     $('gsText').textContent = n + ' of ' + list.length + ' found';
@@ -201,23 +212,26 @@ function startGems(){
     });
   }
   function setArea(id){
-    curArea = id; renderList(); renderScore(); fitArea();
+    curArea = id; renderList(); renderScore(); labelPins(); fitArea();
     var hasRoute = ROUTES.some(function(r){ return r.area === id; });
     $('btnRoute').style.display = hasRoute ? '' : 'none';
-    if(routeOn && !hasRoute) toggleRoute(false);
+    if(hasRoute) toggleRoute(true); else if(routeOn) toggleRoute(false);
+    if(!hasRoute) $('gTrackInfo').textContent = '';
   }
 
   /* ---- cards ---- */
   function renderList(){
     var list = shown.filter(inScope).slice();
-    if(here) list.sort(function(a, b){ return dist(here, a) - dist(here, b); });
+    var ord = trailOrder();
+    if(ord) list.sort(function(a, b){ return (stopNo(a) || 99) - (stopNo(b) || 99); });
+    else if(here) list.sort(function(a, b){ return dist(here, a) - dist(here, b); });
     var root = $('gemsList'); root.innerHTML = '';
     list.forEach(function(g){
       var el = document.createElement('article'); el.className = 'gem' + (found[g.id] ? ' isfound' : ''); el.id = 'gem-' + g.id;
       var dir = 'https://www.google.com/maps/dir/?api=1&destination=' + (g.addr ? encodeURIComponent(g.addr) : g.lat + ',' + g.lng);
       el.innerHTML =
         '<div class="gimg"><img src="' + esc(g.img) + '" alt="" loading="lazy" decoding="async"></div>' +
-        '<div class="gb"><h2>' + esc(g.title) + '</h2>' +
+        '<div class="gb">' + (stopNo(g) ? '<p class="gstop">Stop ' + stopNo(g) + ' of ' + trailOrder().length + '</p>' : '') + '<h2>' + esc(g.title) + '</h2>' +
         (g.by ? '<p class="gby">Story by ' + esc(g.by) + '</p>' : '') +
         '<p class="gd">' + esc(g.desc) + '</p>' +
         '<div class="gdist">' + (here ? fmt(dist(here, g)) + ' away' : '') + '</div>' +
@@ -237,13 +251,19 @@ function startGems(){
         var open = el.classList.toggle('open'); this.textContent = open ? 'Hide the story' : 'Read the story';
       };
       el.querySelector('.gcheckin').onclick = function(){ checkIn(g, el); };
+      Array.prototype.forEach.call(el.querySelectorAll('.gimg, h2'), function(t){ t.style.cursor = 'pointer'; t.onclick = function(){ focusGem(g); }; });
       root.appendChild(el);
     });
+  }
+  function focusGem(g){
+    Array.prototype.forEach.call(document.querySelectorAll('.gem.sel'), function(x){ x.classList.remove('sel'); });
+    var el = $('gem-' + g.id); if(el) el.classList.add('sel');
+    if(map) try{ map.flyTo({ center: [g.lng, g.lat], zoom: Math.max(map.getZoom(), 15.5), duration: 700 }); }catch(e){}
   }
   function selectGem(id){
     var el = $('gem-' + id); if(!el) return;
     Array.prototype.forEach.call(document.querySelectorAll('.gem.sel'), function(x){ x.classList.remove('sel'); });
-    el.classList.add('sel'); el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    el.classList.add('sel'); el.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   /* ---- check in ---- */
@@ -328,8 +348,8 @@ function startGems(){
     map = new mapboxgl.Map({ container: 'gmap', style: 'mapbox://styles/mapbox/outdoors-v12', center: [c.lng, c.lat], zoom: 14 });
     map.addControl(new mapboxgl.NavigationControl({ showCompass: false }), 'top-right');
     map.addControl(new mapboxgl.GeolocateControl({ positionOptions: { enableHighAccuracy: true }, trackUserLocation: true, showUserHeading: true }), 'top-right');
-    shown.forEach(function(g, i){
-      var el = document.createElement('div'); el.className = 'gpin' + (found[g.id] ? ' found' : ''); el.textContent = String(i + 1);
+    shown.forEach(function(g){
+      var el = document.createElement('div'); el.className = 'gpin dot' + (found[g.id] ? ' found' : '');
       el.onclick = function(){ selectGem(g.id); };
       markers[g.id] = el;
       new mapboxgl.Marker({ element: el, anchor: 'center' }).setLngLat([g.lng, g.lat]).addTo(map);
@@ -339,9 +359,9 @@ function startGems(){
       map.addLayer({ id: 'route-line', type: 'line', source: 'route', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#f2b134', 'line-width': 6, 'line-opacity': 0.95 } });
       map.addSource('track', { type: 'geojson', data: lineFeature(track) });
       map.addLayer({ id: 'track-line', type: 'line', source: 'track', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#e8412c', 'line-width': 4, 'line-opacity': 0.9 } });
-      fitArea();
+      fitArea(); if(currentRoute()) toggleRoute(true);
     });
-    renderScore();
+    labelPins(); renderScore();
   }
   function fitArea(){
     if(!map || !window.mapboxgl) return;
@@ -418,7 +438,7 @@ function startGems(){
         var items = rows && rows[0] && rows[0].data && Array.isArray(rows[0].data.items) ? rows[0].data.items : [];
         items.forEach(function(it){
           if(!it || !it.id || !it.title || !isFinite(it.lat) || !isFinite(it.lng)) return;
-          GEMS.push({ live:true, id:String(it.id), area:'community', title:String(it.title), desc: it.place ? String(it.place) : 'A story from a local.',
+          GEMS.push({ live:true, id:String(it.id), area: AREAS.some(function(a){ return a.id === it.area; }) ? it.area : 'community', title:String(it.title), desc: it.place ? String(it.place) : 'A story from a local.',
             img: it.img || 'assets/cards/hidden-gems.webp', lat:+it.lat, lng:+it.lng, radius:90,
             story: it.story && it.story !== 'Audio story. Listen to the recording.' ? [String(it.story)] : [], audio: it.audio || undefined, by: it.by || undefined, link: /^https?:\/\//i.test(it.link || '') ? String(it.link) : undefined });
         });
