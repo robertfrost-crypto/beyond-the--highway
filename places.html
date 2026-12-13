@@ -1143,8 +1143,11 @@ function render(){
   const boostOn=BOOST.length>0&&!q&&!topOnly&&filter!=='All';
   const isBoost=it=>{ if(!boostOn) return false; const c=(it.cardId&&CARDS[it.cardId])||{}; const t=(JSON.stringify(it)+' '+(c.tags||[]).join(' ')+' '+(c.about||'')+' '+(c.tagline||'')).toLowerCase(); return BOOST.some(w=>t.includes(w)); };
   shown.forEach(it=>{ it._b=isBoost(it)?1:0; });
+  // Distance from where the visitor is (their hotel, or their phone if they already allowed location). Missing coordinates sort last.
+  shown.forEach(it=>{ it._d=null; if(ORIGIN&&Number.isFinite(+it.lat)&&Number.isFinite(+it.lng)&&it.lat&&it.lng) it._d=kmBetween(ORIGIN.lat,ORIGIN.lng,+it.lat,+it.lng); });
+  const bucket=it=>{ const t=it.tier||'Standard'; return (t==='Top Pick'||t==='Featured')?0:(t==='Ambassador'?1:2); };
   const boostN=shown.filter(it=>it._b).length;
-  shown.sort((a,b)=>((boostOn)?(b._b-a._b):0)||((grouped||topOnly)?(cRank(a.category)-cRank(b.category)||String(a.category).localeCompare(String(b.category))):0)||(TIER_RANK[a.tier||'Standard']-TIER_RANK[b.tier||'Standard']));
+  shown.sort((a,b)=>((boostOn)?(b._b-a._b):0)||((grouped||topOnly)?(cRank(a.category)-cRank(b.category)||String(a.category).localeCompare(String(b.category))):0)||(bucket(a)-bucket(b))||(ORIGIN?((a._d==null?1e9:a._d)-(b._d==null?1e9:b._d)):0)||(TIER_RANK[a.tier||'Standard']-TIER_RANK[b.tier||'Standard']));
   const boostHead=(it,pos)=>{ if(!boostOn||!boostN) return ''; if(pos===0&&it._b) return `<div class="boostHead">Matches for ${esc(BOOST_LABEL)} (${boostN})</div>`; if(!it._b&&(pos===0||shown[pos-1]._b)) return `<div class="boostHead more">More in ${esc(filterLabel(filter))}</div>`; return ''; };
   const secHead=(it,pos)=>{ if(topOnly){ return (pos>0&&shown[pos-1].category===it.category)?'':`<div class="topGroupHead">${esc(it.category)}</div>`; } if(!grouped||(pos>0&&shown[pos-1].category===it.category)) return '';
     const src=catImgFor(it.category);
@@ -1170,7 +1173,7 @@ function render(){
         <span class="icon">${ic}</span>
         <div class="facility-main">
           <h2>${esc(it.title)} ${tierBadge}</h2>
-          <div class="meta">${esc(it.category)} · ${loc}</div>
+          <div class="meta">${esc(it.category)} · ${loc}${it._d!=null&&ORIGIN?` · ${it._d<10?it._d.toFixed(1):Math.round(it._d)} km from ${esc(ORIGIN.label)}`:''}</div>
           ${it.tempClosed?'<div class="tcBanner">Temporarily closed</div>':''}<div class="summaryLine">${esc(it.tempClosed?String(it.summary||'').replace(/^Temporarily closed\.\s*/i,''):it.summary)}</div>
           ${it.localFav?'<div class="favChip"><span>\u2605 Local Favourite</span></div>':''}
         </div>
@@ -1307,6 +1310,27 @@ $('bulkAddSubmit').onclick=()=>{
   alert(added+' place(s) added.');
 };
 render();
+
+// Where the visitor is, so each group lists the closest places first.
+// A hotel guest uses the hotel. Anyone else uses their phone, but only if they have already allowed location (we never ask).
+var ORIGIN=null;
+function kmBetween(a,b,c,d){const R=6371,r=x=>x*Math.PI/180,dl=r(c-a),dn=r(d-b),h=Math.sin(dl/2)**2+Math.cos(r(a))*Math.cos(r(c))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h));}
+(async function findOrigin(){
+  try{
+    let hid=(new URLSearchParams(location.search).get('from')||'').toLowerCase();
+    if(!/^[a-z0-9-]{1,30}$/.test(hid)||hid==='onnow') hid='';
+    if(!hid){ try{ hid=(sessionStorage.getItem('bth_hotel')||'').toLowerCase(); }catch(e){} }
+    if(hid&&/^[a-z0-9-]{1,30}$/.test(hid)){
+      const r=await fetch(`${SUPABASE_URL}/rest/v1/bth_content?key=eq.hotels&select=data`,{headers:{apikey:SUPABASE_ANON_KEY,Authorization:`Bearer ${SUPABASE_ANON_KEY}`}});
+      const rows=r.ok?await r.json():[]; const h=rows&&rows[0]&&rows[0].data&&rows[0].data[hid];
+      if(h&&Number.isFinite(+h.lat)&&Number.isFinite(+h.lng)){ ORIGIN={lat:+h.lat,lng:+h.lng,label:String(h.short||h.name||'your hotel')}; render(); return; }
+    }
+    if(navigator.permissions&&navigator.geolocation){
+      const st=await navigator.permissions.query({name:'geolocation'});
+      if(st.state==='granted') navigator.geolocation.getCurrentPosition(pos=>{ ORIGIN={lat:pos.coords.latitude,lng:pos.coords.longitude,label:'you'}; render(); },()=>{},{timeout:8000,maximumAge:600000});
+    }
+  }catch(e){}
+})();
 
 </script>
 <script src="visitor-tracker.js" defer></script>

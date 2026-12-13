@@ -24,10 +24,11 @@
 .hbtn.main{background:var(--blue);color:#fff}
 .hbtn.alt{background:#fff;color:var(--blue);border:2px solid var(--blue)}
 .htiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
-.htile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:92px;padding:14px 8px;border-radius:16px;background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow);color:var(--ink);text-decoration:none;text-align:center;font:700 16px system-ui,sans-serif}
-.htile .ti{font-size:28px;line-height:1}
-.htile small{display:block;font:500 12.5px system-ui,sans-serif;color:var(--ink-soft)}
-.htile.gems{background:var(--blue);border-color:var(--blue);color:#fff}.htile.gems small{color:#dbe6ff}
+.htile{position:relative;display:flex;flex-direction:column;justify-content:flex-end;min-height:112px;padding:12px;border-radius:16px;overflow:hidden;background:#2a55e0 center/cover no-repeat;border:1px solid var(--line);box-shadow:var(--shadow);color:#fff;text-decoration:none;font:700 17px system-ui,sans-serif;text-shadow:0 1px 4px rgba(0,0,0,.55)}
+.htile::before{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(8,18,45,.78),rgba(8,18,45,.08) 65%)}
+.htile>*{position:relative}
+.htile b{font-weight:700}
+.htile small{display:block;font:500 12.5px system-ui,sans-serif;opacity:.95}
 .hsec{font-family:var(--serif);font-size:21px;margin:22px 0 0;color:var(--ink)}
 .hpow{margin:26px 0 12px;text-align:center;font-size:13px;color:var(--ink-soft)}
 .hpow a{color:var(--ink-soft);font-weight:700}
@@ -62,7 +63,7 @@ body #nmBtn{display:none!important}
     var bk = bookHref(c.bookUrl), ph = String(c.phone || '').trim(), bookHtml = '';
     if(!(c.buttons && c.buttons.book === false)){
       if(bk) bookHtml = '<a class="hbtn main" style="margin-top:16px" data-track="book" ' + (/^tel:/i.test(bk) ? '' : 'target="_blank" rel="noopener" ') + 'href="' + esc(bk) + '">' + esc(c.bookLabel || 'Book Now') + '</a>';
-      else if(ph) bookHtml = '<a class="hbtn main" style="margin-top:16px" data-track="book" href="tel:' + esc(ph.replace(/[^0-9+]/g, '')) + '">Call the front desk to book<br><span style="font-weight:600;font-size:15px">' + esc(ph) + '</span></a>';
+      else if(ph) bookHtml = '<a class="hbtn main" style="margin-top:16px" data-track="book" href="tel:' + esc(ph.replace(/[^0-9+]/g, '')) + '">Call the front desk<br><span style="font-weight:600;font-size:15px">' + esc(ph) + '</span></a>';
     }
     var sub = c.tagline || 'Your guide to staying here and getting around Fort McMurray.';
     var head = c.photo
@@ -79,10 +80,10 @@ body #nmBtn{display:none!important}
       (c.about ? '<div class="hcard"><p style="margin:0;font-size:15px;line-height:1.5;color:var(--ink)">' + esc(c.about) + '</p></div>' : '') +
       '<div class="hcard"><h2>About your stay</h2>' + rows2.map(function(a){ return '<div class="hrow"><b>' + esc(a.k) + '</b>' + esc(a.v) + '</div>'; }).join('') + '</div>' + menuHtml +
       '<h2 class="hsec">Explore nearby</h2><div class="htiles">' +
-        '<a class="htile gems" data-track="tile-gems" href="hidden-gems.html?from=' + encodeURIComponent(id) + '"><span class="ti">\uD83D\uDC8E</span>Hidden Gems<small>Local stories and spots</small></a>' +
-        '<a class="htile" data-track="tile-cafes" href="places.html?cat=' + encodeURIComponent('Caf\u00e9s') + '"><span class="ti">\u2615</span>Caf\u00e9s<small>Coffee and a bite</small></a>' +
-        '<a class="htile" data-track="tile-restaurants" href="places.html?cat=Restaurants"><span class="ti">\uD83C\uDF7D\uFE0F</span>Restaurants<small>Where to eat</small></a>' +
-        '<a class="htile" data-track="tile-attractions" href="places.html"><span class="ti">\uD83E\uDDED</span>Attractions<small>Things to do</small></a></div>' +
+        '<a class="htile" data-track="tile-gems" style="background-image:url(assets/tiles/hidden-gems.webp)" href="hidden-gems.html?from=' + encodeURIComponent(id) + '"><b>Hidden Gems</b><small>Local stories and spots</small></a>' +
+        '<a class="htile" data-track="tile-cafes" style="background-image:url(assets/tiles/cafes.webp)" href="places.html?cat=' + encodeURIComponent('Caf\u00e9s') + '&from=' + encodeURIComponent(id) + '"><b>Caf\u00e9s</b><small>Coffee and a bite</small></a>' +
+        '<a class="htile" data-track="tile-restaurants" style="background-image:url(assets/tiles/restaurants.webp)" href="places.html?cat=Restaurants&from=' + encodeURIComponent(id) + '"><b>Restaurants</b><small>Where to eat</small></a>' +
+        '<a class="htile" data-track="tile-attractions" style="background-image:url(assets/tiles/attractions.webp)" href="places.html?from=' + encodeURIComponent(id) + '"><b>Attractions</b><small>Things to do</small></a></div>' +
       '<div class="hbtns"><button type="button" class="hbtn alt" id="hAsk">Ask Nomad anything</button></div>';
     document.getElementById('hAsk').onclick = function(){ var b = document.getElementById('nmBtn'); if(b) b.click(); };
   }).catch(none);
