@@ -306,6 +306,7 @@ details.more .in{padding:0 14px 14px}
       <p class="big">You're all set</p>
       <p class="h" style="margin:8px 0 14px">Your card is live on Beyond the Highway. Keep this page's link. You can come back any time to change your photo, description or menu.</p>
       <a class="btn primary done" id="seeCard" href="places.html" style="width:100%">See my card</a>
+      <a class="btn done" id="seeHotel" href="hotel.html" style="width:100%;margin-top:10px" hidden>See my hotel page</a>
       <button class="btn" id="editAgain" type="button" style="width:100%;margin-top:10px">Keep editing</button>
     </div>
   </section>
@@ -706,6 +707,7 @@ function init(){
       $('mPrices').checked=!(card.menu&&card.menu.hidePrices);$('mShowPics').checked=!(card.menu&&card.menu.showPhotos===false);
       if(card.photo||card.tagline||(card.menu&&((card.menu.sections||[]).length||menuPhotos.length)))$('intro').textContent='Welcome back. Change anything below and tap Next. Your card updates as soon as it saves.';
       if(q.get('from')!=='sales')$('seeCard').href=isLocal?'local-business.html':'places.html';
+      if(card.hotelId){var sh=$('seeHotel');sh.href='hotel.html?h='+encodeURIComponent(card.hotelId);sh.hidden=false;}
       if((place&&place.category==='Hotels & Stays')||card.stay){var sy=card.stay||{};$('stIn').value=sy.checkin||'';$('stOut').value=sy.checkout||'';stayLines=(Array.isArray(sy.lines)?sy.lines:[]).map(function(l){return {k:String(l.k||''),v:String(l.v||'')};});stayRender();$('stayBox').hidden=false;}
       initFeat();initHW();initSP();gAuto();thumbs();renderMenu();refreshPreview();
       $('app').hidden=false;$('navBar').hidden=false;show(0);
