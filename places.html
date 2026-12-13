@@ -769,6 +769,18 @@ async function cardsPull(){
 }
 function bookHref(u){u=(u||'').trim(); if(!u) return ''; if(/^(https?:|tel:|mailto:)/i.test(u)) return u; if(/^\+?[\d\s().-]{7,}$/.test(u)) return 'tel:'+u.replace(/[^0-9+]/g,''); return 'https://'+u;}
 function hasMenu(c){return !!(c&&c.menu&&((c.menu.sections&&c.menu.sections.length)||(c.menu.photos&&c.menu.photos.length)));}
+function hasStay(c){return !!(c&&c.stay&&(c.stay.checkin||c.stay.checkout||(c.stay.lines&&c.stay.lines.length)));}
+function openStay(title,c){
+  const st=c.stay||{}; let h=`<h3>${esc(title)}</h3><div class="mSec"><h4>About your stay</h4>`;
+  const row=(k,v)=>`<div class="mItem"><div><b>${esc(k)}</b></div><div class="mp" style="text-align:right;max-width:62%">${esc(v)}</div></div>`;
+  if(st.checkin) h+=row('Check-in',st.checkin);
+  if(st.checkout) h+=row('Check-out',st.checkout);
+  (st.lines||[]).forEach(l=>{ if(l&&l.k&&l.v) h+=row(l.k,l.v); });
+  const ph=String(c.phone||'').trim(); if(ph) h+=row('Phone',ph);
+  h+='</div>';
+  if(c.hotelId){ const id=encodeURIComponent(c.hotelId); h+=`<a class="btn primary" style="display:block;text-align:center;margin-top:16px" href="hidden-gems.html?from=${id}">Check out nearby attractions</a><a class="btn" style="display:block;text-align:center;margin-top:10px" href="hotel.html?h=${id}">Open the hotel page</a>`; }
+  document.getElementById('menuBody').innerHTML=h; document.getElementById('menuSheet').classList.add('show');
+}
 function openMenu(title,c){
   const m=c.menu||{}; const hp=!!m.hidePrices; let h=`<h3>${esc(title)} menu</h3>`;
   (m.sections||[]).forEach(s=>{h+=`<div class="mSec"><h4>${esc(s.name)}</h4>`+(s.items||[]).map(i=>`<div class="mItem"><div><b>${esc(i.name)}</b>${i.desc?`<div class="md">${esc(i.desc)}</div>`:''}</div>${i.price&&!hp?`<div class="mp">$${esc(i.price)}</div>`:''}</div>`).join('')+'</div>';});
@@ -1087,6 +1099,7 @@ function richDetails(it,card,ic,loc,maps,site,phone,tierBadge,editMode,prevIdx,n
   const aboutTxt=aboutOf(it,card);
   const hasMap=!_ad&&!!(Number.isFinite(+it.lat)&&Number.isFinite(+it.lng)&&it.lat&&it.lng);
   if(book&&b.book!==false) btns.push(`<a class="btn primary" data-track="book" target="_blank" rel="noopener" href="${esc(book)}">${esc(card.bookLabel||'Book Now')} ↗</a>`);
+  if(hasStay(card)&&b.stay!==false) btns.push(`<button class="btn stay-open" type="button" data-track="amenities">Amenities &amp; details</button>`);
   if(hasMenu(card)&&b.menu!==false) btns.push(`<button class="btn menu-open" type="button" data-track="menu">View Menu</button>`);
   { const _em=String(card.email||'').trim(); if(_em&&b.email!==false) btns.push(`<a class="btn" data-track="email" href="mailto:${esc(_em)}">Email</a>`); }
   if(ph&&b.call!==false) btns.push(`<a class="btn" data-track="call" href="tel:${esc(ph.replace(/[^0-9+]/g,''))}">Call</a>`);
@@ -1191,9 +1204,10 @@ function render(){
     row.onclick=toggle;
     row.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggle();}};
     const x=w.querySelector('.closeBtn'); if(x) x.onclick=ev=>{ev.stopPropagation();w.classList.remove('open');row.setAttribute('aria-expanded','false'); if(!document.querySelector('.facility-wrap.open')) stopDist();};
-    w.querySelectorAll('.details a,.details .edit-card,.details .open-editor,.details .menu-open').forEach(el=>el.addEventListener('click',ev=>ev.stopPropagation()));
+    w.querySelectorAll('.details a,.details .edit-card,.details .open-editor,.details .menu-open,.details .stay-open').forEach(el=>el.addEventListener('click',ev=>ev.stopPropagation()));
     w.querySelectorAll('[data-track]').forEach(el=>el.addEventListener('click',()=>track(el.dataset.track)));
   });
+  document.querySelectorAll('.facility-wrap .stay-open').forEach(btn=>btn.addEventListener('click',ev=>{ev.stopPropagation(); const w=btn.closest('.facility-wrap'); const it=items.find(x=>x.title===w.dataset.trackTitle); const c=(it&&it.cardId&&CARDS[it.cardId])||{}; openStay(w.dataset.trackTitle,c);}));
   document.querySelectorAll('.facility-wrap .menu-open').forEach(btn=>btn.addEventListener('click',ev=>{ev.stopPropagation(); const w=btn.closest('.facility-wrap'); const it=items.find(x=>x.title===w.dataset.trackTitle); const c=(it&&it.cardId&&CARDS[it.cardId])||{}; openMenu(w.dataset.trackTitle,c);}));
   document.querySelectorAll('.edit-card').forEach(btn=>btn.onclick=()=>loadForm(Number(btn.dataset.idx)));
   document.querySelectorAll('.open-editor').forEach(btn=>btn.onclick=ev=>{ev.stopPropagation(); openCardEditor(Number(btn.dataset.idx),btn);});
