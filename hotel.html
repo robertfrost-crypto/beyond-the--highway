@@ -41,26 +41,34 @@ body #nmBtn{display:none!important}
   var m = /[?&]h=([a-z0-9-]{1,30})/i.exec(location.search), id = m ? m[1].toLowerCase() : '', root = document.getElementById('hotel');
   function none(){ root.innerHTML = '<p class="hmsg">This hotel page is not set up yet.<br><a href="index.html">Go to Beyond the Highway</a></p>'; }
   if(!id) return none();
-  fetch(SBU + '/rest/v1/bth_content?key=eq.hotels&select=data', { headers: { apikey: ANON, Authorization: 'Bearer ' + ANON } })
-    .then(function(r){ return r.ok ? r.json() : []; })
-    .then(function(rows){
-      var h = rows && rows[0] && rows[0].data && rows[0].data[id];
-      if(!h || !h.name) return none();
-      try{ sessionStorage.setItem('bth_hotel', id); sessionStorage.removeItem('bth_hotel_n'); }catch(e){}
-      document.title = h.name + ' | Beyond the Highway';
-      var rows2 = [];
-      if(h.checkin || h.checkout) rows2.push({ k: 'Check-in and checkout', v: (h.checkin ? 'Check-in from ' + h.checkin + '. ' : '') + (h.checkout ? 'Checkout by ' + h.checkout + '.' : '') });
-      (Array.isArray(h.about) ? h.about : []).forEach(function(a){ if(a && a.k && a.v) rows2.push(a); });
-      if(h.phone) rows2.push({ k: 'Need something?', v: 'Call the front desk at ' + h.phone + '.' });
-      root.innerHTML =
-        (h.photo ? '<div class="pcard" style="margin-top:8px"><span class="pcard-img" style="height:190px"><img style="object-position:90% 30%" src="' + esc(h.photo) + '" alt="' + esc(h.name) + '" width="900" height="380" decoding="async"></span><span class="pcard-text"><span class="kick" style="margin-bottom:10px">Welcome to</span><span class="pcard-title">' + esc(h.name) + '</span><span class="pcard-sub">Your guide to staying here and getting around Fort McMurray.</span></span></div>' :
-        '<div class="hhead">' + (h.logo ? '<img src="' + esc(h.logo) + '" alt="' + esc(h.name) + '">' : '') +
-        '<div class="hk">Welcome to</div><h1>' + esc(h.name) + '</h1><p>Your guide to staying here and getting around Fort McMurray.</p></div>') +
-        '<div class="hcard"><h2>About your stay</h2>' + rows2.map(function(a){ return '<div class="hrow"><b>' + esc(a.k) + '</b>' + esc(a.v) + '</div>'; }).join('') + '</div>' +
-        '<div class="hbtns"><a class="hbtn main" href="hidden-gems.html?from=' + encodeURIComponent(id) + '">Check out nearby attractions</a>' +
-        '<button type="button" class="hbtn alt" id="hAsk">Ask Nomad</button></div>';
-      document.getElementById('hAsk').onclick = function(){ var b = document.getElementById('nmBtn'); if(b) b.click(); };
-    }).catch(none);
+  function get(k){ return fetch(SBU + '/rest/v1/bth_content?key=eq.' + k + '&select=data', { headers: { apikey: ANON, Authorization: 'Bearer ' + ANON } }).then(function(r){ return r.ok ? r.json() : []; }).then(function(a){ return a && a[0] ? a[0].data : null; }); }
+  Promise.all([get('hotels'), get('places_cards')]).then(function(res){
+    var h = res[0] && res[0][id], cards = Array.isArray(res[1]) ? res[1] : [];
+    if(!h || !h.name) return none();
+    var c = cards.filter(function(x){ return x && x.id === h.cardId; })[0] || {}, st = c.stay || {};
+    try{ sessionStorage.setItem('bth_hotel', id); sessionStorage.removeItem('bth_hotel_n'); }catch(e){}
+    document.title = h.name + ' | Beyond the Highway';
+    var rows2 = [];
+    if(st.checkin || st.checkout) rows2.push({ k: 'Check-in and checkout', v: (st.checkin ? 'Check-in from ' + st.checkin + '. ' : '') + (st.checkout ? 'Checkout by ' + st.checkout + '.' : '') });
+    (Array.isArray(st.lines) ? st.lines : []).forEach(function(a){ if(a && a.k && a.v) rows2.push(a); });
+    if(c.phone) rows2.push({ k: 'Need something?', v: 'Call the front desk at ' + c.phone + '.' });
+    var sub = c.tagline || 'Your guide to staying here and getting around Fort McMurray.';
+    var head = c.photo
+      ? '<div class="pcard" style="margin-top:8px"><span class="pcard-img" style="height:190px"><img style="object-position:' + (c.photoPos ? (+c.photoPos.x || 50) : 50) + '% ' + (c.photoPos ? (+c.photoPos.y || 50) : 50) + '%" src="' + esc(c.photo) + '" alt="' + esc(h.name) + '" width="900" height="380" decoding="async"></span><span class="pcard-text"><span class="kick" style="margin-bottom:10px">Welcome to</span><span class="pcard-title">' + esc(h.name) + '</span><span class="pcard-sub">' + esc(sub) + '</span></span></div>'
+      : '<div class="hhead"><div class="hk">Welcome to</div><h1>' + esc(h.name) + '</h1><p>' + esc(sub) + '</p></div>';
+    var menu = c.menu && (Array.isArray(c.menu.sections) && c.menu.sections.length) && !(c.buttons && c.buttons.menu === false) ? c.menu : null, menuHtml = '';
+    if(menu){
+      menuHtml = '<div class="hcard"><details><summary style="font-family:var(--serif);font-size:21px;font-weight:700;cursor:pointer">Restaurant menu</summary>' + menu.sections.map(function(sec){
+        return '<h3 style="margin:14px 0 4px;font-size:16px">' + esc(sec.name || 'Menu') + '</h3>' + (sec.items || []).map(function(i){
+          return '<div class="hrow"><b style="text-transform:none;letter-spacing:0;font-size:15px;color:var(--ink)">' + esc(i.name) + (!menu.hidePrices && i.price ? ' &middot; ' + esc(i.price) : '') + '</b>' + (i.desc ? esc(i.desc) : '') + '</div>'; }).join(''); }).join('') + '</details></div>';
+    }
+    root.innerHTML = head +
+      (c.about ? '<div class="hcard"><p style="margin:0;font-size:15px;line-height:1.5;color:var(--ink)">' + esc(c.about) + '</p></div>' : '') +
+      '<div class="hcard"><h2>About your stay</h2>' + rows2.map(function(a){ return '<div class="hrow"><b>' + esc(a.k) + '</b>' + esc(a.v) + '</div>'; }).join('') + '</div>' + menuHtml +
+      '<div class="hbtns"><a class="hbtn main" href="hidden-gems.html?from=' + encodeURIComponent(id) + '">Check out nearby attractions</a>' +
+      '<button type="button" class="hbtn alt" id="hAsk">Ask Nomad</button></div>';
+    document.getElementById('hAsk').onclick = function(){ var b = document.getElementById('nmBtn'); if(b) b.click(); };
+  }).catch(none);
 })();
 </script>
 <script src="visitor-tracker.js" defer></script>

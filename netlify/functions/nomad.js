@@ -607,7 +607,17 @@ exports.handler = async function (event) {
   let lat = Number(body.lat), lng = Number(body.lng);
   let hasLoc = Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
   if (!hasLoc && hotel && Number.isFinite(Number(hotel.lat)) && Number.isFinite(Number(hotel.lng))) { lat = Number(hotel.lat); lng = Number(hotel.lng); hasLoc = true; }
-  const hotelLine = hotel ? '\n- HOTEL GUEST: the visitor opened Nomad from the guest page of ' + String(hotel.name).slice(0, 80) + (hotel.address ? ' (' + String(hotel.address).slice(0, 120) + ')' : '') + ', so they are most likely staying there. Treat the hotel as where they are for anything near them. Approved hotel facts: ' + [hotel.checkin ? 'check-in ' + hotel.checkin : '', hotel.checkout ? 'checkout ' + hotel.checkout : ''].concat((Array.isArray(hotel.about) ? hotel.about : []).slice(0, 12).map(a => a && a.k && a.v ? String(a.k).slice(0, 60) + ': ' + String(a.v).slice(0, 300) : '')).filter(Boolean).join('. ') + '. For questions about the hotel, use only these facts. For anything else about the hotel, such as its restaurant, breakfast, prices or bookings, say you do not have that and suggest the front desk' + (hotel.phone ? ' on ' + String(hotel.phone).slice(0, 30) : '') + '.' : '';
+  let hotelLine = '';
+  if (hotel) {
+    let cd = {};
+    if (hotel.cardId) { try { const cr = await fetch(`${SB}/rest/v1/bth_content?key=eq.places_cards&select=data`, { headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY } }).then(r => r.json()); const cs = cr && cr[0] && cr[0].data; cd = (Array.isArray(cs) && cs.find(x => x && x.id === hotel.cardId)) || {}; } catch (e) { cd = {}; } }
+    const st = cd.stay || {}, clip = (v, n) => String(v == null ? '' : v).slice(0, n);
+    const lines = (Array.isArray(st.lines) ? st.lines : []).slice(0, 12).map(a => a && a.k && a.v ? clip(a.k, 60) + ': ' + clip(a.v, 300) : '').filter(Boolean);
+    const menu = cd.menu && Array.isArray(cd.menu.sections) ? cd.menu.sections.slice(0, 8).map(sec => clip(sec.name, 40) + ' (' + (Array.isArray(sec.items) ? sec.items.slice(0, 20).map(i => clip(i.name, 50) + (cd.menu.hidePrices || !i.price ? '' : ' ' + clip(i.price, 12))).join(', ') : '') + ')').join('; ').slice(0, 1800) : '';
+    const facts = [st.checkin ? 'check-in ' + clip(st.checkin, 30) : '', st.checkout ? 'checkout ' + clip(st.checkout, 30) : '', cd.about ? 'About: ' + clip(cd.about, 400) : ''].concat(lines).filter(Boolean).join('. ');
+    const phone = clip(cd.phone || hotel.phone, 30);
+    hotelLine = '\n- HOTEL GUEST: the visitor opened Nomad from the guest page of ' + clip(hotel.name, 80) + (hotel.address ? ' (' + clip(hotel.address, 120) + ')' : '') + ', so they are most likely staying there. Treat the hotel as where they are for anything near them. Approved hotel facts: ' + facts + '.' + (menu ? ' Restaurant menu on file: ' + menu + '.' : '') + ' For questions about the hotel, use only these facts. For anything else about the hotel, such as breakfast, prices or bookings, say you do not have that and suggest the front desk' + (phone ? ' on ' + phone : '') + '.';
+  }
   const ctx = { now, lat: hasLoc ? lat : null, lng: hasLoc ? lng : null, seen: new Map(), seenTerm: new Map(), categories: {}, categoryPages: {} };
   ctx.confirmed = body.confirmed === true;
   ctx.ip = ip; ctx.ua = String((event.headers && (event.headers['user-agent'] || event.headers['User-Agent'])) || '');

@@ -238,6 +238,17 @@ details.more .in{padding:0 14px 14px}
       <label class="f" for="hoursNote">Hours note (optional)</label>
       <input id="hoursNote" type="text" maxlength="90" placeholder="Closed Christmas Day">
 
+      <div id="stayBox" hidden>
+        <label class="f">Your stay (shown on your hotel page)</label>
+        <p class="h" style="margin:0 0 8px">What guests want to know when they arrive. Add, change or remove lines any time.</p>
+        <label class="f" for="stIn">Check-in</label>
+        <input id="stIn" type="text" maxlength="30" placeholder="3:00 PM">
+        <label class="f" for="stOut">Checkout</label>
+        <input id="stOut" type="text" maxlength="30" placeholder="11:00 AM">
+        <div id="stLines"></div>
+        <button class="btn sm" type="button" id="stAdd" style="margin-top:10px">+ Add a line</button>
+      </div>
+
       <label class="f">Contact and directions</label>
       <p class="h" style="margin:0 0 8px">Change these any time. Your website and email become buttons on your card, and your address is where Directions takes people.</p>
       <label class="f" for="address">Street address</label>
@@ -601,6 +612,19 @@ function addCustomTag(){
 $('featAdd').addEventListener('click',addCustomTag);
 $('featNew').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();addCustomTag();}});
 
+/* ---------- hotel stay lines ---------- */
+var stayLines=[];
+function stayRender(){
+  $('stLines').innerHTML=stayLines.map(function(l,i){return '<div class="stRow" style="margin-top:10px;padding:10px;border:1px solid #d9e2f2;border-radius:12px">'+
+    '<input type="text" maxlength="60" placeholder="Title, like Parking" value="'+esc(l.k)+'" data-sk="'+i+'">'+
+    '<textarea maxlength="300" rows="2" placeholder="What guests should know" data-sv="'+i+'" style="width:100%;box-sizing:border-box;margin-top:6px">'+esc(l.v)+'</textarea>'+
+    '<button type="button" class="btn sm" data-sdel="'+i+'" style="margin-top:6px">Remove</button></div>';}).join('');
+}
+$('stLines').addEventListener('input',function(e){var t=e.target;if(t.dataset.sk!==undefined)stayLines[+t.dataset.sk].k=t.value;if(t.dataset.sv!==undefined)stayLines[+t.dataset.sv].v=t.value;});
+$('stLines').addEventListener('click',function(e){var b=e.target.closest('[data-sdel]');if(!b)return;stayLines.splice(+b.dataset.sdel,1);stayRender();});
+$('stAdd').addEventListener('click',function(){if(stayLines.length>=12)return;stayLines.push({k:'',v:''});stayRender();var n=document.querySelectorAll('[data-sk]');if(n.length)n[n.length-1].focus();});
+function stayClean(){return {checkin:$('stIn').value.trim().slice(0,30),checkout:$('stOut').value.trim().slice(0,30),lines:stayLines.map(function(l){return {k:String(l.k||'').trim().slice(0,60),v:String(l.v||'').trim().slice(0,300)};}).filter(function(l){return l.k&&l.v;}).slice(0,12)};}
+
 /* ---------- saving ---------- */
 function say(t,err){var s=$('saved');s.textContent=t;s.className='saved'+(err?' err':'');}
 function save(){
@@ -608,6 +632,7 @@ function save(){
     buttons:{book:$('bBook').checked,menu:$('bMenu').checked,call:$('bCall').checked,directions:$('bDir').checked,website:$('bWeb').checked,email:$('bEmail').checked},
     menu:{sections:cleanMenu(),photos:menuPhotos,showPhotos:$('mShowPics').checked,hidePrices:!$('mPrices').checked,updatedAt:new Date().toISOString()}};
   if(featPreset)upd.tags=tags.slice();
+  if(!$('stayBox').hidden)upd.stay=stayClean();
   say('Saving...');
   return rpc('bth_card_update',{p_id:ID,p_token:TOK,p_updates:upd}).then(function(r){return r.json()}).then(function(ok){
     if(ok===true){say('Saved');return true;}
@@ -681,6 +706,7 @@ function init(){
       $('mPrices').checked=!(card.menu&&card.menu.hidePrices);$('mShowPics').checked=!(card.menu&&card.menu.showPhotos===false);
       if(card.photo||card.tagline||(card.menu&&((card.menu.sections||[]).length||menuPhotos.length)))$('intro').textContent='Welcome back. Change anything below and tap Next. Your card updates as soon as it saves.';
       if(q.get('from')!=='sales')$('seeCard').href=isLocal?'local-business.html':'places.html';
+      if((place&&place.category==='Hotels & Stays')||card.stay){var sy=card.stay||{};$('stIn').value=sy.checkin||'';$('stOut').value=sy.checkout||'';stayLines=(Array.isArray(sy.lines)?sy.lines:[]).map(function(l){return {k:String(l.k||''),v:String(l.v||'')};});stayRender();$('stayBox').hidden=false;}
       initFeat();initHW();initSP();gAuto();thumbs();renderMenu();refreshPreview();
       $('app').hidden=false;$('navBar').hidden=false;show(0);
     });
