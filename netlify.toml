@@ -26,3 +26,23 @@
   to = "/nomad-app.html"
   status = 200
   force = true
+
+# Live pages built from the database for search engines and AI agents (netlify/functions/seo.js).
+# A new or edited business appears here with no rebuild.
+[[redirects]]
+  from = "/place/:slug"
+  to = "/.netlify/functions/seo?type=place&slug=:slug"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/sitemap.xml"
+  to = "/.netlify/functions/seo?type=sitemap"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/llms-full.txt"
+  to = "/.netlify/functions/seo?type=llms"
+  status = 200
+  force = true

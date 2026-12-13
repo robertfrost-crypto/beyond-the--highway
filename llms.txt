@@ -23,6 +23,9 @@ Beyond the Highway is built and maintained in Fort McMurray by LogicLinks AI, a 
 - [Local News](https://beyond-the-hwy-fmwb.com/local-news.html): local news and announcements
 - [Mystery Tours](https://beyond-the-hwy-fmwb.com/mystery-tours.html): themed self-guided tours
 
+- [Full directory, always current](https://beyond-the-hwy-fmwb.com/llms-full.txt): every place with category, tags, address, phone, website and its own page
+- [Sitemap](https://beyond-the-hwy-fmwb.com/sitemap.xml): every page, including one page per business
+
 ## Topics covered
 
 Restaurants, fast food, fine dining, cafes, pizza and donair, bars and nightlife, hotels and stays, campgrounds, trails, lakes, provincial parks, parks and playgrounds, spray parks, skate parks, outdoor rinks, winter activities, festivals, museums, art and galleries, theatres, family fun, golf, gas stations, grocery stores, pharmacies, banks and ATMs, taxis, air travel, hospital and health, realtors, clothing and boutiques, gifts and flowers, sporting goods, handcrafted and home-based businesses, hidden gems, local stories, live music and events.
