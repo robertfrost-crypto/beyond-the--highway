@@ -292,6 +292,7 @@ a.hubStrip{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-we
 .mSec h4{margin:0 0 6px;font-family:var(--serifx);font-size:18px;color:#2a55e0;border-bottom:1px solid rgba(16,26,58,.14);padding-bottom:4px}
 .mItem{display:flex;gap:10px;justify-content:space-between;padding:7px 0;border-bottom:1px dashed rgba(16,26,58,.12)}
 .mItem b{font-size:14px}.mItem .mp{font-weight:800;white-space:nowrap;color:#101a3a}
+.stRow{padding:9px 0;border-bottom:1px dashed rgba(16,26,58,.12)}.stRow b{display:block;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#4d587a}.stRow div{margin-top:3px;font-size:15px;font-weight:700;color:#101a3a;line-height:1.35;overflow-wrap:anywhere}
 .mItem .md{font-size:12.5px;color:#4d587a;margin-top:2px;line-height:1.35}
 .menuPhotos img{display:block;width:100%;border:1px solid #111;border-radius:12px;margin-top:12px}
 .menuPics{margin-top:18px;border:1px solid rgba(16,26,58,.2);border-radius:12px;padding:0 12px 12px;background:#f1f5fe}
@@ -772,13 +773,13 @@ function hasMenu(c){return !!(c&&c.menu&&((c.menu.sections&&c.menu.sections.leng
 function hasStay(c){return !!(c&&c.stay&&(c.stay.checkin||c.stay.checkout||(c.stay.lines&&c.stay.lines.length)));}
 function openStay(title,c){
   const st=c.stay||{}; let h=`<h3>${esc(title)}</h3><div class="mSec"><h4>About your stay</h4>`;
-  const row=(k,v)=>`<div class="mItem"><div><b>${esc(k)}</b></div><div class="mp" style="text-align:right;max-width:62%">${esc(v)}</div></div>`;
+  const row=(k,v)=>`<div class="stRow"><b>${esc(k)}</b><div>${esc(v)}</div></div>`;
   if(st.checkin) h+=row('Check-in',st.checkin);
   if(st.checkout) h+=row('Check-out',st.checkout);
   (st.lines||[]).forEach(l=>{ if(l&&l.k&&l.v) h+=row(l.k,l.v); });
   const ph=String(c.phone||'').trim(); if(ph) h+=row('Phone',ph);
   h+='</div>';
-  if(c.hotelId){ const id=encodeURIComponent(c.hotelId); h+=`<a class="btn primary" style="display:block;text-align:center;margin-top:16px" href="hidden-gems.html?from=${id}">Check out nearby attractions</a><a class="btn" style="display:block;text-align:center;margin-top:10px" href="hotel.html?h=${id}">Open the hotel page</a>`; }
+  if(c.hotelId){ const id=encodeURIComponent(c.hotelId); h+=`<div style="height:0"></div><a class="btn primary" style="display:block;text-align:center;margin-top:16px" href="hidden-gems.html?from=${id}">Check out nearby attractions</a><a class="btn" style="display:block;text-align:center;margin-top:10px" href="hotel.html?h=${id}">Open the hotel page</a><div style="height:64px"></div>`; }
   document.getElementById('menuBody').innerHTML=h; document.getElementById('menuSheet').classList.add('show');
 }
 function openMenu(title,c){
