@@ -191,11 +191,20 @@ exports.handler = async function (event) {
   try {
     const { raw } = await feedLib.loadFeed();
     const feed = feedLib.buildFeed(raw, new Date());
-    const type = String(q.type || '');
+    // Read what is wanted from the web address itself, so this works even if the redirect drops the query.
+    const path = String(event.rawUrl ? new URL(event.rawUrl).pathname : (event.path || ''));
+    let type = String(q.type || '');
+    let slugIn = q.slug;
+    if (!type) {
+      const m = path.match(/\/place\/([^/?#]+)/);
+      if (m) { type = 'place'; try { slugIn = decodeURIComponent(m[1]); } catch (e) { slugIn = m[1]; } }
+      else if (/sitemap\.xml$/.test(path)) type = 'sitemap';
+      else if (/llms-full\.txt$/.test(path)) type = 'llms';
+    }
     if (type === 'sitemap') return text(200, sitemap(feed), 'application/xml');
     if (type === 'llms') return text(200, llmsFull(feed), 'text/plain');
     if (type === 'place') {
-      const slug = String(q.slug || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 80);
+      const slug = String(slugIn || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 80);
       const p = slug && feed.places.find(x => x.id === slug);
       return p ? html(200, placePage(p)) : notFound();
     }
