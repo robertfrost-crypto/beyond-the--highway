@@ -17,6 +17,10 @@
     if (host === 'onnowymm.com' && location.pathname === '/' && !wantsHome) {
       location.replace('/onnow.html');
     }
+    // asknomad.ca and asknomad.com open straight into the Nomad app page.
+    if ((host === 'asknomad.ca' || host === 'asknomad.com') && location.pathname === '/' && !wantsHome) {
+      location.replace('/nomad-app.html');
+    }
   })();
 </script>
 <meta charset="UTF-8">
