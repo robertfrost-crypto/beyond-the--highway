@@ -135,6 +135,13 @@ body{margin:0;background:radial-gradient(circle at top,#163f24 0,#071c12 40%,#00
   .admin-grid{grid-template-columns:1fr}
   .search-row{grid-template-columns:1fr}
 }
+.htiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.htile{position:relative;display:flex;flex-direction:column;justify-content:flex-end;min-height:104px;padding:11px;border-radius:14px;overflow:hidden;background:#2a55e0 center/cover no-repeat;border:1px solid rgba(14,27,61,.15);box-shadow:0 4px 12px rgba(14,27,61,.18);color:#fff;text-decoration:none;font:700 16px system-ui,sans-serif;text-shadow:0 1px 4px rgba(0,0,0,.55);text-transform:none;letter-spacing:0}
+.htile::before{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(8,18,45,.78),rgba(8,18,45,.08) 65%)}
+.htile>*{position:relative}
+.htile b{font-weight:700}
+.htile small{display:block;font:500 12px system-ui,sans-serif;opacity:.95}
+.hexp{font-family:Georgia,serif;font-size:19px;margin:18px 0 0;color:inherit}
 </style>
 <meta name="theme-color" content="#d9e6fd">
 <style id="bth-blue-v44">
@@ -779,7 +786,7 @@ function openStay(title,c){
   (st.lines||[]).forEach(l=>{ if(l&&l.k&&l.v) h+=row(l.k,l.v); });
   const ph=String(c.phone||'').trim(); if(ph) h+=row('Phone',ph);
   h+='</div>';
-  if(c.hotelId){ const id=encodeURIComponent(c.hotelId); h+=`<div style="height:0"></div><a class="btn primary" style="display:block;text-align:center;margin-top:16px" href="hidden-gems.html?from=${id}">Check out nearby attractions</a><a class="btn" style="display:block;text-align:center;margin-top:10px" href="hotel.html?h=${id}">Open the hotel page</a><div style="height:64px"></div>`; }
+  if(c.hotelId){ const id=encodeURIComponent(c.hotelId); h+=`<div style="height:0"></div><h4 class="hexp">Explore nearby</h4><div class="htiles"><a class="htile" style="background-image:url(assets/tiles/hidden-gems.webp)" href="hidden-gems.html?from=${id}"><b>Hidden Gems</b><small>Local stories and spots</small></a><a class="htile" style="background-image:url(assets/tiles/cafes.webp)" href="places.html?cat=Caf%C3%A9s&from=${id}"><b>Caf\u00e9s</b><small>Coffee and a bite</small></a><a class="htile" style="background-image:url(assets/tiles/restaurants.webp)" href="places.html?cat=Restaurants&from=${id}"><b>Restaurants</b><small>Where to eat</small></a><a class="htile" style="background-image:url(assets/tiles/attractions.webp)" href="places.html?from=${id}"><b>Attractions</b><small>Things to do</small></a></div><a class="btn" style="display:block;text-align:center;margin-top:10px" href="hotel.html?h=${id}">Open the hotel page</a><div style="height:64px"></div>`; }
   document.getElementById('menuBody').innerHTML=h; document.getElementById('menuSheet').classList.add('show');
 }
 function openMenu(title,c){
