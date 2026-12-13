@@ -630,7 +630,10 @@ exports.handler = async function (event) {
   ctx.audioUrl = audioUrl.indexOf(SB + '/storage/v1/object/public/story-media/nomad-audio-') === 0 && /^[A-Za-z0-9_\-.:\/]+$/.test(audioUrl) && audioUrl.length < 300 ? audioUrl : '';
 
   try {
-    const sprayLine = hotelLine + ((await sprayP) || '');
+    // Seasonal partner link: Discover Fort McMurray's Christmas lights map, shown until Jan 10.
+    let lightsLine = '';
+    { const ymd = new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(now); if (ymd >= '2026-11-15' && ymd <= '2027-01-10') lightsLine = '\n- CHRISTMAS LIGHTS: for questions about Christmas lights or light displays, answer from Beyond the Highway first if you have something. Then tell the visitor that Discover Fort McMurray keeps a map of Christmas light displays, and put exactly this address on its own line so it becomes a button: https://experience.arcgis.com/experience/21b32a5b68a04281a4e06fcfe0be015f . Always name Discover Fort McMurray as the source. Do not describe what is on the map, because you cannot see it.'; }
+    const sprayLine = hotelLine + lightsLine + ((await sprayP) || '');
     let userNo = 0;
     const convo = msgs.map(m => ({ role: m.role, content: m.role === 'user' ? '[message ' + (++userNo) + '] ' + m.content : m.content }));
     let resp = null;

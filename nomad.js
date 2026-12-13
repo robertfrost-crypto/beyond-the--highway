@@ -113,9 +113,14 @@
   }
   // Show **bold** and "- " list lines nicely, without ever inserting raw HTML.
   // Only our own add-your-business page becomes a tappable link. Any other web address stays plain text.
+  var LINKS = {
+    'https://beyond-the-hwy-fmwb.com/advertise.html': 'Add your business (free)',
+    'https://experience.arcgis.com/experience/21b32a5b68a04281a4e06fcfe0be015f': 'Open the Christmas lights map (Discover Fort McMurray)'
+  };
+  var LINK_RE = new RegExp('(' + Object.keys(LINKS).map(function (u) { return u.replace(/[.\/?]/g, '\\$&'); }).join('|') + ')');
   function linkText(d, part) {
-    part.split(/(https:\/\/beyond-the-hwy-fmwb\.com\/advertise\.html)/).forEach(function (seg, k) {
-      if (k % 2) { var a = document.createElement('a'); a.href = seg; a.textContent = 'Add your business (free)'; a.target = '_blank'; a.rel = 'noopener'; a.style.fontWeight = '700'; d.appendChild(a); }
+    part.split(LINK_RE).forEach(function (seg, k) {
+      if (k % 2) { var a = document.createElement('a'); a.href = seg; a.textContent = LINKS[seg] || seg; a.target = '_blank'; a.rel = 'noopener'; a.style.fontWeight = '700'; d.appendChild(a); }
       else if (seg) d.appendChild(document.createTextNode(seg));
     });
   }
