@@ -1100,6 +1100,7 @@ function richDetails(it,card,ic,loc,maps,site,phone,tierBadge,editMode,prevIdx,n
   const aboutTxt=aboutOf(it,card);
   const hasMap=!_ad&&!!(Number.isFinite(+it.lat)&&Number.isFinite(+it.lng)&&it.lat&&it.lng);
   if(book&&b.book!==false) btns.push(`<a class="btn primary" data-track="book" target="_blank" rel="noopener" href="${esc(book)}">${esc(card.bookLabel||'Book Now')} ↗</a>`);
+  else if(hasStay(card)&&ph&&b.book!==false) btns.push(`<a class="btn primary" data-track="book" href="tel:${esc(ph.replace(/[^0-9+]/g,''))}">Call to book</a>`);
   if(hasStay(card)&&b.stay!==false) btns.push(`<button class="btn stay-open" type="button" data-track="amenities">Amenities &amp; details</button>`);
   if(hasMenu(card)&&b.menu!==false) btns.push(`<button class="btn menu-open" type="button" data-track="menu">View Menu</button>`);
   { const _em=String(card.email||'').trim(); if(_em&&b.email!==false) btns.push(`<a class="btn" data-track="email" href="mailto:${esc(_em)}">Email</a>`); }

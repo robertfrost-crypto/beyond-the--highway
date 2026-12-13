@@ -58,6 +58,12 @@ body #nmBtn{display:none!important}
     if(st.checkin || st.checkout) rows2.push({ k: 'Check-in and checkout', v: (st.checkin ? 'Check-in from ' + st.checkin + '. ' : '') + (st.checkout ? 'Checkout by ' + st.checkout + '.' : '') });
     (Array.isArray(st.lines) ? st.lines : []).forEach(function(a){ if(a && a.k && a.v) rows2.push(a); });
     if(c.phone) rows2.push({ k: 'Need something?', v: 'Call the front desk at ' + c.phone + '.' });
+    function bookHref(u){ u = String(u || '').trim(); if(!u) return ''; if(/^(https?:|tel:|mailto:)/i.test(u)) return u; if(/^\+?[\d\s().-]{7,}$/.test(u)) return 'tel:' + u.replace(/[^0-9+]/g, ''); return 'https://' + u; }
+    var bk = bookHref(c.bookUrl), ph = String(c.phone || '').trim(), bookHtml = '';
+    if(!(c.buttons && c.buttons.book === false)){
+      if(bk) bookHtml = '<a class="hbtn main" style="margin-top:16px" data-track="book" ' + (/^tel:/i.test(bk) ? '' : 'target="_blank" rel="noopener" ') + 'href="' + esc(bk) + '">' + esc(c.bookLabel || 'Book Now') + '</a>';
+      else if(ph) bookHtml = '<a class="hbtn main" style="margin-top:16px" data-track="book" href="tel:' + esc(ph.replace(/[^0-9+]/g, '')) + '">Call the front desk to book<br><span style="font-weight:600;font-size:15px">' + esc(ph) + '</span></a>';
+    }
     var sub = c.tagline || 'Your guide to staying here and getting around Fort McMurray.';
     var head = c.photo
       ? '<div class="pcard" style="margin-top:8px"><span class="pcard-img" style="height:190px"><img style="object-position:' + (c.photoPos ? (+c.photoPos.x || 50) : 50) + '% ' + (c.photoPos ? (+c.photoPos.y || 50) : 50) + '%" src="' + esc(c.photo) + '" alt="' + esc(h.name) + '" width="900" height="380" decoding="async"></span><span class="pcard-text"><span class="kick" style="margin-bottom:10px">Welcome to</span><span class="pcard-title">' + esc(h.name) + '</span><span class="pcard-sub">' + esc(sub) + '</span></span></div>'
@@ -69,6 +75,7 @@ body #nmBtn{display:none!important}
           return '<div class="hrow"><b style="text-transform:none;letter-spacing:0;font-size:15px;color:var(--ink)">' + esc(i.name) + (!menu.hidePrices && i.price ? ' &middot; ' + esc(i.price) : '') + '</b>' + (i.desc ? esc(i.desc) : '') + '</div>'; }).join(''); }).join('') + '</details></div>';
     }
     root.innerHTML = head +
+      bookHtml +
       (c.about ? '<div class="hcard"><p style="margin:0;font-size:15px;line-height:1.5;color:var(--ink)">' + esc(c.about) + '</p></div>' : '') +
       '<div class="hcard"><h2>About your stay</h2>' + rows2.map(function(a){ return '<div class="hrow"><b>' + esc(a.k) + '</b>' + esc(a.v) + '</div>'; }).join('') + '</div>' + menuHtml +
       '<h2 class="hsec">Explore nearby</h2><div class="htiles">' +
