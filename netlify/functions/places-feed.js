@@ -179,6 +179,12 @@ function buildFeed(data, now) {
       });
     }
     if (menuItems.length) place.menuItems = menuItems;
+    // hotel and stay details (check in and out times and amenity lines), only on cards that have them
+    if (c.stay && typeof c.stay === 'object') {
+      const lines = (Array.isArray(c.stay.lines) ? c.stay.lines : []).map(l => ({ k: clean(l && l.k, 60), v: clean(l && l.v, 200) })).filter(l => l.k && l.v).slice(0, 40);
+      const ci = clean(c.stay.checkin, 30), co = clean(c.stay.checkout, 30);
+      if (lines.length || ci || co) place.stay = { checkin: ci, checkout: co, lines };
+    }
     // hours (only paid cards have them)
     const week = Array.isArray(c.hoursWeek) && c.hoursWeek.length === 7 ? c.hoursWeek : null;
     const hoursText = clean(c.hours, 300);

@@ -61,6 +61,20 @@ function schemaType(p) {
   return 'LocalBusiness';
 }
 
+// Menus and amenities are shown publicly only for paid listings.
+const PAID = { 'Top Pick': 1, 'Spotlight': 1, 'Featured': 1 };
+const isPaid = p => !!PAID[p.tier];
+
+function menuSections(p) {
+  const secs = [], idx = {};
+  (p.menuItems || []).forEach(i => {
+    const n = i.section || 'Menu';
+    if (idx[n] == null) { idx[n] = secs.length; secs.push({ name: n, items: [] }); }
+    secs[idx[n]].items.push(i);
+  });
+  return secs;
+}
+
 function placeUrl(p) { return SITE + '/place/' + encodeURIComponent(p.id); }
 function appUrl(p) { return SITE + '/' + (p.page || 'places.html') + '?place=' + encodeURIComponent(p.name); }
 
@@ -96,6 +110,15 @@ function placePage(p) {
   if (p.hours && p.hours.text) ld.openingHours = p.hours.text;
   const r = p.recommendations;
   if (r && r.count && r.averageStars) ld.aggregateRating = { '@type': 'AggregateRating', ratingValue: r.averageStars, ratingCount: r.count, bestRating: 5, worstRating: 1 };
+  if (isPaid(p)) {
+    if (p.stay) {
+      if (p.stay.checkin) ld.checkinTime = p.stay.checkin;
+      if (p.stay.checkout) ld.checkoutTime = p.stay.checkout;
+      if (p.stay.lines.length) ld.amenityFeature = p.stay.lines.map(l => ({ '@type': 'LocationFeatureSpecification', name: l.k, value: l.v }));
+    }
+    const ms = menuSections(p);
+    if (ms.length) ld.hasMenu = { '@type': 'Menu', hasMenuSection: ms.map(sec => ({ '@type': 'MenuSection', name: sec.name, hasMenuItem: sec.items.map(i => { const o = { '@type': 'MenuItem', name: i.name }; if (i.desc) o.description = i.desc; if (i.price && /^[0-9.]+$/.test(i.price)) o.offers = { '@type': 'Offer', price: i.price, priceCurrency: 'CAD' }; return o; }) })) };
+  }
   const crumbs = {
     '@context': 'https://schema.org', '@type': 'BreadcrumbList',
     itemListElement: [
@@ -145,11 +168,25 @@ function placePage(p) {
     (p.about && p.about !== p.summary ? '<p>' + esc(p.about) + '</p>\n' : '') +
     (rows.length ? '<dl>' + rows.map(x => '<dt>' + x[0] + '</dt><dd>' + x[1] + '</dd>').join('') + '</dl>\n' : '') +
     ((p.tags || []).length ? '<h2>Good to know</h2><div class="tags">' + p.tags.map(t => '<span>' + esc(t) + '</span>').join('') + '</div>\n' : '') +
+    (isPaid(p) ? stayHtml(p) + menuHtml(p) : '') +
     lineup + quotes +
     '<p style="margin-top:24px"><a class="btn" href="' + esc(appUrl(p)) + '">See it on Beyond the Highway</a>' +
     '<a class="btn alt" href="' + NOMAD + '">Ask Nomad about Fort McMurray</a></p>\n' +
     '<footer>Beyond the Highway is the local guide to Fort McMurray tourism and things to do in Wood Buffalo, Alberta. Nomad is its AI guide.</footer>\n' +
     '</main></body></html>';
+}
+
+function stayHtml(p) {
+  const st = p.stay; if (!st) return '';
+  const rows = [];
+  if (st.checkin) rows.push(['Check-in', st.checkin]);
+  if (st.checkout) rows.push(['Check-out', st.checkout]);
+  st.lines.forEach(l => rows.push([l.k, l.v]));
+  return rows.length ? '<h2>Amenities and details</h2><dl>' + rows.map(r => '<dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd>').join('') + '</dl>\n' : '';
+}
+function menuHtml(p) {
+  const ms = menuSections(p); if (!ms.length) return '';
+  return '<h2>Menu highlights</h2>' + ms.map(sec => '<h3 style="font-size:16px;margin:14px 0 4px">' + esc(sec.name) + '</h3><ul>' + sec.items.map(i => '<li><strong>' + esc(i.name) + '</strong>' + (i.price ? ' ' + esc(/^[0-9.]+$/.test(i.price) ? '$' + i.price : i.price) : '') + (i.desc ? '. ' + esc(i.desc) : '') + '</li>').join('') + '</ul>').join('') + '\n';
 }
 
 function notFound() {
@@ -180,6 +217,12 @@ function llmsFull(feed) {
     if (p.phone) t += 'Phone: ' + p.phone + '\n';
     if (p.website) t += 'Website: ' + p.website + '\n';
     if (p.hours && p.hours.text) t += 'Hours: ' + p.hours.text + '\n';
+    if (isPaid(p) && p.stay) {
+      if (p.stay.checkin) t += 'Check-in: ' + p.stay.checkin + '\n';
+      if (p.stay.checkout) t += 'Check-out: ' + p.stay.checkout + '\n';
+      p.stay.lines.forEach(l => { t += l.k + ': ' + l.v + '\n'; });
+    }
+    if (isPaid(p)) menuSections(p).forEach(sec => { t += 'Menu, ' + sec.name + ': ' + sec.items.slice(0, 30).map(i => i.name + (i.price ? ' (' + i.price + ')' : '')).join('; ') + '\n'; });
     t += '\n';
   });
   return t;
