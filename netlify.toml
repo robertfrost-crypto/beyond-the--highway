@@ -10,3 +10,19 @@
 # catching /index.html and other real pages on that domain, which broke
 # navigation back to the main site. That behavior now lives as a small
 # script in index.html instead (see the top of its <head>).
+
+# asknomad.ca shows the Nomad page at its front door (a real page, so search
+# engines and AI agents see Nomad and not the Beyond the Highway home page).
+# Scoped to the exact root only, so every other page on every domain is untouched.
+# index.html keeps a small script as a fallback if this rule ever stops matching.
+[[redirects]]
+  from = "https://asknomad.ca/"
+  to = "/nomad-app.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "https://www.asknomad.ca/"
+  to = "/nomad-app.html"
+  status = 200
+  force = true

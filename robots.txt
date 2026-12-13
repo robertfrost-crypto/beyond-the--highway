@@ -1,9 +1,36 @@
-# Beyond the Highway — robots.txt
-# Public guide: allow all crawlers (search engines and AI) to read it.
-# The admin page is the only thing kept out of the index.
+# Beyond the Highway robots.txt
+# Public local guide for Fort McMurray and Wood Buffalo. Search engines and AI agents are welcome.
+# Only admin, private edit and sales pages are kept out.
 
 User-agent: *
 Allow: /
 Disallow: /admin.html
+Disallow: /edit-card.html
+Disallow: /coupon-edit.html
+Disallow: /sales.html
+Disallow: /visitor-analytics.html
+Disallow: /nomad-submissions.html
+Disallow: /nomad-feedback.html
+Disallow: /claims.html
+Disallow: /.netlify/
 
-Sitemap: https://beyond-the-highway-fmwb.netlify.app/sitemap.xml
+User-agent: GPTBot
+Allow: /
+User-agent: OAI-SearchBot
+Allow: /
+User-agent: ChatGPT-User
+Allow: /
+User-agent: ClaudeBot
+Allow: /
+User-agent: Claude-SearchBot
+Allow: /
+User-agent: Claude-User
+Allow: /
+User-agent: PerplexityBot
+Allow: /
+User-agent: Google-Extended
+Allow: /
+User-agent: Applebot-Extended
+Allow: /
+
+Sitemap: https://beyond-the-hwy-fmwb.com/sitemap.xml
