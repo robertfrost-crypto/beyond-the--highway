@@ -620,6 +620,15 @@ exports.handler = async function (event) {
   }
   const ctx = { now, lat: hasLoc ? lat : null, lng: hasLoc ? lng : null, seen: new Map(), seenTerm: new Map(), categories: {}, categoryPages: {} };
   ctx.confirmed = body.confirmed === true;
+  // A hotel guest asking about their own hotel is answered from the approved hotel facts, so Nomad never searches the directory.
+  // Seed the hotel's own listing so its name in the reply gets its card and buttons like any other place.
+  if (hotel) {
+    try {
+      const fl = await feedLib.loadFeed();
+      const hp = feedLib.buildFeed(fl.raw, now).places.find(x => feedLib.sameName(x.name, hotel.name));
+      if (hp) ctx.seen.set(hp.name, compact(hp));
+    } catch (e) { /* the card is a nicety, never break the answer */ }
+  }
   ctx.ip = ip; ctx.ua = String((event.headers && (event.headers['user-agent'] || event.headers['User-Agent'])) || '');
   ctx.userMsgs = msgs.filter(m => m.role === 'user').map(m => m.content);
   // A recording the visitor made in the chat. Only a file in our own story-media bucket, named by the chat recorder, is accepted.

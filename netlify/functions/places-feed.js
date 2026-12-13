@@ -179,6 +179,13 @@ function buildFeed(data, now) {
       });
     }
     if (menuItems.length) place.menuItems = menuItems;
+    // the card photo, as a path or web address, with the focus point the owner chose
+    const ph = clean(c.photo, 400);
+    if (ph && !/^data:/i.test(ph) && !/^javascript:/i.test(ph)) {
+      place.photo = ph;
+      const pp = c.photoPos || {};
+      if (Number.isFinite(+pp.x) && Number.isFinite(+pp.y)) place.photoPos = { x: Math.max(0, Math.min(100, +pp.x)), y: Math.max(0, Math.min(100, +pp.y)) };
+    }
     // hotel and stay details (check in and out times and amenity lines), only on cards that have them
     if (c.stay && typeof c.stay === 'object') {
       const lines = (Array.isArray(c.stay.lines) ? c.stay.lines : []).map(l => ({ k: clean(l && l.k, 60), v: clean(l && l.v, 200) })).filter(l => l.k && l.v).slice(0, 40);
