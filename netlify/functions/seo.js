@@ -75,6 +75,9 @@ function menuSections(p) {
   return secs;
 }
 
+// The address may already end with the city, so keep the street part for structured data.
+const streetOf = a => String(a || '').replace(/,?\s*(Fort McMurray|Ft\.? McMurray)(,?\s*(AB|Alberta))?(,?\s*[A-Z]\d[A-Z]\s?\d[A-Z]\d)?(,?\s*Canada)?\s*$/i, '').trim();
+
 function placeUrl(p) { return SITE + '/place/' + encodeURIComponent(p.id); }
 function appUrl(p) { return SITE + '/' + (p.page || 'places.html') + '?place=' + encodeURIComponent(p.name); }
 
@@ -99,7 +102,7 @@ function placePage(p) {
     name: p.name,
     url: url,
     description: cut(p.about || p.summary || '', 500) || undefined,
-    address: { '@type': 'PostalAddress', streetAddress: p.address || undefined, addressLocality: 'Fort McMurray', addressRegion: 'AB', addressCountry: 'CA' },
+    address: { '@type': 'PostalAddress', streetAddress: streetOf(p.address) || undefined, addressLocality: 'Fort McMurray', addressRegion: 'AB', addressCountry: 'CA' },
     telephone: p.phone || undefined,
     sameAs: [p.website, p.facebook, p.instagram].filter(Boolean),
     keywords: (p.tags || []).concat(cats).join(', ') || undefined,
@@ -130,7 +133,7 @@ function placePage(p) {
   const clean = o => JSON.parse(JSON.stringify(o));
 
   const rows = [];
-  if (p.address) rows.push(['Address', esc(p.address) + ', Fort McMurray, AB']);
+  if (p.address) rows.push(['Address', esc(streetOf(p.address)) + ', Fort McMurray, AB']);
   if (p.phone) rows.push(['Phone', '<a href="tel:' + esc(String(p.phone).replace(/[^0-9+]/g, '')) + '">' + esc(p.phone) + '</a>']);
   if (p.website) rows.push(['Website', '<a href="' + esc(p.website) + '" rel="noopener">' + esc(String(p.website).replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')) + '</a>']);
   if (p.hours && p.hours.text) rows.push(['Hours', esc(p.hours.text) + (p.hours.note ? ' (' + esc(p.hours.note) + ')' : '')]);
@@ -213,7 +216,7 @@ function llmsFull(feed) {
     if (p.summary) t += p.summary + '\n';
     if (p.about && p.about !== p.summary) t += cut(p.about, 400) + '\n';
     if ((p.tags || []).length) t += 'Tags: ' + p.tags.join(', ') + '\n';
-    if (p.address) t += 'Address: ' + p.address + ', Fort McMurray, AB\n';
+    if (p.address) t += 'Address: ' + streetOf(p.address) + ', Fort McMurray, AB\n';
     if (p.phone) t += 'Phone: ' + p.phone + '\n';
     if (p.website) t += 'Website: ' + p.website + '\n';
     if (p.hours && p.hours.text) t += 'Hours: ' + p.hours.text + '\n';

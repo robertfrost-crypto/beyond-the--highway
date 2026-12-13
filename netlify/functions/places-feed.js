@@ -157,7 +157,7 @@ function buildFeed(data, now) {
       notes: p.notes.join(' '),
       phone: clean(c.phone, 30) || p.phone || clean(BL.phone, 30),
       website: BL.site,
-      facebook: BL.facebook, instagram: BL.instagram, address: clean(BL.address, 160),
+      facebook: BL.facebook, instagram: BL.instagram, address: clean(c.address, 160) || clean(BL.address, 160),
       lat: p.lat, lng: p.lng,
       hasPatio: p.patio,
       hasMenu: !!(c.menu && ((c.menu.sections && c.menu.sections.length) || (c.menu.photos && c.menu.photos.length)))
