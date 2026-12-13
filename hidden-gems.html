@@ -43,6 +43,7 @@
 #gmap{width:100%;height:36vh;min-height:230px;background:var(--tint)}
 .gem{scroll-margin-top:calc(36vh + 40px)}
 .gaddph{margin-top:10px}.gaddph .gbtn{padding:8px 12px;font-size:13px;font-weight:600}.gphform{margin-top:10px;padding:12px;border-radius:12px;background:var(--tint);border:1px solid var(--line);font-size:14px;line-height:1.4}.gphform input[type=text]{width:100%;box-sizing:border-box;margin:8px 0;padding:10px;border:1px solid var(--line);border-radius:10px;font:inherit}.gphform .fine{font-size:12px;color:var(--ink-soft)}
+.ghotel{margin:0 0 12px;padding:10px 14px;border-radius:14px;background:#e8f0ff;border:1px solid var(--line);font-size:14px;line-height:1.4;color:var(--ink)}.ghotel a{font-weight:700;color:#2a55e0}
 .gstop{margin:0 0 6px;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#b9821a}
 .gpin.dot{width:20px;height:20px;border-width:2px;font-size:0}
 .gmapmsg{position:absolute;left:10px;right:10px;bottom:10px;background:rgba(255,255,255,.95);border-radius:12px;padding:8px 12px;font-size:13px;color:var(--ink);display:none;box-shadow:var(--shadow-sm)}
@@ -161,7 +162,7 @@ function startGems(){
   $('gemsApp').style.display = 'block';
 
   /* ---- state ---- */
-  var curArea = 'all', here = null, map = null, markers = {}, routeOn = false, routeCache = {}, watchId = null;
+  var curArea = 'all', here = null, hereHotel = false, map = null, markers = {}, routeOn = false, routeCache = {}, watchId = null;
 
   function inScope(g){ return curArea === 'all' || g.area === curArea; }
   function trailOrder(){ var a = AREAS.filter(function(x){ return x.id === curArea; })[0]; return a && a.order ? a.order : null; }
@@ -211,7 +212,7 @@ function startGems(){
         '<div class="gb">' + (stopNo(g) ? '<p class="gstop">Stop ' + stopNo(g) + ' of ' + trailOrder().length + '</p>' : '') + '<h2>' + esc(g.title) + '</h2>' +
         (g.by ? '<p class="gby">Story by ' + esc(g.by) + '</p>' : '') +
         '<p class="gd">' + esc(g.desc) + '</p>' +
-        '<div class="gdist">' + (here ? fmt(dist(here, g)) + ' away' : '') + '</div>' +
+        '<div class="gdist">' + (here ? fmt(dist(here, g)) + (hereHotel ? ' from the ' + esc((window.__HOTEL && window.__HOTEL.short) || 'hotel') : ' away') : '') + '</div>' +
         '<div class="gfound">✓ You found this gem</div>' +
         '<div class="grow"><button type="button" class="gbtn solid gcheckin">I’m here</button>' +
         '<button type="button" class="gbtn gtoggle">Read the story</button>' +
@@ -328,7 +329,7 @@ function startGems(){
     navigator.geolocation.getCurrentPosition(function(pos){
       if(settled) return; fin();
       var me = { lat: pos.coords.latitude, lng: pos.coords.longitude }, acc = Math.min(pos.coords.accuracy || 0, 100);
-      here = me;
+      here = me; hereHotel = false;
       var d = dist(me, g), need = (g.radius || 90);
       if(d - acc <= need){
         found[g.id] = new Date().toISOString(); sset('bth_gems_found', found);
@@ -412,7 +413,7 @@ function startGems(){
     $('gTrackInfo').textContent = 'Recording. Keep this page open and your screen on while you walk.';
     watchId = navigator.geolocation.watchPosition(function(pos){
       var p = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-      here = p;
+      here = p; hereHotel = false;
       if((pos.coords.accuracy || 0) > 50) return;
       if(lastPt && dist(lastPt, p) < 10) return;
       lastPt = p; track.push([p.lng, p.lat]);
@@ -429,6 +430,14 @@ function startGems(){
   $('btnTrack').onclick = function(){ if(watchId === null) startTrack(); else stopTrack(); };
   $('btnClear').onclick = function(){ track = []; sset('bth_gems_track', track); showTrack(); $('gTrackInfo').textContent = 'Track cleared.'; };
 
+  /* ---- opened from a hotel page: closest gems first, measured from the hotel ---- */
+  var HOT = window.__HOTEL;
+  if(HOT && isFinite(HOT.lat) && isFinite(HOT.lng)){
+    here = { lat: +HOT.lat, lng: +HOT.lng }; hereHotel = true;
+    var hb = document.createElement('div'); hb.className = 'ghotel';
+    hb.innerHTML = 'Showing gems near the <b>' + esc(HOT.name) + '</b>, closest first. <a href="hotel.html?h=' + encodeURIComponent(HOT.id) + '">Back to your hotel page</a>';
+    $('gemsApp').insertBefore(hb, $('gemsChips'));
+  }
   /* ---- go ---- */
   renderList(); renderScore(); showTrack();
   setArea(preAreas.length === 1 ? preAreas[0].id : 'all');
@@ -460,6 +469,14 @@ function startGems(){
               var l = d[g.id]; if(!Array.isArray(l)) return;
               l.forEach(function(x){ if(x && typeof x.src === 'string' && x.src.indexOf(SBU + '/storage/') === 0){ (g.photos = g.photos || []).push({ src: x.src, cap: x.by ? 'Photo by ' + String(x.by).slice(0, 40) : 'Photo from a visitor' }); } });
             });
+          });
+      }).then(function(){
+        var fm = /[?&]from=([a-z0-9-]{1,30})/i.exec(location.search); if(!fm) return;
+        return fetch(SBU + '/rest/v1/bth_content?key=eq.hotels&select=data', { headers: { apikey: ANON, Authorization: 'Bearer ' + ANON } })
+          .then(function(r){ return r.ok ? r.json() : []; })
+          .then(function(rows){
+            var id = fm[1].toLowerCase(), h = rows && rows[0] && rows[0].data && rows[0].data[id];
+            if(h && h.name && isFinite(h.lat) && isFinite(h.lng)){ window.__HOTEL = { id: id, name: String(h.name), short: String(h.short || h.name), lat: +h.lat, lng: +h.lng }; try{ sessionStorage.setItem('bth_hotel', id); }catch(e){} }
           });
       }).catch(function(){}).then(function(){ clearTimeout(t); go(); });
   }catch(e){ go(); }

@@ -242,12 +242,19 @@
   function ask(text) {
     text = String(text || '').trim();
     if (!text || busy) return;
+    var hid = ''; try { hid = sessionStorage.getItem('bth_hotel') || ''; } catch (e) {}
+    if (hid) {
+      var hn = 0; try { hn = parseInt(sessionStorage.getItem('bth_hotel_n') || '0', 10) || 0; } catch (e) {}
+      if (hn >= 20) { add('a', 'You have reached the chat limit for this visit. For anything else, the front desk is happy to help, and the Beyond the Highway app has more to explore.'); inp.value = ''; return; }
+      try { sessionStorage.setItem('bth_hotel_n', String(hn + 1)); } catch (e) {}
+    }
     var conf = confirmNext; confirmNext = false;
     busy = true; send.disabled = true; inp.value = ''; inp.style.height = 'auto'; chips(false);
     add('user', text); msgs.push({ role: 'user', content: text });
     var typing = el('nmMsg a'); typing.setAttribute('role', 'status'); typing.setAttribute('aria-label', 'Nomad is looking'); typing.innerHTML = '<div class="nmWalker" aria-hidden="true"><div class="nmWalk"></div><div class="nmWalkTxt">Looking around town...</div></div>'; log.appendChild(typing); scroll();
     (wantsNear(text) ? getLoc() : Promise.resolve(loc)).then(function (l) {
       var payload = { messages: msgs.slice(-8) };
+      if (hid) payload.hotel = hid;
       if (conf) payload.confirmed = true;
       if (pendingAudio) payload.audio_url = pendingAudio;
       if (pendingImage) payload.image_url = pendingImage;

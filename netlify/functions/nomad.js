@@ -600,8 +600,14 @@ exports.handler = async function (event) {
   feedLib.loadFeed().catch(() => {});
   if (!(await dailyOk(now))) return reply(429, { error: 'Nomad has hit its limit for today. Please try again tomorrow, or browse the directory in the meantime.' });
 
-  const lat = Number(body.lat), lng = Number(body.lng);
-  const hasLoc = Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
+  let hotel = null; const hid = String(body.hotel || '');
+  if (/^[a-z0-9-]{1,30}$/.test(hid)) {
+    try { const hr = await fetch(`${SB}/rest/v1/bth_content?key=eq.hotels&select=data`, { headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY } }).then(r => r.json()); const hd = hr && hr[0] && hr[0].data; hotel = hd && hd[hid] && hd[hid].name ? hd[hid] : null; } catch (e) { hotel = null; }
+  }
+  let lat = Number(body.lat), lng = Number(body.lng);
+  let hasLoc = Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
+  if (!hasLoc && hotel && Number.isFinite(Number(hotel.lat)) && Number.isFinite(Number(hotel.lng))) { lat = Number(hotel.lat); lng = Number(hotel.lng); hasLoc = true; }
+  const hotelLine = hotel ? '\n- HOTEL GUEST: the visitor opened Nomad from the guest page of ' + String(hotel.name).slice(0, 80) + (hotel.address ? ' (' + String(hotel.address).slice(0, 120) + ')' : '') + ', so they are most likely staying there. Treat the hotel as where they are for anything near them. Approved hotel facts: ' + [hotel.checkin ? 'check-in ' + hotel.checkin : '', hotel.checkout ? 'checkout ' + hotel.checkout : ''].concat((Array.isArray(hotel.about) ? hotel.about : []).slice(0, 12).map(a => a && a.k && a.v ? String(a.k).slice(0, 60) + ': ' + String(a.v).slice(0, 300) : '')).filter(Boolean).join('. ') + '. For questions about the hotel, use only these facts. For anything else about the hotel, such as its restaurant, breakfast, prices or bookings, say you do not have that and suggest the front desk' + (hotel.phone ? ' on ' + String(hotel.phone).slice(0, 30) : '') + '.' : '';
   const ctx = { now, lat: hasLoc ? lat : null, lng: hasLoc ? lng : null, seen: new Map(), seenTerm: new Map(), categories: {}, categoryPages: {} };
   ctx.confirmed = body.confirmed === true;
   ctx.ip = ip; ctx.ua = String((event.headers && (event.headers['user-agent'] || event.headers['User-Agent'])) || '');
@@ -614,7 +620,7 @@ exports.handler = async function (event) {
   ctx.audioUrl = audioUrl.indexOf(SB + '/storage/v1/object/public/story-media/nomad-audio-') === 0 && /^[A-Za-z0-9_\-.:\/]+$/.test(audioUrl) && audioUrl.length < 300 ? audioUrl : '';
 
   try {
-    const sprayLine = (await sprayP) || '';
+    const sprayLine = hotelLine + ((await sprayP) || '');
     let userNo = 0;
     const convo = msgs.map(m => ({ role: m.role, content: m.role === 'user' ? '[message ' + (++userNo) + '] ' + m.content : m.content }));
     let resp = null;
