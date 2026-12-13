@@ -220,6 +220,9 @@ a.hubStrip{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-we
 .catBanner .cbText{padding:0 16px 12px;margin-top:-26px;position:relative}
 .catBanner .cbKick{display:inline-block;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;font-weight:800;color:#fff;background:#2a55e0;border-radius:999px;padding:4px 10px}
 .catBanner h2{margin:6px 0 0;font-family:var(--serifx);font-size:22px;line-height:1.1;color:#101a3a;font-weight:800}
+.sibChips{display:none;flex-wrap:wrap;gap:7px;margin-top:12px}
+.sibChips.on{display:flex}
+.sibChips .chip{padding:6px 11px}
 .catBanner h2::after{content:"";display:block;width:34px;height:3px;border-radius:3px;margin-top:7px;background:#f2b134}
 .catAdmin{margin-top:12px;padding-top:12px;border-top:1px solid rgba(16,26,58,.14)}
 .catAdmin .rowA{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
@@ -440,7 +443,7 @@ a.hubStrip{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-we
       <span style="font-size:13px;">★ Showing <strong>Top Picks &amp; Featured</strong> businesses only</span>
       <button class="btn" id="clearTopPicks" type="button" style="font-size:11.5px;padding:6px 10px;">Show all places</button>
     </div>
-    <div class="catBanner" id="catBanner"><img id="catBannerImg" alt="" width="900" height="300" decoding="async"><div class="cbText"><span class="cbKick">Category</span><h2 id="catBannerTitle"></h2></div></div>
+    <div class="catBanner" id="catBanner"><img id="catBannerImg" alt="" width="900" height="300" decoding="async"><div class="cbText"><span class="cbKick">Category</span><h2 id="catBannerTitle"></h2><div class="sibChips" id="sibChips"></div></div></div>
     <p class="countText" id="countText">Loading places...</p>
     <div id="crossResults"></div>
     <div class="directory" id="cards"></div>
@@ -673,7 +676,7 @@ function renderCrossResults(q) {
 (function(){
   if(!new URLSearchParams(location.search).get('cat') || new URLSearchParams(location.search).get('place')) return;
   let moved=false; ['touchstart','wheel','keydown'].forEach(e=>addEventListener(e,()=>{moved=true;},{passive:true,once:true}));
-  const go=()=>{ if(moved) return; const d=document.getElementById('cards'); if(d) d.scrollIntoView({block:'start'}); };
+  const go=()=>{ if(moved) return; const b=document.getElementById('catBanner'); const d=(b&&b.classList.contains('show'))?b:document.getElementById('cards'); if(d) d.scrollIntoView({block:'start'}); };
   [500,1500,3000].forEach(t=>setTimeout(go,t));
 })();
 // Auto-run a search passed in via ?q= (e.g. a link from local-business.html)
@@ -704,6 +707,17 @@ function renderCatBanner(){
   if(!src){el.classList.remove('show');return;}
   const im=document.getElementById('catBannerImg'); if(im.getAttribute('src')!==src) im.src=src;
   document.getElementById('catBannerTitle').textContent=filterLabel(filter); el.classList.add('show');
+  const sb=document.getElementById('sibChips');
+  if(sb){
+    const present=new Set(items.map(i=>i.category||'Other'));
+    const g=CAT_GROUPS.find(x=>x.cats.includes(filter));
+    const cs=g?g.cats.filter(c=>present.has(c)):[];
+    if(cs.length>1){
+      sb.innerHTML=cs.map(c=>`<button type="button" class="chip ${c===filter?'active':''}" data-sib="${esc(c)}">${esc(c)}</button>`).join('');
+      sb.classList.add('on');
+      sb.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{filter=b.dataset.sib; render(); const bn=document.getElementById('catBanner'); if(bn) bn.scrollIntoView({behavior:'smooth',block:'start'});});
+    } else { sb.innerHTML=''; sb.classList.remove('on'); }
+  }
 }
 function catImgResize(file){return new Promise((res,rej)=>{const fr=new FileReader();fr.onerror=rej;fr.onload=()=>{const im=new Image();im.onerror=rej;im.onload=()=>{
   const W=900,H=300,cv=document.createElement('canvas');cv.width=W;cv.height=H;const cx=cv.getContext('2d');
@@ -917,7 +931,7 @@ function renderChips(){
   if(extras.length){out+=`<div class="chipgroup-label">More</div>`;
     extras.forEach(c=>{out+=`<button class="chip ${c===filter?'active':''}" data-filter="${esc(c)}">${esc(c)}</button>`;});}
   $('chips').innerHTML=out;
-  $('chips').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{filter=b.dataset.filter; render(); var d=document.getElementById('cards'); if(d) d.scrollIntoView({behavior:'smooth',block:'start'});});
+  $('chips').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{filter=b.dataset.filter; render(); var bn=document.getElementById('catBanner'); var d=(bn&&bn.classList.contains('show'))?bn:document.getElementById('cards'); if(d) d.scrollIntoView({behavior:'smooth',block:'start'});});
   const sel=$('fCategory'); if(sel) sel.innerHTML = categories().filter(c=>c!=='All').map(c=>`<option>${esc(c)}</option>`).join('') + '<option>Other</option>' + '<option value=\"__new__\">+ Add new category…</option>';
 }
 
