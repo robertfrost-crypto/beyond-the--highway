@@ -52,8 +52,9 @@
       (Array.isArray(h.about) ? h.about : []).forEach(function(a){ if(a && a.k && a.v) rows2.push(a); });
       if(h.phone) rows2.push({ k: 'Need something?', v: 'Call the front desk at ' + h.phone + '.' });
       root.innerHTML =
+        (h.photo ? '<div class="pcard" style="margin-top:8px"><span class="pcard-img" style="height:190px"><img src="' + esc(h.photo) + '" alt="' + esc(h.name) + '" width="900" height="380" decoding="async"></span><span class="pcard-text"><span class="kick" style="margin-bottom:10px">Welcome to</span><span class="pcard-title">' + esc(h.name) + '</span><span class="pcard-sub">Your guide to staying here and getting around Fort McMurray.</span></span></div>' :
         '<div class="hhead">' + (h.logo ? '<img src="' + esc(h.logo) + '" alt="' + esc(h.name) + '">' : '') +
-        '<div class="hk">Welcome to</div><h1>' + esc(h.name) + '</h1><p>Your guide to staying here and getting around Fort McMurray.</p></div>' +
+        '<div class="hk">Welcome to</div><h1>' + esc(h.name) + '</h1><p>Your guide to staying here and getting around Fort McMurray.</p></div>') +
         '<div class="hcard"><h2>About your stay</h2>' + rows2.map(function(a){ return '<div class="hrow"><b>' + esc(a.k) + '</b>' + esc(a.v) + '</div>'; }).join('') + '</div>' +
         '<div class="hbtns"><a class="hbtn main" href="hidden-gems.html?from=' + encodeURIComponent(id) + '">Check out nearby attractions</a>' +
         '<button type="button" class="hbtn alt" id="hAsk">Ask Nomad</button></div>';
