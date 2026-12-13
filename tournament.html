@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tournament guide | Beyond the Highway</title>
+<meta name="theme-color" content="#d9e6fd">
+<link rel="stylesheet" href="bth-blue.css">
+<link rel="stylesheet" href="bth-desktop.css" media="(min-width:1000px)">
+<style>
+.hhead{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:26px 20px;text-align:center;margin-top:8px}
+.hhead img{max-width:200px;max-height:80px;object-fit:contain;margin:0 auto 10px;display:block}
+.hhead .hk{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#b9821a}
+.hhead h1{font-family:var(--serif);font-size:clamp(26px,7vw,34px);line-height:1.1;margin:6px 0 0;color:var(--ink)}
+.hhead h1::after{content:"";display:block;width:34px;height:3px;border-radius:3px;margin:10px auto 0;background:var(--gold)}
+.hhead p{margin:10px 0 0;color:var(--ink-soft);font-size:15px}
+.hcard{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:16px;margin-top:16px}
+.hcard h2{font-family:var(--serif);font-size:21px;margin:0 0 6px;color:var(--ink)}
+.hrow{padding:10px 0;border-top:1px solid var(--line);font-size:15px;line-height:1.4;color:var(--ink)}
+.hrow:first-of-type{border-top:0}
+.hrow b{display:block;font-size:13px;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.04em;margin-bottom:2px}
+.hbtns{display:grid;gap:12px;margin-top:16px}
+.hbtn{display:block;text-align:center;padding:16px;border-radius:14px;border:0;font:700 17px system-ui,sans-serif;text-decoration:none;cursor:pointer}
+.hbtn.main{background:var(--blue);color:#fff}
+.hbtn.alt{background:#fff;color:var(--blue);border:2px solid var(--blue)}
+#hAsk{background:linear-gradient(#f1f6ff,#c9d9ff);color:#000;border:2.5px solid #1c3aa9;box-shadow:0 5px 0 #1c3aa9,0 10px 16px rgba(14,27,61,.25),inset 0 2px 0 #fff;padding:14px 16px 15px;margin-bottom:5px;transition:transform .08s,box-shadow .08s}
+#hAsk:active{transform:translateY(3px);box-shadow:0 2px 0 #1c3aa9,0 4px 8px rgba(14,27,61,.2),inset 0 2px 0 #fff}
+#hAsk svg{width:20px;height:20px;vertical-align:-4px;margin-right:8px;color:#1c3aa9}
+#hAsk span{color:#000}
+.htiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.htile{position:relative;display:flex;flex-direction:column;justify-content:flex-end;min-height:112px;padding:12px;border-radius:16px;overflow:hidden;background:#2a55e0 center/cover no-repeat;border:1px solid var(--line);box-shadow:var(--shadow);color:#fff;text-decoration:none;font:700 17px system-ui,sans-serif;text-shadow:0 1px 4px rgba(0,0,0,.55)}
+.htile::before{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(8,18,45,.78),rgba(8,18,45,.08) 65%)}
+.htile>*{position:relative}
+.htile b{font-weight:700}
+.htile small{display:block;font:500 12.5px system-ui,sans-serif;opacity:.95}
+.hsec{font-family:var(--serif);font-size:21px;margin:22px 0 0;color:var(--ink)}
+.hpow{margin:26px 0 12px;text-align:center;font-size:13px;color:var(--ink-soft)}
+.hpow a{color:var(--ink-soft);font-weight:700}
+body #nmBtn{display:none!important}
+.hmsg{margin:40px 0;text-align:center;color:var(--ink-soft)}
+
+.tpill{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;background:#fff3d1;color:#7a5200;border:1px solid #f2b134;border-radius:999px;padding:3px 9px;margin-bottom:8px}
+.tbanner{margin-top:14px;padding:12px 14px;border-radius:14px;background:#fff3d1;border:1px solid #f2b134;color:#3b2a00;font-size:15px;line-height:1.4}
+.tbanner b{display:block;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#7a5200;margin-bottom:2px}
+.tup{margin:8px 2px 0;font-size:13px;color:var(--ink-soft)}
+.tchips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.tchip{border:2px solid var(--blue);background:#fff;color:var(--blue);border-radius:999px;padding:9px 14px;font:700 14px system-ui,sans-serif;cursor:pointer}
+.tchip.on{background:var(--blue);color:#fff}
+.tday{font-size:13px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-soft);margin:16px 0 6px}
+.tgame{padding:11px 0;border-top:1px solid var(--line)}
+.tgame:first-of-type{border-top:0}
+.tgame.here{background:linear-gradient(90deg,rgba(42,85,224,.08),transparent);margin:0 -8px;padding:11px 8px;border-radius:10px}
+.tgame .tm{font-size:13px;font-weight:700;color:var(--ink-soft)}
+.tgame .vs{font-size:16px;font-weight:700;color:var(--ink);margin-top:1px}
+.tgame .at{font-size:13.5px;color:var(--ink-soft);margin-top:1px}
+.tchipst{display:inline-block;margin-left:6px;font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;border-radius:6px;padding:2px 6px;background:#e7eefc;color:#1c3aa9;vertical-align:1px}
+.tchipst.live{background:#d7f5df;color:#0b6b2a}.tchipst.moved{background:#ffe3c9;color:#8a3d00}.tchipst.today{background:#ffe9a8;color:#6b4a00}
+.thero{height:190px;border-radius:18px;overflow:hidden;position:relative;margin-top:8px;box-shadow:var(--shadow);background:#2a55e0 center/cover no-repeat}
+.thero::before{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(8,18,45,.82),rgba(8,18,45,.05) 70%)}
+.thero div{position:absolute;left:16px;right:16px;bottom:14px;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.5)}
+.thero h1{font-family:var(--serif);font-size:clamp(24px,7vw,31px);line-height:1.08;margin:0}
+.thero p{margin:4px 0 0;font-size:14.5px;font-weight:600}
+</style>
+</head>
+<body class="bth">
+<div class="wrap">
+  <div id="ev"><p class="hmsg">One moment...</p></div>
+  <p class="hpow">Powered by <a href="index.html">Beyond the Highway</a></p>
+</div>
+<script>
+(function(){
+  var SBU = 'https://ceipylnjdidjqidamkpw.supabase.co', ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNlaXB5bG5qZGlkanFpZGFta3B3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODMyOTQ1MjAsImV4cCI6MjA5ODg3MDUyMH0.TGZYRcjscN3ysRfTT5iHSl2pTOIhvMF6dCd-elm7L7g';
+  function esc(t){ return String(t == null ? '' : t).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  var m = /[?&]t=([a-z0-9-]{1,40})/i.exec(location.search), tid = m ? m[1].toLowerCase() : '', root = document.getElementById('ev');
+  function none(){ root.innerHTML = '<p class="hmsg">This tournament page is not set up yet.<br><a href="index.html">Go to Beyond the Highway</a></p>'; }
+  if(!tid) return none();
+  var MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'], DAY = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  function edmDate(){
+    try{ var f = new Intl.DateTimeFormat('en-CA', {timeZone:'America/Edmonton', year:'numeric', month:'2-digit', day:'2-digit'}).formatToParts(new Date()), o = {}; f.forEach(function(p){ o[p.type] = p.value; }); return o.year + '-' + o.month + '-' + o.day; }
+    catch(e){ return new Date().toISOString().slice(0,10); }
+  }
+  function dl(s){ var p = s.split('-'), dt = new Date(Date.UTC(+p[0], +p[1]-1, +p[2])); return DAY[dt.getUTCDay()] + ', ' + MON[+p[1]-1] + ' ' + (+p[2]); }
+  function tl(t){ var p = String(t || '').split(':'), h = +p[0], mi = p[1] || '00'; if(isNaN(h)) return ''; var ap = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12; return h + ':' + mi + ' ' + ap; }
+  function range(a, b){ if(!a) return ''; var x = a.split('-'), y = (b || a).split('-'); if(a === b || !b) return MON[+x[1]-1] + ' ' + (+x[2]); return x[1] === y[1] ? MON[+x[1]-1] + ' ' + (+x[2]) + ' to ' + (+y[2]) : MON[+x[1]-1] + ' ' + (+x[2]) + ' to ' + MON[+y[1]-1] + ' ' + (+y[2]); }
+  function stamp(iso){ try{ return new Intl.DateTimeFormat('en-CA', {timeZone:'America/Edmonton', month:'short', day:'numeric', hour:'numeric', minute:'2-digit'}).format(new Date(iso)); }catch(e){ return ''; } }
+  fetch(SBU + '/rest/v1/bth_content?key=eq.tournaments&select=data', { headers: { apikey: ANON, Authorization: 'Bearer ' + ANON } })
+    .then(function(r){ return r.ok ? r.json() : []; })
+    .then(function(rows){
+      var list = rows && rows[0] && rows[0].data && Array.isArray(rows[0].data.events) ? rows[0].data.events : [];
+      var ev = list.filter(function(e){ return e && String(e.id).toLowerCase() === tid; })[0];
+      if(!ev || !ev.name) return none();
+      var venues = (Array.isArray(ev.venues) ? ev.venues : []).filter(function(v){ return v && v.id && v.name && isFinite(v.lat) && isFinite(v.lng); });
+      var games = (Array.isArray(ev.games) ? ev.games : []).filter(function(g){ return g && /^\d{4}-\d{2}-\d{2}$/.test(g.date || ''); }).sort(function(a, b){ return (a.date + (a.time || '')) < (b.date + (b.time || '')) ? -1 : 1; });
+      var today = edmDate(), key = 'bth_tv_' + tid, sel = '';
+      var qv = /[?&]v=([a-z0-9-]{1,30})/i.exec(location.search); if(qv) sel = qv[1].toLowerCase();
+      if(!sel){ try{ sel = sessionStorage.getItem(key) || ''; }catch(e){} }
+      if(!venues.some(function(v){ return v.id === sel; })) sel = venues[0] ? venues[0].id : '';
+      function venue(id){ return venues.filter(function(v){ return v.id === id; })[0]; }
+      function origin(){ var v = venue(sel); return v ? '&olat=' + v.lat + '&olng=' + v.lng + '&oname=' + encodeURIComponent(v.short || v.name) : ''; }
+      function draw(){
+        var img = ev.image ? ' style="background-image:url(' + esc(ev.image) + ')"' : '';
+        var h = '<div class="thero"' + img + '><div>' + (ev.sample ? '<span class="tpill">Sample event</span>' : '') + '<h1>' + esc(ev.name) + '</h1><p>' + esc(range(ev.start, ev.end)) + (ev.city ? ' \u00b7 ' + esc(ev.city) : ' \u00b7 Fort McMurray') + '</p></div></div>';
+        if(ev.welcome) h += '<div class="hcard"><p style="margin:0;font-size:15px;line-height:1.5;color:var(--ink)">' + esc(ev.welcome) + '</p></div>';
+        if(ev.announcement && ev.announcement.text) h += '<div class="tbanner"><b>Update' + (ev.announcement.ts ? ' \u00b7 ' + esc(stamp(ev.announcement.ts)) : '') + '</b>' + esc(ev.announcement.text) + '</div>';
+        if(venues.length > 1){
+          h += '<h2 class="hsec">Which arena are you at today?</h2><div class="tchips">' + venues.map(function(v){ return '<button type="button" class="tchip' + (v.id === sel ? ' on' : '') + '" data-v="' + esc(v.id) + '">' + esc(v.short || v.name) + '</button>'; }).join('') + '</div>';
+        }
+        h += '<div class="hcard"><h2>Schedule</h2>';
+        if(!games.length) h += '<p style="margin:0;color:var(--ink-soft)">The schedule will be posted here soon.</p>';
+        var lastd = '';
+        games.forEach(function(g){
+          if(g.date !== lastd){ lastd = g.date; h += '<div class="tday">' + esc(dl(g.date)) + (g.date === today ? '<span class="tchipst today">Today</span>' : '') + '</div>'; }
+          var v = venue(g.venue), st = String(g.status || '').toLowerCase(), tag = '';
+          if(st === 'live') tag = '<span class="tchipst live">Live</span>'; else if(st === 'final') tag = '<span class="tchipst">Final</span>'; else if(st === 'moved') tag = '<span class="tchipst moved">Moved</span>'; else if(st === 'tbd') tag = '<span class="tchipst">TBD</span>';
+          var vs = esc(g.a || 'TBD') + (g.sa != null && g.sb != null && st === 'final' ? ' ' + esc(g.sa) : '') + ' vs ' + esc(g.b || 'TBD') + (g.sa != null && g.sb != null && st === 'final' ? ' ' + esc(g.sb) : '');
+          h += '<div class="tgame' + (v && v.id === sel && venues.length > 1 ? ' here' : '') + '"><div class="tm">' + esc(tl(g.time) || 'Time TBD') + (g.round ? ' \u00b7 ' + esc(g.round) : '') + tag + '</div><div class="vs">' + vs + '</div><div class="at">' + esc(v ? v.name : (g.venueName || '')) + (g.note ? ' \u00b7 ' + esc(g.note) : '') + '</div></div>';
+        });
+        h += '</div>';
+        if(ev.updated) h += '<p class="tup">Schedule updated ' + esc(stamp(ev.updated)) + '</p>';
+        var o = origin(), vv = venue(sel), near = vv ? ' from ' + esc(vv.short || vv.name) : '';
+        h += '<h2 class="hsec">Around town' + (near ? ', nearest first' + near : '') + '</h2><div class="htiles">' +
+          '<a class="htile" style="background-image:url(assets/tiles/stay.webp)" href="places.html?cat=' + encodeURIComponent('Hotels & Stays') + o + '"><b>Where to stay</b><small>Hotels and suites</small></a>' +
+          '<a class="htile" style="background-image:url(assets/tiles/restaurants.webp)" href="places.html?cat=Restaurants' + o + '"><b>Where to eat</b><small>Restaurants</small></a>' +
+          '<a class="htile" style="background-image:url(assets/tiles/hidden-gems.webp)" href="hidden-gems.html?x=1' + o + '"><b>Hidden Gems</b><small>Local stories and spots</small></a>' +
+          '<a class="htile" style="background-image:url(assets/tiles/attractions.webp)" href="places.html?' + o.slice(1) + '"><b>Things to do</b><small>Fun between games</small></a></div>' +
+          '<div class="hbtns"><button type="button" class="hbtn alt" id="hAsk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>Ask anything about Fort McMurray<br><span style="font-weight:600;font-size:15px">What\'s on right now and what\'s close by</span></button></div>';
+        root.innerHTML = h;
+        document.getElementById('hAsk').onclick = function(){ var b = document.getElementById('nmBtn'); if(b) b.click(); };
+        Array.prototype.forEach.call(root.querySelectorAll('.tchip'), function(b){ b.onclick = function(){ sel = b.getAttribute('data-v'); try{ sessionStorage.setItem(key, sel); }catch(e){} draw(); }; });
+      }
+      draw();
+    }).catch(none);
+})();
+</script>
+<script src="visitor-tracker.js" defer></script>
+<script src="nomad.js" defer></script>
+</body>
+</html>

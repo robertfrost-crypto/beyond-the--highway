@@ -212,7 +212,7 @@ function startGems(){
         '<div class="gb">' + (stopNo(g) ? '<p class="gstop">Stop ' + stopNo(g) + ' of ' + trailOrder().length + '</p>' : '') + '<h2>' + esc(g.title) + '</h2>' +
         (g.by ? '<p class="gby">Story by ' + esc(g.by) + '</p>' : '') +
         '<p class="gd">' + esc(g.desc) + '</p>' +
-        '<div class="gdist">' + (here ? fmt(dist(here, g)) + (hereHotel ? ' from the ' + esc((window.__HOTEL && window.__HOTEL.short) || 'hotel') : ' away') : '') + '</div>' +
+        '<div class="gdist">' + (here ? fmt(dist(here, g)) + (hereHotel ? ((window.__HOTEL && window.__HOTEL.id === 'venue') ? ' from ' : ' from the ') + esc((window.__HOTEL && window.__HOTEL.short) || 'hotel') : ' away') : '') + '</div>' +
         '<div class="gfound">✓ You found this gem</div>' +
         '<div class="grow"><button type="button" class="gbtn solid gcheckin">I’m here</button>' +
         '<button type="button" class="gbtn gtoggle">Read the story</button>' +
@@ -471,6 +471,8 @@ function startGems(){
             });
           });
       }).then(function(){
+        var qa = /[?&]olat=(-?[0-9.]{1,12})/.exec(location.search), qo = /[?&]olng=(-?[0-9.]{1,12})/.exec(location.search), qn = /[?&]oname=([^&]{1,60})/.exec(location.search);
+        if(qa && qo && isFinite(+qa[1]) && isFinite(+qo[1]) && Math.abs(+qa[1]) <= 90 && Math.abs(+qo[1]) <= 180){ var nm = 'the arena'; try{ if(qn) nm = decodeURIComponent(qn[1].replace(/\+/g, ' ')).slice(0, 40); }catch(e){} window.__HOTEL = { id: 'venue', name: nm, short: nm, lat: +qa[1], lng: +qo[1] }; return; }
         var fm = /[?&]from=([a-z0-9-]{1,30})/i.exec(location.search); if(!fm) return;
         return fetch(SBU + '/rest/v1/bth_content?key=eq.hotels&select=data', { headers: { apikey: ANON, Authorization: 'Bearer ' + ANON } })
           .then(function(r){ return r.ok ? r.json() : []; })

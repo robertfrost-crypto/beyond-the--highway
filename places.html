@@ -1324,6 +1324,8 @@ var ORIGIN=null;
 function kmBetween(a,b,c,d){const R=6371,r=x=>x*Math.PI/180,dl=r(c-a),dn=r(d-b),h=Math.sin(dl/2)**2+Math.cos(r(a))*Math.cos(r(c))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h));}
 (async function findOrigin(){
   try{
+    const qs=new URLSearchParams(location.search), olat=parseFloat(qs.get('olat')), olng=parseFloat(qs.get('olng'));
+    if(Number.isFinite(olat)&&Number.isFinite(olng)&&Math.abs(olat)<=90&&Math.abs(olng)<=180){ ORIGIN={lat:olat,lng:olng,label:String(qs.get('oname')||'the arena').slice(0,40)}; render(); return; }
     let hid=(new URLSearchParams(location.search).get('from')||'').toLowerCase();
     if(!/^[a-z0-9-]{1,30}$/.test(hid)||hid==='onnow') hid='';
     if(!hid){ try{ hid=(sessionStorage.getItem('bth_hotel')||'').toLowerCase(); }catch(e){} }
