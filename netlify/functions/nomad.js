@@ -675,12 +675,12 @@ exports.handler = async function (event) {
       distanceKm: p.distanceKm !== undefined ? p.distanceKm : null, open: p.openNow ? !!p.openNow.open : null
     }));
     let seeAll = null;
-    if (mentionedFull.length >= 2) {
+    if (mentionedFull.length >= 1) {
       const tally = {};
       mentionedFull.forEach(p => p.categories.forEach(c => { tally[c] = (tally[c] || 0) + 1; }));
       let best = '', n = 0;
       Object.keys(tally).forEach(c => { if (tally[c] > n) { best = c; n = tally[c]; } });
-      if (best && n >= 2 && ctx.categories[best] >= 2) {
+      if (best && n >= 1 && ctx.categories[best] >= 2) {
         const t = ctx.seenTerm.get(mentionedFull[0].name) || { q: '', boost: [] };
         seeAll = { q: t.q, count: ctx.categories[best], cat: best, catCount: ctx.categories[best], page: ctx.categoryPages[best] || 'places.html', boost: t.boost };
       }
