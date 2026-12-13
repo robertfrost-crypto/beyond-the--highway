@@ -23,6 +23,12 @@
 .hbtn{display:block;text-align:center;padding:16px;border-radius:14px;border:0;font:700 17px system-ui,sans-serif;text-decoration:none;cursor:pointer}
 .hbtn.main{background:var(--blue);color:#fff}
 .hbtn.alt{background:#fff;color:var(--blue);border:2px solid var(--blue)}
+.htiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.htile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:92px;padding:14px 8px;border-radius:16px;background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow);color:var(--ink);text-decoration:none;text-align:center;font:700 16px system-ui,sans-serif}
+.htile .ti{font-size:28px;line-height:1}
+.htile small{display:block;font:500 12.5px system-ui,sans-serif;color:var(--ink-soft)}
+.htile.gems{background:var(--blue);border-color:var(--blue);color:#fff}.htile.gems small{color:#dbe6ff}
+.hsec{font-family:var(--serif);font-size:21px;margin:22px 0 0;color:var(--ink)}
 .hpow{margin:26px 0 12px;text-align:center;font-size:13px;color:var(--ink-soft)}
 .hpow a{color:var(--ink-soft);font-weight:700}
 body #nmBtn{display:none!important}
@@ -65,8 +71,12 @@ body #nmBtn{display:none!important}
     root.innerHTML = head +
       (c.about ? '<div class="hcard"><p style="margin:0;font-size:15px;line-height:1.5;color:var(--ink)">' + esc(c.about) + '</p></div>' : '') +
       '<div class="hcard"><h2>About your stay</h2>' + rows2.map(function(a){ return '<div class="hrow"><b>' + esc(a.k) + '</b>' + esc(a.v) + '</div>'; }).join('') + '</div>' + menuHtml +
-      '<div class="hbtns"><a class="hbtn main" href="hidden-gems.html?from=' + encodeURIComponent(id) + '">Check out nearby attractions</a>' +
-      '<button type="button" class="hbtn alt" id="hAsk">Ask Nomad</button></div>';
+      '<h2 class="hsec">Explore nearby</h2><div class="htiles">' +
+        '<a class="htile gems" data-track="tile-gems" href="hidden-gems.html?from=' + encodeURIComponent(id) + '"><span class="ti">\uD83D\uDC8E</span>Hidden Gems<small>Local stories and spots</small></a>' +
+        '<a class="htile" data-track="tile-cafes" href="places.html?cat=' + encodeURIComponent('Caf\u00e9s') + '"><span class="ti">\u2615</span>Caf\u00e9s<small>Coffee and a bite</small></a>' +
+        '<a class="htile" data-track="tile-restaurants" href="places.html?cat=Restaurants"><span class="ti">\uD83C\uDF7D\uFE0F</span>Restaurants<small>Where to eat</small></a>' +
+        '<a class="htile" data-track="tile-attractions" href="places.html"><span class="ti">\uD83E\uDDED</span>Attractions<small>Things to do</small></a></div>' +
+      '<div class="hbtns"><button type="button" class="hbtn alt" id="hAsk">Ask Nomad anything</button></div>';
     document.getElementById('hAsk').onclick = function(){ var b = document.getElementById('nmBtn'); if(b) b.click(); };
   }).catch(none);
 })();
