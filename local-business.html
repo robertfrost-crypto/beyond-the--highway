@@ -137,6 +137,10 @@ html,body{background:#d9e6fd!important;color:#101a3a}
 body{background-image:none!important;-webkit-tap-highlight-color:transparent}
 .ver{text-align:right;margin:8px 2px -4px;font:600 10px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;letter-spacing:.08em;color:#a3bdec;user-select:none;pointer-events:none}
 a.bthBackLink{display:inline-flex;align-items:center;gap:7px;margin:14px 2px 2px;padding:9px 14px;border:1px solid #111;border-radius:12px;background:#fff;color:#2a55e0;text-decoration:none;font-size:14px;font-weight:700;box-shadow:0 8px 14px -6px rgba(16,26,58,.4)}
+.navDock{position:sticky;top:0;z-index:60;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 0 8px;margin:6px 0 0;background:#d9e6fd;box-shadow:0 0 0 100vmax #d9e6fd;clip-path:inset(0 -100vmax)}
+.navDock::after{content:"";position:absolute;left:0;right:0;top:100%;height:10px;background:linear-gradient(#d9e6fd,rgba(217,230,253,0));pointer-events:none}
+.navDock a.bthBackLink{margin:0}
+.navDock .onNowBar{position:static;flex:1 1 140px;margin:0;padding:9px 12px}
 .topBrand{background:#fff!important;border:1px solid #111;border-radius:18px!important;box-shadow:var(--sh)!important;margin-top:12px!important;padding:16px 14px!important}
 .miniLogo,.brandDivider{display:none!important}
 .brandLeft{display:block!important}
@@ -244,7 +248,9 @@ a.hubStrip{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-we
 <body>
 <div class="wrap">
   <div class="ver">v72 &middot; Nov 30</div>
-  <a href="index.html" class="bthBackLink">&larr;&nbsp;Beyond the Highway</a>
+  <div class="navDock">
+    <a href="index.html" class="bthBackLink">&larr;&nbsp;Beyond the Highway</a>
+  </div>
 
   <div class="topBrand">
     <div class="brandLeft">
