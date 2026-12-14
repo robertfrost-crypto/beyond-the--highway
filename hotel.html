@@ -79,11 +79,13 @@ body #nmBtn{display:none!important}
         return '<h3 style="margin:14px 0 4px;font-size:16px">' + esc(sec.name || 'Menu') + '</h3>' + (sec.items || []).map(function(i){
           return '<div class="hrow"><b style="text-transform:none;letter-spacing:0;font-size:15px;color:var(--ink)">' + esc(i.name) + (!menu.hidePrices && i.price ? ' &middot; ' + esc(i.price) : '') + '</b>' + (i.desc ? esc(i.desc) : '') + '</div>'; }).join(''); }).join('') + '</details></div>';
     }
+    var hasPicks = Array.isArray(c.picks) && c.picks.some(function(t){ return String(t || '').trim(); });
+    var pShort = String(h.short || h.name || 'Our').slice(0, 40), picksTile = hasPicks ? '<a class="htile" data-track="tile-picks" style="grid-column:1/-1;min-height:130px;background-image:url(assets/tiles/stay.webp)" href="places.html?picks=' + encodeURIComponent(id) + '&from=' + encodeURIComponent(id) + '"><b>' + esc(pShort + (/s$/i.test(pShort) ? "'" : "'s")) + ' Top Picks</b><small>Chosen by our team, with a map</small></a>' : '';
     root.innerHTML = head +
       bookHtml +
       (c.about ? '<div class="hcard"><p style="margin:0;font-size:15px;line-height:1.5;color:var(--ink)">' + esc(c.about) + '</p></div>' : '') +
       '<div class="hcard"><h2>About your stay</h2>' + rows2.map(function(a){ return '<div class="hrow"><b>' + esc(a.k) + '</b>' + esc(a.v) + '</div>'; }).join('') + '</div>' + menuHtml +
-      '<h2 class="hsec">Explore nearby</h2><div class="htiles">' +
+      '<h2 class="hsec">Explore nearby</h2><div class="htiles">' + picksTile +
         '<a class="htile" data-track="tile-gems" style="background-image:url(assets/tiles/hidden-gems.webp)" href="hidden-gems.html?from=' + encodeURIComponent(id) + '"><b>Hidden Gems</b><small>Local stories and spots</small></a>' +
         '<a class="htile" data-track="tile-cafes" style="background-image:url(assets/tiles/cafes.webp)" href="places.html?cat=' + encodeURIComponent('Caf\u00e9s') + '&from=' + encodeURIComponent(id) + '"><b>Caf\u00e9s</b><small>Coffee and a bite</small></a>' +
         '<a class="htile" data-track="tile-restaurants" style="background-image:url(assets/tiles/restaurants.webp)" href="places.html?cat=Restaurants&from=' + encodeURIComponent(id) + '"><b>Restaurants</b><small>Where to eat</small></a>' +

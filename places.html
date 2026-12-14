@@ -142,6 +142,16 @@ body{margin:0;background:radial-gradient(circle at top,#163f24 0,#071c12 40%,#00
 .htile b{font-weight:700}
 .htile small{display:block;font:500 12px system-ui,sans-serif;opacity:.95}
 .hexp{font-family:Georgia,serif;font-size:19px;margin:18px 0 0;color:inherit}
+.picksTop{margin:0 0 14px;border:1px solid #111;border-radius:18px;overflow:hidden;background:#fff;box-shadow:0 14px 26px -8px rgba(16,26,58,.42),0 4px 8px -2px rgba(16,26,58,.22)}
+.picksTop .pkHead{padding:14px 16px 10px}
+.picksTop .pkKick{display:inline-block;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;font-weight:800;color:#fff;background:#2a55e0;border-radius:999px;padding:4px 10px}
+.picksTop h2{margin:8px 0 0;font-family:var(--serifx);font-size:23px;line-height:1.1;color:#101a3a;font-weight:800}
+.picksTop h2::after{content:"";display:block;width:34px;height:3px;border-radius:3px;margin-top:7px;background:#f2b134}
+.picksTop p{margin:8px 0 0;font-size:14px;color:#3b4766}
+#picksMap{width:100%;height:300px;background:#dfe8fb}
+.pkpin{width:20px;height:20px;border-radius:50%;background:#f2b134;border:3px solid #101a3a;box-shadow:0 2px 6px rgba(0,0,0,.4);cursor:pointer}
+.pkpin.hotel{background:#2a55e0;border-color:#fff}
+body.picksMode .toolbar,body.picksMode #catBanner,body.picksMode .hubStrip{display:none!important}
 </style>
 <meta name="theme-color" content="#d9e6fd">
 <style id="bth-blue-v44">
@@ -426,6 +436,7 @@ a.hubStrip{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-we
     <div class="sectionTitle">Places Directory</div>
     <div style="text-align:center;margin:0 0 12px;"><button class="quickTop" id="quickTop" type="button" aria-pressed="false">★ Top Picks</button></div>
     <div id="topSlot"></div>
+    <div class="picksTop" id="picksTop" hidden><div class="pkHead"><span class="pkKick">Hotel picks</span><h2 id="pkTitle"></h2><p id="pkSub"></p></div><div id="picksMap"></div></div>
     <div class="toolbar">
       <div class="search-row">
         <input id="search" type="search" placeholder="Search a place by name — e.g. Famoso, The Keg, Pomeroy">
@@ -1155,10 +1166,12 @@ function render(){
   const banner = $('topPicksBanner'); if (banner) banner.classList.toggle('hidden', !topOnly); {const lw=$('listWrap'),ts=$('topSlot'),lh=$('listHome'); if(lw&&ts&&lh){ if(topOnly){ if(lw.parentNode!==ts) ts.appendChild(lw); } else if(lw.parentNode===ts){ lh.after(lw); } }} const qt=$('quickTop'); if(qt){qt.classList.toggle('on',topOnly); qt.setAttribute('aria-pressed',topOnly?'true':'false');}
   const TIER_RANK={'Top Pick':0,'Featured':1,'Ambassador':2,'Standard':3};
   const shown=items.map((it,idx)=>({...it,idx}))
-    .filter(it=>(q ? true : matchFilter(it)) && (!q || JSON.stringify(it).toLowerCase().includes(q)))
+    .filter(it=>!PICKS||PICKIDX[pn(it.title)]!==undefined)
+    .filter((it,i,a)=>!PICKS||a.filter(x=>pn(x.title)===pn(it.title)).sort((p,q)=>TIER_RANK[p.tier||'Standard']-TIER_RANK[q.tier||'Standard'])[0]===it)
+    .filter(it=>((q||PICKS) ? true : matchFilter(it)) && (!q || JSON.stringify(it).toLowerCase().includes(q)))
     .filter(it=> !topOnly || (it.tier==='Top Pick' || it.tier==='Featured'))
     .filter((it,i,a)=> !(filter===PATIO_FILTER && !q && !topOnly) || a.findIndex(x=>x.title===it.title)===i);
-  const grouped=!q&&!topOnly&&filter==='All';
+  const grouped=!q&&!topOnly&&!PICKS&&filter==='All';
   const CORD={};{let n=0;CAT_GROUPS.forEach(g=>g.cats.forEach(c=>{CORD[c]=n++;}));}
   const cRank=c=>(c in CORD)?CORD[c]:999;
   const boostOn=BOOST.length>0&&!q&&!topOnly&&filter!=='All';
@@ -1168,12 +1181,13 @@ function render(){
   shown.forEach(it=>{ it._d=null; if(ORIGIN&&Number.isFinite(+it.lat)&&Number.isFinite(+it.lng)&&it.lat&&it.lng) it._d=kmBetween(ORIGIN.lat,ORIGIN.lng,+it.lat,+it.lng); });
   const bucket=it=>{ const t=it.tier||'Standard'; return (t==='Top Pick'||t==='Featured')?0:(t==='Ambassador'?1:2); };
   const boostN=shown.filter(it=>it._b).length;
-  shown.sort((a,b)=>((boostOn)?(b._b-a._b):0)||((grouped||topOnly)?(cRank(a.category)-cRank(b.category)||String(a.category).localeCompare(String(b.category))):0)||(bucket(a)-bucket(b))||(ORIGIN?((a._d==null?1e9:a._d)-(b._d==null?1e9:b._d)):0)||(TIER_RANK[a.tier||'Standard']-TIER_RANK[b.tier||'Standard']));
+  shown.sort((a,b)=>(PICKS?((PICKIDX[pn(a.title)]??999)-(PICKIDX[pn(b.title)]??999)):0)||((boostOn)?(b._b-a._b):0)||((grouped||topOnly)?(cRank(a.category)-cRank(b.category)||String(a.category).localeCompare(String(b.category))):0)||(bucket(a)-bucket(b))||(ORIGIN?((a._d==null?1e9:a._d)-(b._d==null?1e9:b._d)):0)||(TIER_RANK[a.tier||'Standard']-TIER_RANK[b.tier||'Standard']));
+  if(PICKS){ try{ drawPicksMap(shown); }catch(e){} }
   const boostHead=(it,pos)=>{ if(!boostOn||!boostN) return ''; if(pos===0&&it._b) return `<div class="boostHead">Matches for ${esc(BOOST_LABEL)} (${boostN})</div>`; if(!it._b&&(pos===0||shown[pos-1]._b)) return `<div class="boostHead more">More in ${esc(filterLabel(filter))}</div>`; return ''; };
   const secHead=(it,pos)=>{ if(topOnly){ return (pos>0&&shown[pos-1].category===it.category)?'':`<div class="topGroupHead">${esc(it.category)}</div>`; } if(!grouped||(pos>0&&shown[pos-1].category===it.category)) return '';
     const src=catImgFor(it.category);
     return `<div class="catBanner show catSec${src?'':' noimg'}">${src?`<img src="${esc(src)}" alt="" width="900" height="300" loading="lazy" decoding="async">`:''}<div class="cbText"><h2>${esc(it.category)}</h2></div></div>`; };
-  $('countText').textContent = topOnly
+  $('countText').textContent = PICKS ? `${shown.length} pick${shown.length===1?'':'s'} chosen by ${esc(PICKHOTEL?(PICKHOTEL.short||PICKHOTEL.name||'your hotel'):'your hotel')}` : topOnly
     ? `${shown.length} Top Pick${shown.length===1?'':'s'} & Featured business${shown.length===1?'':'es'}`
     : (q ? `${shown.length} match${shown.length===1?'':'es'} for "${$('search').value.trim()}"` : `${shown.length} place${shown.length===1?'':'s'}${filter==='All'?'':' in '+filterLabel(filter)} · ${categories().length-1} categories total`);
   $('cards').innerHTML = shown.map((it,pos)=>{
@@ -1334,6 +1348,52 @@ render();
 
 // Where the visitor is, so each group lists the closest places first.
 // A hotel guest uses the hotel. Anyone else uses their phone, but only if they have already allowed location (we never ask).
+
+// ---------- Hotel picks mode (?picks=<hotelId>) ----------
+var PICKS=null, PICKIDX={}, PICKHOTEL=null, PICKMAPKEY='', PICKMAP=null, PICKMARKERS=[];
+function pn(t){ return String(t||'').trim().toLowerCase(); }
+(async function loadPicks(){
+  try{
+    const pid=(new URLSearchParams(location.search).get('picks')||'').toLowerCase();
+    if(!/^[a-z0-9-]{1,30}$/.test(pid)) return;
+    const g=async k=>{ const r=await fetch(`${SUPABASE_URL}/rest/v1/bth_content?key=eq.${k}&select=data`,{headers:{apikey:SUPABASE_ANON_KEY,Authorization:`Bearer ${SUPABASE_ANON_KEY}`}}); const a=r.ok?await r.json():[]; return a&&a[0]?a[0].data:null; };
+    const [hotels,cards]=await Promise.all([g('hotels'),g('places_cards')]);
+    const h=hotels&&hotels[pid]; if(!h) return;
+    const c=(Array.isArray(cards)?cards:[]).filter(x=>x&&x.id===h.cardId)[0]||{};
+    const list=Array.isArray(c.picks)?c.picks.map(pn).filter(Boolean):[];
+    if(!list.length) return;
+    PICKHOTEL=h; list.forEach((t,i)=>{ PICKIDX[t]=i; }); PICKS=true;
+    document.body.classList.add('picksMode');
+    const short=String(h.short||h.name||'Our').slice(0,40);
+    $('pkTitle').textContent=short+(/s$/i.test(short)?"'":"'s")+' Top Picks';
+    $('pkSub').textContent='Places our team would send a guest to. Tap a pin or a card for details.';
+    $('picksTop').hidden=false;
+    render();
+    let moved=false; ['touchstart','wheel','keydown'].forEach(e=>addEventListener(e,()=>{moved=true;},{passive:true,once:true}));
+    [200,900,2200].forEach(t=>setTimeout(()=>{ if(!moved){ const d=$('picksTop'); if(d) d.scrollIntoView({block:'start'}); } },t));
+  }catch(e){}
+})();
+function loadMapboxPk(cb){
+  if(window.mapboxgl) return cb();
+  const l=document.createElement('link'); l.rel='stylesheet'; l.href='https://api.mapbox.com/mapbox-gl-js/v3.7.0/mapbox-gl.css'; document.head.appendChild(l);
+  const sc=document.createElement('script'); sc.src='https://api.mapbox.com/mapbox-gl-js/v3.7.0/mapbox-gl.js'; sc.onload=cb; sc.onerror=()=>{ const m=$('picksMap'); if(m) m.style.display='none'; }; document.head.appendChild(sc);
+}
+function drawPicksMap(list){
+  const pts=list.filter(it=>Number.isFinite(+it.lat)&&Number.isFinite(+it.lng)&&it.lat&&it.lng);
+  const key=pts.map(it=>it.title).join('|'); if(key===PICKMAPKEY) return; PICKMAPKEY=key;
+  const h=PICKHOTEL&&Number.isFinite(+PICKHOTEL.lat)&&Number.isFinite(+PICKHOTEL.lng)?PICKHOTEL:null;
+  if(!pts.length&&!h){ $('picksMap').style.display='none'; return; }
+  loadMapboxPk(()=>{
+    mapboxgl.accessToken='pk.eyJ1IjoiYmV5b25kdGhlaHd5IiwiYSI6ImNtczkwOXh0azBqbmsyeHB4NHNqanA1dG8ifQ.-kQIDXdfDz9OYH-J-nhvIA';
+    const c0=h?[+h.lng,+h.lat]:[+pts[0].lng,+pts[0].lat];
+    if(!PICKMAP){ PICKMAP=new mapboxgl.Map({container:'picksMap',style:'mapbox://styles/mapbox/outdoors-v12',center:c0,zoom:13}); PICKMAP.addControl(new mapboxgl.NavigationControl({showCompass:false}),'top-right'); }
+    PICKMARKERS.forEach(m=>m.remove()); PICKMARKERS=[];
+    const b=new mapboxgl.LngLatBounds(c0,c0);
+    if(h){ const el=document.createElement('div'); el.className='pkpin hotel'; PICKMARKERS.push(new mapboxgl.Marker({element:el}).setLngLat([+h.lng,+h.lat]).setPopup(new mapboxgl.Popup({offset:14}).setText(String(h.name||'The hotel'))).addTo(PICKMAP)); }
+    pts.forEach(it=>{ const el=document.createElement('div'); el.className='pkpin'; const pop=new mapboxgl.Popup({offset:14}); const box=document.createElement('div'); const t=document.createElement('b'); t.textContent=it.title; const cat=document.createElement('div'); cat.textContent=it.category||''; cat.style.fontSize='12px'; box.appendChild(t); box.appendChild(cat); pop.setDOMContent(box); PICKMARKERS.push(new mapboxgl.Marker({element:el}).setLngLat([+it.lng,+it.lat]).setPopup(pop).addTo(PICKMAP)); b.extend([+it.lng,+it.lat]); });
+    try{ PICKMAP.fitBounds(b,{padding:50,maxZoom:16,duration:0}); }catch(e){}
+  });
+}
 var ORIGIN=null;
 function kmBetween(a,b,c,d){const R=6371,r=x=>x*Math.PI/180,dl=r(c-a),dn=r(d-b),h=Math.sin(dl/2)**2+Math.cos(r(a))*Math.cos(r(c))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h));}
 (async function findOrigin(){
