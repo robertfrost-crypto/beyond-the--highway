@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 240" role="img"><rect width="600" height="240" fill="#fff"/>
+<g transform="translate(46,44)"><ellipse cx="62" cy="78" rx="48" ry="64" fill="#6a3fa0"/>
+<path d="M30 46 Q62 30 94 46 M24 70 Q62 52 100 70 M26 94 Q62 76 98 94 M36 118 Q62 102 88 118" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M62 14 V-4" stroke="#6a3fa0" stroke-width="8" stroke-linecap="round"/></g>
+<text x="190" y="108" font-family="Georgia,'Times New Roman',serif" font-weight="700" font-size="52" fill="#4b2a7a">Pinecone</text>
+<text x="192" y="154" font-family="'Helvetica Neue',Helvetica,Arial,sans-serif" font-weight="700" font-size="28" letter-spacing="8" fill="#6a3fa0">PHYSIO</text></svg>

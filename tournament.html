@@ -70,6 +70,15 @@ body #nmBtn{display:none!important}
 .spn.full .sn{font-size:28px}
 .spn.half{min-height:120px;margin-top:12px;display:flex;flex-direction:column;justify-content:flex-end;padding:14px}
 .spn.half .sn{font-size:21px}
+.spn.splg{background:#fff;color:#101a3a;align-items:center;justify-content:center;text-align:center}
+.spn.splg::before{display:none}
+.spn.splg .sl{background:#eef2fc}
+.spn.splg .slogo{display:block;max-width:100%;object-fit:contain}
+.spn.splg.full .slogo{height:132px;margin-top:14px}
+.spn.splg.half .slogo{height:100px;margin-top:12px}
+.spn.splg.qtr .slogo{height:60px;margin-top:10px}
+.spn.splg .st{color:#4a5a80;text-shadow:none;margin-top:6px}
+.spn.splg.qtr{padding-top:22px}
 .sgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
 .spn.qtr{min-height:84px;display:flex;flex-direction:column;justify-content:flex-end;padding:10px 12px}
 .spn.qtr .sn{font-size:16px}
@@ -116,6 +125,8 @@ body #nmBtn{display:none!important}
       function spon(x, cls){
         var url = String(x.url || '').trim(), href = url ? (/^https?:/i.test(url) ? url : 'https://' + url) : '', img = x.image ? ' style="background-image:url(' + esc(x.image) + ')"' : '';
         var open = href ? '<a class="spn ' + cls + '" data-track="sponsor" target="_blank" rel="noopener sponsored" href="' + esc(href) + '"' : '<div class="spn ' + cls + '"';
+        var lg = x.logo ? String(x.logo) : '';
+        if (lg) { return open.replace('class="spn ' + cls + '"', 'class="spn ' + cls + ' splg"') + '><span class="sl">' + (cls === 'full' ? 'Presented by' : 'Sponsor') + '</span><img class="slogo" src="' + esc(lg) + '" alt="' + esc(x.name) + '" loading="lazy">' + (x.line && cls !== 'qtr' ? '<span class="st">' + esc(x.line) + '</span>' : '') + (href ? '</a>' : '</div>'); }
         return open + img + '><span class="sl">' + (cls === 'full' ? 'Presented by' : 'Sponsor') + '</span><span class="sn">' + esc(x.name) + '</span>' + (x.line && cls !== 'qtr' ? '<span class="st">' + esc(x.line) + '</span>' : '') + (href ? '</a>' : '</div>');
       }
       function sp(tier){ return sps.filter(function(x){ return String(x.tier || 'quarter').toLowerCase() === tier; }); }
