@@ -233,6 +233,7 @@ a.hubStrip{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-we
 .sibChips{display:none;flex-wrap:wrap;gap:7px;margin-top:12px}
 .sibChips.on{display:flex}
 .sibChips .chip{padding:6px 11px}
+#areaChips{margin-top:8px}
 .catBanner h2::after{content:"";display:block;width:34px;height:3px;border-radius:3px;margin-top:7px;background:#f2b134}
 .catAdmin{margin-top:12px;padding-top:12px;border-top:1px solid rgba(16,26,58,.14)}
 .catAdmin .rowA{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
@@ -454,7 +455,7 @@ a.hubStrip{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-we
       <span style="font-size:13px;">★ Showing <strong>Top Picks &amp; Featured</strong> businesses only</span>
       <button class="btn" id="clearTopPicks" type="button" style="font-size:11.5px;padding:6px 10px;">Show all places</button>
     </div>
-    <div class="catBanner" id="catBanner"><img id="catBannerImg" alt="" width="900" height="300" decoding="async"><div class="cbText"><span class="cbKick">Category</span><h2 id="catBannerTitle"></h2><div class="sibChips" id="sibChips"></div></div></div>
+    <div class="catBanner" id="catBanner"><img id="catBannerImg" alt="" width="900" height="300" decoding="async"><div class="cbText"><span class="cbKick">Category</span><h2 id="catBannerTitle"></h2><div class="sibChips" id="sibChips"></div><div class="sibChips" id="areaChips"></div></div></div>
     <p class="countText" id="countText">Loading places...</p>
     <div id="crossResults"></div>
     <div class="directory" id="cards"></div>
@@ -474,6 +475,7 @@ const CAT_ALIAS={'Florists':'Gifts & Flowers','Gift & Novelty':'Gifts & Flowers'
 const fixCats=a=>{(a||[]).forEach(i=>{if(i&&CAT_ALIAS[i.category])i.category=CAT_ALIAS[i.category];});return a;};
 let items = fixCats(JSON.parse(localStorage.getItem(STORE_KEY) || JSON.stringify(seedItems)));
 let filter = 'All';
+let AREA = '';
 // ---------- Patios (tag, not a category) ----------
 // Items carry patio:true. The "Patios" filter chip only shows during patio
 // season (May 1 - Oct 15, Edmonton time), or any time with ?patios=1 to preview.
@@ -728,6 +730,15 @@ function renderCatBanner(){
       sb.classList.add('on');
       sb.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{filter=b.dataset.sib; render(); const bn=document.getElementById('catBanner'); if(bn) bn.scrollIntoView({behavior:'smooth',block:'start'});});
     } else { sb.innerHTML=''; sb.classList.remove('on'); }
+  }
+  const ac=document.getElementById('areaChips');
+  if(ac){
+    const areas=filter==='Hotels & Stays'?['Downtown','Gregoire','Other'].filter(a=>items.some(i=>i.category==='Hotels & Stays'&&i.area===a)):[];
+    if(areas.length){
+      ac.innerHTML=['All hotels'].concat(areas).map(a=>{ const v=a==='All hotels'?'':a; return `<button type="button" class="chip ${v===AREA?'active':''}" data-area="${esc(v)}">${esc(a)}</button>`; }).join('');
+      ac.classList.add('on');
+      ac.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{ AREA=b.dataset.area; render(); const bn=document.getElementById('catBanner'); if(bn) bn.scrollIntoView({behavior:'smooth',block:'start'}); });
+    } else { ac.innerHTML=''; ac.classList.remove('on'); }
   }
 }
 function catImgResize(file){return new Promise((res,rej)=>{const fr=new FileReader();fr.onerror=rej;fr.onload=()=>{const im=new Image();im.onerror=rej;im.onload=()=>{
@@ -1157,6 +1168,7 @@ function richDetails(it,card,ic,loc,maps,site,phone,tierBadge,editMode,prevIdx,n
     </div></div>`;
 }
 function render(){
+  if(filter!=='Hotels & Stays') AREA='';
   renderChips();
   renderCatBanner();
   updateSchema();
@@ -1167,6 +1179,7 @@ function render(){
   const TIER_RANK={'Top Pick':0,'Featured':1,'Ambassador':2,'Standard':3};
   const shown=items.map((it,idx)=>({...it,idx}))
     .filter(it=>!PICKS||PICKIDX[pn(it.title)]!==undefined)
+    .filter(it=>!AREA||filter!=='Hotels & Stays'||it.area===AREA)
     .filter((it,i,a)=>!PICKS||a.filter(x=>pn(x.title)===pn(it.title)).sort((p,q)=>TIER_RANK[p.tier||'Standard']-TIER_RANK[q.tier||'Standard'])[0]===it)
     .filter(it=>((q||PICKS) ? true : matchFilter(it)) && (!q || JSON.stringify(it).toLowerCase().includes(q)))
     .filter(it=> !topOnly || (it.tier==='Top Pick' || it.tier==='Featured'))
