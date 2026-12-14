@@ -60,6 +60,21 @@ body #nmBtn{display:none!important}
 .thero div{position:absolute;left:16px;right:16px;bottom:14px;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.5)}
 .thero h1{font-family:var(--serif);font-size:clamp(24px,7vw,31px);line-height:1.08;margin:0}
 .thero p{margin:4px 0 0;font-size:14.5px;font-weight:600}
+.spn{display:block;position:relative;text-decoration:none;color:#fff;border-radius:18px;overflow:hidden;border:1px solid var(--line);box-shadow:var(--shadow);background:linear-gradient(135deg,#14307f,#2a55e0) center/cover no-repeat}
+.spn::before{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(8,18,45,.7),rgba(8,18,45,.05) 70%)}
+.spn>*{position:relative}
+.spn .sl{position:absolute;top:10px;left:12px;font-size:10.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;background:rgba(255,255,255,.92);color:#14307f;border-radius:999px;padding:3px 9px}
+.spn .sn{font-family:var(--serif);font-weight:800;line-height:1.1;text-shadow:0 1px 4px rgba(0,0,0,.5)}
+.spn .st{font-size:14px;margin-top:4px;text-shadow:0 1px 4px rgba(0,0,0,.5)}
+.spn.full{min-height:210px;margin-top:16px;display:flex;flex-direction:column;justify-content:flex-end;padding:16px}
+.spn.full .sn{font-size:28px}
+.spn.half{min-height:120px;margin-top:12px;display:flex;flex-direction:column;justify-content:flex-end;padding:14px}
+.spn.half .sn{font-size:21px}
+.sgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.spn.qtr{min-height:84px;display:flex;flex-direction:column;justify-content:flex-end;padding:10px 12px}
+.spn.qtr .sn{font-size:16px}
+.spn.qtr .sl{font-size:9px;padding:2px 7px;top:8px;left:10px}
+.sthx{margin:22px 2px 0;font-size:13px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-soft)}
 </style>
 </head>
 <body class="bth">
@@ -97,11 +112,19 @@ body #nmBtn{display:none!important}
       if(!venues.some(function(v){ return v.id === sel; })) sel = venues[0] ? venues[0].id : '';
       function venue(id){ return venues.filter(function(v){ return v.id === id; })[0]; }
       function origin(){ var v = venue(sel); return v ? '&olat=' + v.lat + '&olng=' + v.lng + '&oname=' + encodeURIComponent(v.short || v.name) : ''; }
+      var sps = (Array.isArray(ev.sponsors) ? ev.sponsors : []).filter(function(x){ return x && x.name; });
+      function spon(x, cls){
+        var url = String(x.url || '').trim(), href = url ? (/^https?:/i.test(url) ? url : 'https://' + url) : '', img = x.image ? ' style="background-image:url(' + esc(x.image) + ')"' : '';
+        var open = href ? '<a class="spn ' + cls + '" data-track="sponsor" target="_blank" rel="noopener sponsored" href="' + esc(href) + '"' : '<div class="spn ' + cls + '"';
+        return open + img + '><span class="sl">' + (cls === 'full' ? 'Presented by' : 'Sponsor') + '</span><span class="sn">' + esc(x.name) + '</span>' + (x.line && cls !== 'qtr' ? '<span class="st">' + esc(x.line) + '</span>' : '') + (href ? '</a>' : '</div>');
+      }
+      function sp(tier){ return sps.filter(function(x){ return String(x.tier || 'quarter').toLowerCase() === tier; }); }
       function draw(){
         var img = ev.image ? ' style="background-image:url(' + esc(ev.image) + ')"' : '';
         var h = '<div class="thero"' + img + '><div>' + (ev.sample ? '<span class="tpill">Sample event</span>' : '') + '<h1>' + esc(ev.name) + '</h1><p>' + esc(range(ev.start, ev.end)) + (ev.city ? ' \u00b7 ' + esc(ev.city) : ' \u00b7 Fort McMurray') + '</p></div></div>';
         if(ev.welcome) h += '<div class="hcard"><p style="margin:0;font-size:15px;line-height:1.5;color:var(--ink)">' + esc(ev.welcome) + '</p></div>';
         if(ev.announcement && ev.announcement.text) h += '<div class="tbanner"><b>Update' + (ev.announcement.ts ? ' \u00b7 ' + esc(stamp(ev.announcement.ts)) : '') + '</b>' + esc(ev.announcement.text) + '</div>';
+        sp('title').slice(0, 1).forEach(function(x){ h += spon(x, 'full'); });
         if(venues.length > 1){
           h += '<h2 class="hsec">Which arena are you at today?</h2><div class="tchips">' + venues.map(function(v){ return '<button type="button" class="tchip' + (v.id === sel ? ' on' : '') + '" data-v="' + esc(v.id) + '">' + esc(v.short || v.name) + '</button>'; }).join('') + '</div>';
         }
@@ -117,13 +140,16 @@ body #nmBtn{display:none!important}
         });
         h += '</div>';
         if(ev.updated) h += '<p class="tup">Schedule updated ' + esc(stamp(ev.updated)) + '</p>';
-        var o = origin(), vv = venue(sel), near = vv ? ' from ' + esc(vv.short || vv.name) : '';
-        h += '<h2 class="hsec">Around town' + (near ? ', nearest first' + near : '') + '</h2><div class="htiles">' +
+        sp('half').slice(0, 4).forEach(function(x){ h += spon(x, 'half'); });
+        var o = origin(), vv = venue(sel), hasPicks = Array.isArray(ev.picks) && ev.picks.some(function(t){ return String(t || '').trim(); });
+        var picksTile = hasPicks ? '<a class="htile" data-track="tile-picks" style="grid-column:1/-1;min-height:130px;background-image:url(assets/tiles/attractions.webp)" href="places.html?epicks=' + encodeURIComponent(tid) + o + '"><b>Event Top Picks</b><small>Chosen by the organizers, with a map</small></a>' : '', near = vv ? ' from ' + esc(vv.short || vv.name) : '';
+        h += '<h2 class="hsec">Around town' + (near ? ', nearest first' + near : '') + '</h2><div class="htiles">' + picksTile +
           '<a class="htile" style="background-image:url(assets/tiles/stay.webp)" href="places.html?cat=' + encodeURIComponent('Hotels & Stays') + o + '"><b>Where to stay</b><small>Hotels and suites</small></a>' +
           '<a class="htile" style="background-image:url(assets/tiles/restaurants.webp)" href="places.html?cat=Restaurants' + o + '"><b>Where to eat</b><small>Restaurants</small></a>' +
           '<a class="htile" style="background-image:url(assets/tiles/hidden-gems.webp)" href="hidden-gems.html?x=1' + o + '"><b>Hidden Gems</b><small>Local stories and spots</small></a>' +
           '<a class="htile" style="background-image:url(assets/tiles/attractions.webp)" href="places.html?' + o.slice(1) + '"><b>Things to do</b><small>Fun between games</small></a></div>' +
           '<div class="hbtns"><button type="button" class="hbtn alt" id="hAsk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>Ask anything about Fort McMurray<br><span style="font-weight:600;font-size:15px">What\'s on right now and what\'s close by</span></button></div>';
+        var q4 = sp('quarter'); if(q4.length){ h += '<div class="sthx">Thank you to our sponsors</div><div class="sgrid">' + q4.map(function(x){ return spon(x, 'qtr'); }).join('') + '</div>'; }
         root.innerHTML = h;
         document.getElementById('hAsk').onclick = function(){ var b = document.getElementById('nmBtn'); if(b) b.click(); };
         Array.prototype.forEach.call(root.querySelectorAll('.tchip'), function(b){ b.onclick = function(){ sel = b.getAttribute('data-v'); try{ sessionStorage.setItem(key, sel); }catch(e){} draw(); }; });

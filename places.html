@@ -1187,7 +1187,7 @@ function render(){
   const secHead=(it,pos)=>{ if(topOnly){ return (pos>0&&shown[pos-1].category===it.category)?'':`<div class="topGroupHead">${esc(it.category)}</div>`; } if(!grouped||(pos>0&&shown[pos-1].category===it.category)) return '';
     const src=catImgFor(it.category);
     return `<div class="catBanner show catSec${src?'':' noimg'}">${src?`<img src="${esc(src)}" alt="" width="900" height="300" loading="lazy" decoding="async">`:''}<div class="cbText"><h2>${esc(it.category)}</h2></div></div>`; };
-  $('countText').textContent = PICKS ? `${shown.length} pick${shown.length===1?'':'s'} chosen by ${esc(PICKHOTEL?(PICKHOTEL.short||PICKHOTEL.name||'your hotel'):'your hotel')}` : topOnly
+  $('countText').textContent = PICKS ? `${shown.length} pick${shown.length===1?'':'s'} chosen by ${esc(PICKHOTEL?(PICKHOTEL.short||'your hotel'):'your hotel')}` : topOnly
     ? `${shown.length} Top Pick${shown.length===1?'':'s'} & Featured business${shown.length===1?'':'es'}`
     : (q ? `${shown.length} match${shown.length===1?'':'es'} for "${$('search').value.trim()}"` : `${shown.length} place${shown.length===1?'':'s'}${filter==='All'?'':' in '+filterLabel(filter)} · ${categories().length-1} categories total`);
   $('cards').innerHTML = shown.map((it,pos)=>{
@@ -1354,20 +1354,27 @@ var PICKS=null, PICKIDX={}, PICKHOTEL=null, PICKMAPKEY='', PICKMAP=null, PICKMAR
 function pn(t){ return String(t||'').trim().toLowerCase(); }
 (async function loadPicks(){
   try{
-    const pid=(new URLSearchParams(location.search).get('picks')||'').toLowerCase();
-    if(!/^[a-z0-9-]{1,30}$/.test(pid)) return;
+    const qs=new URLSearchParams(location.search), pid=(qs.get('picks')||'').toLowerCase(), eid=(qs.get('epicks')||'').toLowerCase();
     const g=async k=>{ const r=await fetch(`${SUPABASE_URL}/rest/v1/bth_content?key=eq.${k}&select=data`,{headers:{apikey:SUPABASE_ANON_KEY,Authorization:`Bearer ${SUPABASE_ANON_KEY}`}}); const a=r.ok?await r.json():[]; return a&&a[0]?a[0].data:null; };
-    const [hotels,cards]=await Promise.all([g('hotels'),g('places_cards')]);
-    const h=hotels&&hotels[pid]; if(!h) return;
-    const c=(Array.isArray(cards)?cards:[]).filter(x=>x&&x.id===h.cardId)[0]||{};
-    const list=Array.isArray(c.picks)?c.picks.map(pn).filter(Boolean):[];
-    if(!list.length) return;
-    PICKHOTEL=h; list.forEach((t,i)=>{ PICKIDX[t]=i; }); PICKS=true;
+    let list=[], title='', sub='', who='', pins=[];
+    if(/^[a-z0-9-]{1,30}$/.test(pid)){
+      const [hotels,cards]=await Promise.all([g('hotels'),g('places_cards')]);
+      const h=hotels&&hotels[pid]; if(!h) return;
+      const c=(Array.isArray(cards)?cards:[]).filter(x=>x&&x.id===h.cardId)[0]||{};
+      list=Array.isArray(c.picks)?c.picks:[];
+      const short=String(h.short||h.name||'Our').slice(0,40);
+      title=short+(/s$/i.test(short)?"'":"'s")+' Top Picks'; sub='Places our team would send a guest to. Tap a pin or a card for details.'; who=String(h.short||h.name||'your hotel');
+      if(Number.isFinite(+h.lat)&&Number.isFinite(+h.lng)) pins=[{lat:+h.lat,lng:+h.lng,name:String(h.name||'The hotel')}];
+    } else if(/^[a-z0-9-]{1,40}$/.test(eid)){
+      const t=await g('tournaments'); const ev=t&&Array.isArray(t.events)?t.events.filter(e=>e&&String(e.id).toLowerCase()===eid)[0]:null; if(!ev) return;
+      list=Array.isArray(ev.picks)?ev.picks:[];
+      title=String(ev.name||'Event').slice(0,60)+' Top Picks'; sub='Chosen by the organizers. Tap a pin or a card for details.'; who='the organizers';
+      pins=(Array.isArray(ev.venues)?ev.venues:[]).filter(v=>v&&Number.isFinite(+v.lat)&&Number.isFinite(+v.lng)).map(v=>({lat:+v.lat,lng:+v.lng,name:String(v.name||'Arena')}));
+    } else return;
+    list=list.map(pn).filter(Boolean); if(!list.length) return;
+    PICKHOTEL={short:who,pins:pins}; list.forEach((x,i)=>{ PICKIDX[x]=i; }); PICKS=true;
     document.body.classList.add('picksMode');
-    const short=String(h.short||h.name||'Our').slice(0,40);
-    $('pkTitle').textContent=short+(/s$/i.test(short)?"'":"'s")+' Top Picks';
-    $('pkSub').textContent='Places our team would send a guest to. Tap a pin or a card for details.';
-    $('picksTop').hidden=false;
+    $('pkTitle').textContent=title; $('pkSub').textContent=sub; $('picksTop').hidden=false;
     render();
     let moved=false; ['touchstart','wheel','keydown'].forEach(e=>addEventListener(e,()=>{moved=true;},{passive:true,once:true}));
     [200,900,2200].forEach(t=>setTimeout(()=>{ if(!moved){ const d=$('picksTop'); if(d) d.scrollIntoView({block:'start'}); } },t));
@@ -1381,15 +1388,15 @@ function loadMapboxPk(cb){
 function drawPicksMap(list){
   const pts=list.filter(it=>Number.isFinite(+it.lat)&&Number.isFinite(+it.lng)&&it.lat&&it.lng);
   const key=pts.map(it=>it.title).join('|'); if(key===PICKMAPKEY) return; PICKMAPKEY=key;
-  const h=PICKHOTEL&&Number.isFinite(+PICKHOTEL.lat)&&Number.isFinite(+PICKHOTEL.lng)?PICKHOTEL:null;
-  if(!pts.length&&!h){ $('picksMap').style.display='none'; return; }
+  const pins=(PICKHOTEL&&PICKHOTEL.pins)||[];
+  if(!pts.length&&!pins.length){ $('picksMap').style.display='none'; return; }
   loadMapboxPk(()=>{
     mapboxgl.accessToken='pk.eyJ1IjoiYmV5b25kdGhlaHd5IiwiYSI6ImNtczkwOXh0azBqbmsyeHB4NHNqanA1dG8ifQ.-kQIDXdfDz9OYH-J-nhvIA';
-    const c0=h?[+h.lng,+h.lat]:[+pts[0].lng,+pts[0].lat];
+    const c0=pins.length?[pins[0].lng,pins[0].lat]:[+pts[0].lng,+pts[0].lat];
     if(!PICKMAP){ PICKMAP=new mapboxgl.Map({container:'picksMap',style:'mapbox://styles/mapbox/outdoors-v12',center:c0,zoom:13}); PICKMAP.addControl(new mapboxgl.NavigationControl({showCompass:false}),'top-right'); }
     PICKMARKERS.forEach(m=>m.remove()); PICKMARKERS=[];
     const b=new mapboxgl.LngLatBounds(c0,c0);
-    if(h){ const el=document.createElement('div'); el.className='pkpin hotel'; PICKMARKERS.push(new mapboxgl.Marker({element:el}).setLngLat([+h.lng,+h.lat]).setPopup(new mapboxgl.Popup({offset:14}).setText(String(h.name||'The hotel'))).addTo(PICKMAP)); }
+    pins.forEach(h=>{ const el=document.createElement('div'); el.className='pkpin hotel'; PICKMARKERS.push(new mapboxgl.Marker({element:el}).setLngLat([h.lng,h.lat]).setPopup(new mapboxgl.Popup({offset:14}).setText(h.name)).addTo(PICKMAP)); b.extend([h.lng,h.lat]); });
     pts.forEach(it=>{ const el=document.createElement('div'); el.className='pkpin'; const pop=new mapboxgl.Popup({offset:14}); const box=document.createElement('div'); const t=document.createElement('b'); t.textContent=it.title; const cat=document.createElement('div'); cat.textContent=it.category||''; cat.style.fontSize='12px'; box.appendChild(t); box.appendChild(cat); pop.setDOMContent(box); PICKMARKERS.push(new mapboxgl.Marker({element:el}).setLngLat([+it.lng,+it.lat]).setPopup(pop).addTo(PICKMAP)); b.extend([+it.lng,+it.lat]); });
     try{ PICKMAP.fitBounds(b,{padding:50,maxZoom:16,duration:0}); }catch(e){}
   });
