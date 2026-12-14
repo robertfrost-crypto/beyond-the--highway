@@ -122,6 +122,7 @@ function buildFeed(data, now) {
     const r = TIER_RANK[it.tier] || 0;
     if (r > p.rank) { p.rank = r; p.tier = it.tier; }
     if (it.localFav) p.localFav = true;
+    if (it.area && !p.area) p.area = clean(it.area, 40);
     p.tags = cleanTags(p.tags.concat(it.tags || []));
     if (it.askMacNotes) { const n = clean(it.askMacNotes, 400); if (n && p.notes.indexOf(n) < 0) p.notes.push(n); }
     const sum = clean(it.summary, 240); if (sum.length > p.summary.length) p.summary = sum;
@@ -159,6 +160,7 @@ function buildFeed(data, now) {
       website: BL.site,
       facebook: BL.facebook, instagram: BL.instagram, address: clean(c.address, 160) || clean(BL.address, 160),
       lat: p.lat, lng: p.lng,
+      area: p.area || '',
       hasPatio: p.patio,
       hasMenu: !!(c.menu && ((c.menu.sections && c.menu.sections.length) || (c.menu.photos && c.menu.photos.length)))
     };
@@ -441,6 +443,11 @@ function search(feed, params, now) {
       .sort((a, b) => (TIER_RANK[b.tier] || 0) - (TIER_RANK[a.tier] || 0) || (b.localFavourite ? 1 : 0) - (a.localFavourite ? 1 : 0) || a.distanceKm - b.distanceKm).slice(0, 2);
     const used = new Set([nearest].concat(feats));
     list = [nearest].concat(feats, list.filter(p => !used.has(p)));
+  }
+  // Extended-stay hotels stay listed, but they go last unless the visitor is asking for a long stay.
+  if (!/long.?term|extended|monthly|by the month|month to month|weekly|apartment|furnished|residence|relocat|contract|temporary housing|corporate|work camp/i.test(String(params.q || '') + ' ' + String(params.category || ''))) {
+    const longStay = p => p && p.area === 'Long-term stays';
+    if (list.some(longStay)) list = list.filter(p => !longStay(p)).concat(list.filter(longStay));
   }
   let shown = list.slice(0, limit);
   if (params.q) {
