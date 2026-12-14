@@ -733,7 +733,7 @@ function renderCatBanner(){
   }
   const ac=document.getElementById('areaChips');
   if(ac){
-    const areas=filter==='Hotels & Stays'?['Downtown','Gregoire','Other'].filter(a=>items.some(i=>i.category==='Hotels & Stays'&&i.area===a)):[];
+    const areas=filter==='Hotels & Stays'?['Downtown','Gregoire','Long-term stays','Other'].filter(a=>items.some(i=>i.category==='Hotels & Stays'&&i.area===a)):[];
     if(areas.length){
       ac.innerHTML=['All hotels'].concat(areas).map(a=>{ const v=a==='All hotels'?'':a; return `<button type="button" class="chip ${v===AREA?'active':''}" data-area="${esc(v)}">${esc(a)}</button>`; }).join('');
       ac.classList.add('on');
