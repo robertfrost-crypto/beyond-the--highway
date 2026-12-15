@@ -131,6 +131,7 @@
 
   <div class="secbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="wt">This Weekend</span></div>
   <div id="list"></div>
+  <div id="macCalSlot"></div>
 
   <a class="newsbtn" href="local-news.html">
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/><path d="M18 14h-8"/><path d="M15 18h-5"/><path d="M10 6h8v4h-8V6Z"/></svg>
@@ -391,6 +392,27 @@ function renderPromos(data){
       if(next.date === n.date){ row.classList.add('gameday'); sub.textContent = 'GAME DAY \u00b7 ' + tm(next.time) + (opp ? ' vs ' + opp : '') + ' \u00b7 Centerfire Place'; }
       else sub.textContent = 'Next home game: ' + dt(next.date) + ', ' + tm(next.time) + (opp ? ' vs ' + opp : '');
       row.style.display = '';
+    }).catch(function(){});
+})();
+</script>
+<script>
+/* Community Calendar section (MAC Calendar). Stays invisible until bth_content key "mac_calendar_live" is {"enabled":true}. */
+(function(){
+  var U = (typeof SUPABASE_URL !== 'undefined') ? SUPABASE_URL : '', K = (typeof SUPABASE_ANON_KEY !== 'undefined') ? SUPABASE_ANON_KEY : '';
+  var slot = document.getElementById('macCalSlot'); if(!slot || !U || !K) return;
+  fetch(U + '/rest/v1/bth_content?key=eq.mac_calendar_live&select=data', { headers: { apikey: K, Authorization: 'Bearer ' + K } })
+    .then(function(r){ return r.ok ? r.json() : []; })
+    .then(function(rows){
+      var d = rows && rows[0] && rows[0].data; if(!d || d.enabled !== true) return;
+      slot.innerHTML = '<style>.mcdet{margin:14px 0 0;border:1px solid #111;border-radius:16px;background:var(--card);box-shadow:var(--shadow);overflow:hidden}.mcdet>summary{padding:15px 16px;cursor:pointer;list-style:none;font-weight:800;font-size:1.02rem}.mcdet>summary::-webkit-details-marker{display:none}.mcdet>summary small{display:block;font-weight:600;font-size:.82rem;color:var(--mut);margin-top:3px}.mcdet>summary::after{content:"+";float:right;color:var(--blue);font-size:1.3rem;line-height:1}.mcdet[open]>summary::after{content:"\\2212"}.mcdet .mcbody{padding:0 12px 12px}</style>' +
+        '<details class="mcdet"><summary>Community Calendar<small>Everything on today, from the MAC Calendar</small></summary><div class="mcbody" id="macCalBody"></div></details>';
+      var det = slot.querySelector('details'), done = false;
+      det.addEventListener('toggle', function(){
+        if(!det.open || done) return; done = true;
+        var sc = document.createElement('script'); sc.src = 'mac-cal.js';
+        sc.onload = function(){ MacCal.mount(document.getElementById('macCalBody')); };
+        document.head.appendChild(sc);
+      });
     }).catch(function(){});
 })();
 </script>

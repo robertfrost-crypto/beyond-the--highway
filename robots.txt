@@ -8,6 +8,7 @@ Disallow: /admin.html
 Disallow: /edit-card.html
 Disallow: /coupon-edit.html
 Disallow: /sales.html
+Disallow: /maccalendar.html
 Disallow: /visitor-analytics.html
 Disallow: /nomad-submissions.html
 Disallow: /nomad-feedback.html

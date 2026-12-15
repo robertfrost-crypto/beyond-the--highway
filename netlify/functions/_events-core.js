@@ -1,7 +1,7 @@
 // Reads the public MAC Calendar (maccalendar.ca, a WordPress events calendar for Wood Buffalo) so Nomad can answer
 // "what is happening" questions. It only reads the public events feed, keeps it 15 minutes, and always links back.
 const BASE = 'https://maccalendar.ca/wp-json/wp/v2/mec-events';
-const FIELDS = 'id,title,link,event_date,event_location,excerpt';
+const FIELDS = 'id,title,link,event_date,event_location,excerpt,mec_category';
 let cache = null, cacheAt = 0;
 
 function clean(s) {
@@ -25,7 +25,7 @@ function normalize(e) {
   if (!ok(d.start)) return null;
   const loc = e.event_location;
   const locName = loc && !Array.isArray(loc) && typeof loc === 'object' ? (loc.name || '') : '';
-  return { id: e.id, title: clean(e.title && e.title.rendered), start: d.start, end: ok(d.end) ? d.end : d.start, where: clean(locName), details: clean(e.excerpt && e.excerpt.rendered).slice(0, 240), link: e.link || '' };
+  return { id: e.id, title: clean(e.title && e.title.rendered), start: d.start, end: ok(d.end) ? d.end : d.start, where: clean(locName), details: clean(e.excerpt && e.excerpt.rendered).slice(0, 240), link: e.link || '', cats: Array.isArray(e.mec_category) ? e.mec_category.map(Number).filter(Boolean) : [] };
 }
 async function loadEvents() {
   if (cache && Date.now() - cacheAt < 15 * 60 * 1000) return cache;

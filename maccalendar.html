@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Community Calendar (private preview)</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#d9e6fd">
+<link rel="icon" href="icon2-192.png">
+<style>
+  :root{--paper:#d9e6fd;--ink:#101a3a;--blue:#2a55e0;--mut:#5a6786;--gold:#e0a82e;--serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Times New Roman",serif}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased;line-height:1.45}
+  .wrap{max-width:640px;margin:0 auto;padding:0 16px 48px}
+  a.bthBackLink{display:inline-flex;align-items:center;gap:7px;margin:14px 2px 2px;padding:9px 14px;border:1px solid #111;border-radius:12px;background:#fff;color:var(--blue);text-decoration:none;font-size:14px;font-weight:700;box-shadow:0 8px 14px -6px rgba(16,26,58,.4)}
+  .kick{display:inline-block;margin:16px 0 8px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#fff;font-weight:700;background:var(--blue);border-radius:999px;padding:5px 12px}
+  .pv{display:inline-block;margin-left:8px;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;background:#fff3cf;color:#6b4a00;border-radius:999px;padding:4px 10px}
+  h1{margin:.1em 0 .2em;font-family:var(--serif);font-size:1.55rem;line-height:1.12}
+  h1::after{content:"";display:block;width:34px;height:3px;border-radius:3px;margin-top:9px;background:var(--gold)}
+  .sub{margin:8px 2px 14px;color:var(--mut);font-size:.95rem}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="bthBackLink" href="onnow.html">&larr;&nbsp;On Now</a>
+  <div><span class="kick">Community Calendar</span><span class="pv">Private preview</span></div>
+  <h1>What's On</h1>
+  <p class="sub">Everything on the community calendar, by time of day.</p>
+  <div id="cal"></div>
+</div>
+<script src="mac-cal.js"></script>
+<script>MacCal.mount(document.getElementById('cal'));</script>
+<script src="pin-nav.js" defer></script>
+</body>
+</html>
