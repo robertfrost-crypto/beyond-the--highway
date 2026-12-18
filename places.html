@@ -1132,6 +1132,7 @@ function paintOpen(){
 setInterval(paintOpen,60000);
 function stockClean(t){return String(t||'').replace(/\s*Use this listing for[^.]*\.?/gi,'').replace(/\s*Useful for [^.]*searches\.?/gi,'').trim();}
 function aboutOf(it,card){const own=String((card&&card.about)||'').trim(); return own||stockClean(it.details);}
+function stdAbout(it,card){return aboutOf(it,card)&&String((card&&card.about)||'').trim()?aboutOf(it,card):(String((card&&card.tagline)||'').trim()||aboutOf(it,card));}
 function tagsOf(it,card){const c=(card&&Array.isArray(card.tags))?card.tags:[]; const src=c.length?c:(Array.isArray(it.tags)?it.tags:[]); return src.map(t=>String(t).trim()).filter(Boolean).slice(0,14);}
 function tagsHTML(list){return list.length?`<div class="featTags">${list.map(t=>`<span>${esc(t)}</span>`).join('')}</div>`:'';}
 function siteHref(u){u=(u||'').replace(/\s+/g,''); if(!u) return ''; if(/^https?:\/\//i.test(u)) return u; return 'https://'+u.replace(/^\/+/,'');}
@@ -1229,7 +1230,7 @@ function render(){
         <div class="facility-main">
           <h2>${esc(it.title)} ${tierBadge}</h2>
           <div class="meta">${esc(it.category)} · ${loc}${it._d!=null&&ORIGIN?` · ${it._d<10?it._d.toFixed(1):Math.round(it._d)} km from ${esc(ORIGIN.label)}`:''}</div>
-          ${it.tempClosed?'<div class="tcBanner">Temporarily closed</div>':''}<div class="summaryLine">${esc(it.tempClosed?String(it.summary||'').replace(/^Temporarily closed\.\s*/i,''):it.summary)}</div>
+          ${it.tempClosed?'<div class="tcBanner">Temporarily closed</div>':''}<div class="summaryLine">${esc(it.tempClosed?String(it.summary||'').replace(/^Temporarily closed\.\s*/i,''):(String(card.tagline||'').trim()||it.summary))}</div>
           ${it.localFav?'<div class="favChip"><span>\u2605 Local Favourite</span></div>':''}
         </div>
         <span class="arrow">›</span>
@@ -1249,7 +1250,7 @@ function render(){
           ${editMode?`<button class="btn edit-card" type="button" data-idx="${it.idx}">Edit</button>`:''}
           ${editMode?`<button class="btn move-up" type="button" data-idx="${it.idx}" data-swap="${prevIdx}" ${prevIdx<0?'disabled':''} title="Move up">↑ Move up</button><button class="btn move-down" type="button" data-idx="${it.idx}" data-swap="${nextIdx}" ${nextIdx<0?'disabled':''} title="Move down">↓ Move down</button>`:''}
         </div>
-        ${(aboutOf(it,card)||tagsOf(it,card).length)?`<div class="about"><h4>About this place</h4>${aboutOf(it,card)?`<p>${esc(aboutOf(it,card))}</p>`:''}${tagsHTML(tagsOf(it,card))}</div>`:''}
+        ${(stdAbout(it,card)||tagsOf(it,card).length)?`<div class="about"><h4>About this place</h4>${stdAbout(it,card)?`<p>${esc(stdAbout(it,card))}</p>`:''}${tagsHTML(tagsOf(it,card))}</div>`:''}
       </div>`}
     </article>`;
   }).join('');
