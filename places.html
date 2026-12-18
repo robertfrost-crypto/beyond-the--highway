@@ -251,26 +251,15 @@ a.hubStrip{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-we
 .grpBan img{display:block;width:100%;height:104px;object-fit:cover;-webkit-mask-image:linear-gradient(to bottom,#000 55%,rgba(0,0,0,0) 100%);mask-image:linear-gradient(to bottom,#000 55%,rgba(0,0,0,0) 100%)}
 .grpLbl{border-top:0!important;padding-top:0!important;margin:-24px 4px 2px!important;position:relative;font-size:15px!important;color:#101a3a!important;font-family:var(--serifx);letter-spacing:.06em!important}
 
-/* ---- Hidden Gem business card: same look as the cards on the Hidden Gems page ---- */
-.gemBiz{background:#fff;border:1.5px solid #e2c36a;border-radius:18px;box-shadow:0 0 0 3px rgba(242,177,52,.18),0 10px 18px -8px rgba(16,26,58,.35);overflow:hidden;margin:6px 0;color:#101a3a}
-.gemBiz .gimg{position:relative}
-.gemBiz .gimg img{display:block;width:100%;height:170px;object-fit:cover}
-.gemBiz .gimg.noimg{height:90px;background:linear-gradient(135deg,#fff7e0,#e8f0ff)}
-.gemBiz .gimg::after{content:"";position:absolute;left:0;right:0;bottom:0;height:62%;background:linear-gradient(to bottom,rgba(255,255,255,0),#fff)}
-.gemBiz .gb{padding:14px 16px 16px;position:relative;margin-top:-30px}
-.gemBiz .gimg.noimg+.gb{margin-top:0}
-.gemBiz .gpill{display:inline-block;margin:0 0 6px;padding:3px 10px;border-radius:999px;background:#fff7e0;border:1px solid #d4a72c;color:#6b4a00;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
-.gemBiz h2{font-family:var(--serifx,Georgia,serif);font-size:clamp(21px,5.6vw,25px);line-height:1.1;margin:0;color:#101a3a}
-.gemBiz h2::after{content:"";display:block;width:26px;height:3px;border-radius:3px;margin-top:7px;background:#f2b134}
-.gemBiz .gmeta{margin:7px 0 0;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#5b6b8a}
-.gemBiz .gd{margin:8px 0 0;font-size:15px;line-height:1.4;color:#33415f}
-.gemBiz .grow{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
-.gemBiz .gbtn{display:inline-flex;align-items:center;justify-content:center;padding:11px 16px;border-radius:12px;border:1px solid #2a55e0;background:#fff;color:#2a55e0;font-weight:700;font-size:14px;text-decoration:none;cursor:pointer;font-family:inherit}
-.gemBiz .gbtn.solid{background:#2a55e0;color:#fff}
-.gemBiz .gstory{display:none;margin-top:14px;font-size:16px;line-height:1.55;color:#101a3a}
-.gemBiz.open .gstory{display:block}
-.gemBiz .gstory p{margin:0 0 12px}
-.gemBiz .gby{margin:8px 0 0;font-size:14px;color:#33415f;font-style:italic}
+/* ---- Hidden Gem business: the full Top Pick card (menu, hours, buttons), always open, in the Hidden Gems look, with the story collapsed ---- */
+.facility-wrap.gemFull>.facility{display:none!important}
+.facility-wrap.gemFull .details{display:block!important;border:1.5px solid #e2c36a;box-shadow:0 0 0 3px rgba(242,177,52,.18),0 10px 18px -8px rgba(16,26,58,.35)}
+.facility-wrap.gemFull .closeBtn,.facility-wrap.gemFull .closeBottom{display:none!important}
+.gpill{display:inline-block;margin:0 0 6px;padding:3px 10px;border-radius:999px;background:#fff7e0;border:1px solid #d4a72c;color:#6b4a00;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+.gemFull .gstory{display:none;margin:4px 0 14px;font-size:16px;line-height:1.55;color:#101a3a}
+.gemFull .gstory.open{display:block}
+.gemFull .gstory p{margin:0 0 12px}
+.gemFull .gby{margin:0 0 8px;font-size:14px;color:#33415f;font-style:italic}
 /* ---- Rich Top Pick / Featured card ---- */
 .facility-wrap.paid .details{padding:0!important;overflow:hidden}
 .facility-wrap.paid.open>.facility{display:none}
@@ -1161,6 +1150,7 @@ function tagsOf(it,card){const c=(card&&Array.isArray(card.tags))?card.tags:[]; 
 function tagsHTML(list){return list.length?`<div class="featTags">${list.map(t=>`<span>${esc(t)}</span>`).join('')}</div>`:'';}
 function siteHref(u){u=(u||'').replace(/\s+/g,''); if(!u) return ''; if(/^https?:\/\//i.test(u)) return u; return 'https://'+u.replace(/^\/+/,'');}
 function richDetails(it,card,ic,loc,maps,site,phone,tierBadge,editMode,prevIdx,nextIdx){
+  const _gp=String(card.gemStory||'').split(/\n\s*\n/).map(x=>x.trim()).filter(Boolean);
   site=siteHref(card.website)||site;
   const _ad=String(card.address||'').trim();
   if(_ad){maps='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(_ad+' Fort McMurray AB'); loc=esc(_ad);}
@@ -1193,34 +1183,13 @@ function richDetails(it,card,ic,loc,maps,site,phone,tierBadge,editMode,prevIdx,n
       ${tag?`<p class="tagline">${esc(tag)}</p>`:''}
       ${hrs?`<div class="openNow" data-hours="${esc(hrs)}" data-week="${Array.isArray(card.hoursWeek)?esc(JSON.stringify(card.hoursWeek)):''}" data-special="${esc(JSON.stringify(spAll))}"></div><div class="hoursLine">🕒 ${esc(hrs)}</div>`:''}${spUp.length?`<div class="hoursSpecial">${spUp.map(x=>`<div>${esc(spLine(x))}</div>`).join('')}</div>`:''}${hrsNote?`<div class="hoursNote">${esc(hrsNote)}</div>`:''}
       ${(!_ad&&Number.isFinite(+it.lat)&&Number.isFinite(+it.lng)&&it.lat&&it.lng)?`<a class="mapMock" data-track="directions" target="_blank" rel="noopener" href="${esc(maps)}" data-lat="${+it.lat}" data-lng="${+it.lng}" aria-label="Open directions to ${esc(it.title)}"><span class="mapTag">Directions ↗</span><svg viewBox="0 7 400 104" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect y="0" width="400" height="130" fill="#e6eefc"/><rect x="262" y="0" width="138" height="30" fill="#d3e6cb"/><rect x="0" y="34" width="400" height="14" fill="#fff"/><rect x="0" y="92" width="400" height="14" fill="#fff"/><rect x="84" y="0" width="14" height="130" fill="#fff"/><rect x="250" y="0" width="14" height="130" fill="#fff"/><path d="M56 99 H257 V56" fill="none" stroke="#2a55e0" stroke-width="4" stroke-linecap="round" stroke-dasharray="1 10"/><circle class="youDot" cx="56" cy="99" r="8" fill="#fff" stroke="#101a3a" stroke-width="3"/><path d="M257 58 c-13-13-18-20-18-29 a18 18 0 0136 0 c0 9-5 16-18 29z" fill="#f2b134" stroke="#101a3a" stroke-width="3"/><circle cx="257" cy="29" r="6" fill="#fff"/></svg><div class="mapDist"><i></i><span class="mapDistTxt"></span></div></a>`:''}
-      <div class="richBtns">${btns.join('')}</div>
+      <div class="richBtns">${it.hiddenGem&&_gp.length?'<button type="button" class="btn gold gtoggle">Read the story</button>':''}${btns.join('')}</div>
+      ${it.hiddenGem&&_gp.length?`<div class="gstory">${String(card.gemBy||'').trim()?`<p class="gby">Story by ${esc(String(card.gemBy).trim())}</p>`:''}${_gp.map(p=>`<p>${esc(p)}</p>`).join('')}</div>`:''}
       ${lineupHTML(it.title)}
       ${(aboutTxt||tagList.length)?`<div class="about"><h4>About this place</h4>${aboutTxt?`<p${aboutTxt.length>220?' class="clamp"':''}>${esc(aboutTxt)}</p>${aboutTxt.length>220?'<button class="aboutMore" type="button">Show more</button>':''}`:''}${tagList.length?`<div class="featTags">${tagList.map(t=>`<span>${esc(t)}</span>`).join('')}</div>`:''}</div>`:''}
       ${admin}
     </div></div>`;
 }
-function gemBizHTML(it,card,loc,maps,phone,site){
-  const photo=card.photo||'';
-  const desc=String(card.tagline||it.summary||'').trim();
-  const paras=String(card.gemStory||'').split(/\n\s*\n/).map(x=>x.trim()).filter(Boolean);
-  const by=String(card.gemBy||'').trim();
-  const dir='https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent((it.title||'')+' '+(BL0(it).address||it.location||'Fort McMurray'));
-  const btns=[];
-  if(paras.length) btns.push('<button type="button" class="gbtn solid gtoggle">Read the story</button>');
-  if(phone) btns.push(`<a class="gbtn" data-track="call" href="tel:${esc(String(phone).replace(/[^0-9+]/g,''))}">Call</a>`);
-  btns.push(`<a class="gbtn" data-track="directions" target="_blank" rel="noopener" href="${esc(dir)}">Directions</a>`);
-  if(site) btns.push(`<a class="gbtn" data-track="website" target="_blank" rel="noopener" href="${esc(site)}">Website \u2197</a>`);
-  return `<article class="gemBiz" data-category="${esc(it.category)}" data-track-title="${esc(it.title)}" data-track-tier="Hidden Gem">
-    <div class="gimg${photo?'':' noimg'}">${photo?`<img src="${esc(photo)}" alt="" loading="lazy" decoding="async">`:''}</div>
-    <div class="gb"><span class="gpill">\uD83D\uDC8E Hidden Gem</span><h2>${esc(it.title)}</h2>
-      <p class="gmeta">${esc(it.category)} \u00B7 ${loc}</p>
-      ${by?`<p class="gby">Story by ${esc(by)}</p>`:''}
-      ${desc?`<p class="gd">${esc(desc)}</p>`:''}
-      <div class="grow">${btns.join('')}</div>
-      ${paras.length?`<div class="gstory">${paras.map(p=>`<p>${esc(p)}</p>`).join('')}</div>`:''}
-    </div></article>`;
-}
-function BL0(it){try{return bLinks(it)||{};}catch(e){return {};}}
 function render(){
   if(filter!=='Hotels & Stays') AREA='';
   renderChips();
@@ -1269,9 +1238,8 @@ function render(){
     const phoneBox = phone
       ? `<div class="detailBox"><div class="label">Phone</div><div class="value"><a class="btn" href="tel:${esc(phone.replace(/[^0-9+]/g,''))}">${esc(phone)}</a></div></div>` : '';
     const siteBtn = linkBtns(BL);
-    const isPaid=(tier==='Top Pick'||tier==='Featured'); const card=(it.cardId&&CARDS[it.cardId])||{};
-    if(it.hiddenGem) return boostHead(it,pos)+secHead(it,pos)+gemBizHTML(it,card,loc,maps,phone,site);
-    return boostHead(it,pos)+secHead(it,pos)+`<article class="facility-wrap${isPaid?' paid':''}${tier==='Top Pick'?' topCard':''}${tier==='Featured'?' featCard':''}" data-category="${esc(it.category)}" data-track-title="${esc(it.title)}" data-track-tier="${esc(tier)}">
+    const isPaid=(tier==='Top Pick'||tier==='Featured'||!!it.hiddenGem); const card=(it.cardId&&CARDS[it.cardId])||{};
+    return boostHead(it,pos)+secHead(it,pos)+`<article class="facility-wrap${isPaid?' paid':''}${it.hiddenGem?' gemFull open':''}${tier==='Top Pick'?' topCard':''}${tier==='Featured'?' featCard':''}" data-category="${esc(it.category)}" data-track-title="${esc(it.title)}" data-track-tier="${esc(tier)}">
       <div class="facility" role="button" tabindex="0" aria-expanded="false">
         <span class="icon">${ic}</span>
         <div class="facility-main">
@@ -1282,7 +1250,7 @@ function render(){
         </div>
         <span class="arrow">›</span>
       </div>
-      ${isPaid?richDetails(it,card,ic,loc,maps,site,phone,tierBadge,editMode,prevIdx,nextIdx):`<div class="details">
+      ${isPaid?richDetails(it,card,ic,loc,maps,site,phone,(it.hiddenGem?'<span class="gpill">\uD83D\uDC8E Hidden Gem</span>':tierBadge),editMode,prevIdx,nextIdx):`<div class="details">
         <button class="closeBtn" type="button" aria-label="Close">×</button>
         <div class="detailHead"><span class="icon">${ic}</span><div><h3>${esc(it.title)}</h3><div class="dcat">${esc(it.category)}</div></div></div>
         ${it.tempClosed?'<div class="tcBanner big">Temporarily closed. Check before you go.</div>':''}
@@ -1302,9 +1270,9 @@ function render(){
     </article>`;
   }).join('');
 
-  document.querySelectorAll('.gemBiz').forEach(g=>{
-    const tg=g.querySelector('.gtoggle'); if(tg) tg.onclick=()=>{const o=g.classList.toggle('open'); tg.textContent=o?'Hide the story':'Read the story'; if(o){ try{ if(window.BTHTrack) window.BTHTrack.click({title:g.dataset.trackTitle,category:g.dataset.category,tier:'Hidden Gem',type:'card_open'}); }catch(e){} }};
-    g.querySelectorAll('[data-track]').forEach(el=>el.addEventListener('click',()=>{ try{ if(window.BTHTrack) window.BTHTrack.click({title:g.dataset.trackTitle,category:g.dataset.category,tier:'Hidden Gem',type:el.dataset.track}); }catch(e){} }));
+  if(document.querySelector('.gemFull')){ try{ paintOpen(); }catch(e){} }
+  document.querySelectorAll('.gemFull').forEach(g=>{
+    const tg=g.querySelector('.gtoggle'), st=g.querySelector('.gstory'); if(tg&&st) tg.onclick=ev=>{ev.stopPropagation(); const o=st.classList.toggle('open'); tg.textContent=o?'Hide the story':'Read the story'; if(o){ try{ if(window.BTHTrack) window.BTHTrack.click({title:g.dataset.trackTitle,category:g.dataset.category,tier:'Hidden Gem',type:'story_open'}); }catch(e){} }};
   });
   document.querySelectorAll('.facility-wrap').forEach(w=>{
     const row=w.querySelector('.facility');
