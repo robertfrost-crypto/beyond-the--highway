@@ -242,17 +242,17 @@ function renderOnNow(ONNOW){
   if(!venues.some(function(v){return (v.events||[]).length;})){
     list.innerHTML = '<p class="empty">This weekend\u2019s full lineup is on the poster \u2014 tap the button above.</p>';
   } else {
-    var rank = function(v){ var p = findPaid(v); return p ? (p.tier === 'Top Pick' ? 0 : 1) : 2; };
+    var rank = function(v){ var p = findPaid(v); return p ? (p.kind === 'top' ? 0 : (p.kind === 'gem' ? 1 : 2)) : 3; };
     venues = venues.map(function(v,i){ return {v:v,i:i,r:rank(v)}; })
       .sort(function(a,b){ return (a.r - b.r) || (a.i - b.i); })
       .map(function(x){ return x.v; });
     venues.forEach(function(v){
       if(!(v.events||[]).length) return;
       var paid = findPaid(v), pcard = (paid && paid.it.cardId && CARDS[paid.it.cardId]) || {}, pb = pcard.buttons || {};
-      var card=document.createElement('div'); card.className='vcard' + (paid ? (paid.tier === 'Top Pick' ? ' top' : ' feat') : '');
-      var pimg = (paid && paid.tier === 'Top Pick') ? promoSafeUrl(pcard.photo) : '';
+      var card=document.createElement('div'); card.className='vcard' + (paid ? (paid.kind === 'top' ? ' top' : (paid.kind === 'gem' ? ' top gem' : ' feat')) : '');
+      var pimg = (paid && (paid.kind === 'top' || paid.kind === 'gem')) ? promoSafeUrl(pcard.photo) : '';
       var ppos = pcard.photoPos || {}, ppx = isFinite(+ppos.x) ? Math.max(0,Math.min(100,+ppos.x)) : 50, ppy = isFinite(+ppos.y) ? Math.max(0,Math.min(100,+ppos.y)) : 50;
-      var h=(pimg ? '<img class="vphoto'+(pcard.photoFull ? ' full' : '')+'" src="'+promoEsc(pimg)+'" alt="" style="object-position:'+(pcard.photoFull ? 50 : ppx)+'% '+(pcard.photoFull ? 50 : ppy)+'%" loading="lazy" decoding="async">' : '')+'<div class="venue">'+v.venue+(paid ? '<span class="tpBadge">'+(paid.tier === 'Top Pick' ? '\u2605 Top Pick' : 'Featured')+'</span>' : '')+'</div>';
+      var h=(pimg ? '<img class="vphoto'+(pcard.photoFull ? ' full' : '')+'" src="'+promoEsc(pimg)+'" alt="" style="object-position:'+(pcard.photoFull ? 50 : ppx)+'% '+(pcard.photoFull ? 50 : ppy)+'%" loading="lazy" decoding="async">' : '')+'<div class="venue">'+v.venue+(paid ? '<span class="tpBadge">'+(paid.kind === 'top' ? '\u2605 Top Pick' : (paid.kind === 'gem' ? '\uD83D\uDC8E Hidden Gem' : 'Featured'))+'</span>' : '')+'</div>';
       v.events.forEach(function(e){
         h+='<div class="ev"><div class="n">'+(e.n||'')+'</div>'+(e.d?'<div class="tag">'+e.d+'</div>':'')+'</div>';
       });
@@ -348,8 +348,8 @@ function renderPromos(data){
 (function(){
   Promise.all([sbPull(PLACES_KEY), sbPull(CARDS_KEY)]).then(function(r){
     var items = Array.isArray(r[0]) ? r[0] : [];
-    PAID = items.filter(function(it){ return it && (it.tier === 'Top Pick' || it.tier === 'Featured'); })
-      .map(function(it){ return { n: normName(it.title), tier: it.tier, it: it }; });
+    PAID = items.filter(function(it){ return it && (it.tier === 'Top Pick' || it.tier === 'Featured' || it.hiddenGem); })
+      .map(function(it){ return { n: normName(it.title), tier: it.tier, kind: (it.tier === 'Top Pick' ? 'top' : (it.hiddenGem ? 'gem' : 'feat')), it: it }; });
     CARDS = {}; (Array.isArray(r[1]) ? r[1] : []).forEach(function(c){ if(c && c.id) CARDS[c.id] = c; });
     if(PAID.length && LAST_ONNOW) renderOnNow(LAST_ONNOW);
   });

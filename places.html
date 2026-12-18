@@ -235,6 +235,9 @@ a.hubStrip{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-we
 .catBanner .cbText{padding:0 16px 12px;margin-top:-26px;position:relative}
 .catBanner .cbKick{display:inline-block;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;font-weight:800;color:#fff;background:#2a55e0;border-radius:999px;padding:4px 10px}
 .catBanner h2{margin:6px 0 0;font-family:var(--serifx);font-size:22px;line-height:1.1;color:#101a3a;font-weight:800}
+.catXRow{display:flex;justify-content:flex-end;margin-top:10px}
+.catX{width:36px;height:36px;border-radius:50%;border:1px solid #101a3a;background:#fff;color:#101a3a;font:700 15px/1 system-ui,sans-serif;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 4px 8px -4px rgba(16,26,58,.4)}
+.catX:active{background:#f1f5fe}
 .sibChips{display:none;flex-wrap:wrap;gap:7px;margin-top:12px}
 .sibChips.on{display:flex}
 .sibChips .chip{padding:6px 11px}
@@ -251,15 +254,16 @@ a.hubStrip{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-we
 .grpBan img{display:block;width:100%;height:104px;object-fit:cover;-webkit-mask-image:linear-gradient(to bottom,#000 55%,rgba(0,0,0,0) 100%);mask-image:linear-gradient(to bottom,#000 55%,rgba(0,0,0,0) 100%)}
 .grpLbl{border-top:0!important;padding-top:0!important;margin:-24px 4px 2px!important;position:relative;font-size:15px!important;color:#101a3a!important;font-family:var(--serifx);letter-spacing:.06em!important}
 
-/* ---- Hidden Gem business: the full Top Pick card (menu, hours, buttons), always open, in the Hidden Gems look, with the story collapsed ---- */
-.facility-wrap.gemFull>.facility{display:none!important}
-.facility-wrap.gemFull .details{display:block!important;border:1.5px solid #e2c36a;box-shadow:0 0 0 3px rgba(242,177,52,.18),0 10px 18px -8px rgba(16,26,58,.35)}
-.facility-wrap.gemFull .closeBtn,.facility-wrap.gemFull .closeBottom{display:none!important}
+/* ---- Hidden Gem business: collapsed row with the same gold highlight as a Top Pick, opens to the full card on tap, story collapsed inside ---- */
+.facility-wrap.gemCard .facility{background:#fffdf5!important;box-shadow:inset 0 0 26px 2px rgba(242,177,52,.55),inset 0 0 6px rgba(242,177,52,.6),0 10px 18px -8px rgba(16,26,58,.4)!important}
+.facility-wrap.gemCard .facility .icon{background:#fff8e1!important;border-color:#e0a21f!important}
+.facility-wrap.gemCard .tierGem,.facility-wrap.gemCard .tierTop{background:#ffe6a3!important;color:#4a2c00!important;border:1px solid #c98a1c!important}
+.facility-wrap.gemCard .details{border:1.5px solid #e2c36a!important;box-shadow:0 0 0 3px rgba(242,177,52,.18),0 10px 18px -8px rgba(16,26,58,.35)!important}
 .gpill{display:inline-block;margin:0 0 6px;padding:3px 10px;border-radius:999px;background:#fff7e0;border:1px solid #d4a72c;color:#6b4a00;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
-.gemFull .gstory{display:none;margin:4px 0 14px;font-size:16px;line-height:1.55;color:#101a3a}
-.gemFull .gstory.open{display:block}
-.gemFull .gstory p{margin:0 0 12px}
-.gemFull .gby{margin:0 0 8px;font-size:14px;color:#33415f;font-style:italic}
+.gemCard .gstory{display:none;margin:4px 0 14px;font-size:16px;line-height:1.55;color:#101a3a}
+.gemCard .gstory.open{display:block}
+.gemCard .gstory p{margin:0 0 12px}
+.gemCard .gby{margin:0 0 8px;font-size:14px;color:#33415f;font-style:italic}
 /* ---- Rich Top Pick / Featured card ---- */
 .facility-wrap.paid .details{padding:0!important;overflow:hidden}
 .facility-wrap.paid.open>.facility{display:none}
@@ -475,7 +479,7 @@ a.hubStrip{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-we
       <span style="font-size:13px;">★ Showing <strong>Top Picks &amp; Featured</strong> businesses only</span>
       <button class="btn" id="clearTopPicks" type="button" style="font-size:11.5px;padding:6px 10px;">Show all places</button>
     </div>
-    <div class="catBanner" id="catBanner"><img id="catBannerImg" alt="" width="900" height="300" decoding="async"><div class="cbText"><span class="cbKick">Category</span><h2 id="catBannerTitle"></h2><div class="sibChips" id="sibChips"></div><div class="sibChips" id="areaChips"></div></div></div>
+    <div class="catBanner" id="catBanner"><img id="catBannerImg" alt="" width="900" height="300" decoding="async"><div class="cbText"><span class="cbKick">Category</span><h2 id="catBannerTitle"></h2><div class="sibChips" id="sibChips"></div><div class="sibChips" id="areaChips"></div><div class="catXRow"><button type="button" class="catX" id="catX" aria-label="Close this category">✕</button></div></div></div>
     <p class="countText" id="countText">Loading places...</p>
     <div id="crossResults"></div>
     <div class="directory" id="cards"></div>
@@ -740,6 +744,7 @@ function renderCatBanner(){
   if(!src){el.classList.remove('show');return;}
   const im=document.getElementById('catBannerImg'); if(im.getAttribute('src')!==src) im.src=src;
   document.getElementById('catBannerTitle').textContent=filterLabel(filter); el.classList.add('show');
+  const cx=document.getElementById('catX'); if(cx) cx.onclick=()=>{ filter='All'; AREA=''; render(); const ch=document.getElementById('chips'); if(ch) ch.scrollIntoView({behavior:'smooth',block:'start'}); };
   const sb=document.getElementById('sibChips');
   if(sb){
     const present=new Set(items.map(i=>i.category||'Other'));
@@ -1215,9 +1220,10 @@ function render(){
   shown.forEach(it=>{ it._b=isBoost(it)?1:0; });
   // Distance from where the visitor is (their hotel, or their phone if they already allowed location). Missing coordinates sort last.
   shown.forEach(it=>{ it._d=null; if(ORIGIN&&Number.isFinite(+it.lat)&&Number.isFinite(+it.lng)&&it.lat&&it.lng) it._d=kmBetween(ORIGIN.lat,ORIGIN.lng,+it.lat,+it.lng); });
+  const lead=it=>(it.tier==='Top Pick')?0:(it.hiddenGem?1:2);
   const bucket=it=>{ const t=it.tier||'Standard'; return (t==='Top Pick'||t==='Featured')?0:(t==='Ambassador'?1:2); };
   const boostN=shown.filter(it=>it._b).length;
-  shown.sort((a,b)=>(PICKS?((PICKIDX[pn(a.title)]??999)-(PICKIDX[pn(b.title)]??999)):0)||((boostOn)?(b._b-a._b):0)||((grouped||topOnly)?(cRank(a.category)-cRank(b.category)||String(a.category).localeCompare(String(b.category))):0)||(bucket(a)-bucket(b))||(ORIGIN?((a._d==null?1e9:a._d)-(b._d==null?1e9:b._d)):0)||(TIER_RANK[a.tier||'Standard']-TIER_RANK[b.tier||'Standard']));
+  shown.sort((a,b)=>(PICKS?((PICKIDX[pn(a.title)]??999)-(PICKIDX[pn(b.title)]??999)):0)||((boostOn)?(b._b-a._b):0)||((grouped||topOnly)?(cRank(a.category)-cRank(b.category)||String(a.category).localeCompare(String(b.category))):0)||(lead(a)-lead(b))||(bucket(a)-bucket(b))||(ORIGIN?((a._d==null?1e9:a._d)-(b._d==null?1e9:b._d)):0)||(TIER_RANK[a.tier||'Standard']-TIER_RANK[b.tier||'Standard']));
   if(PICKS){ try{ drawPicksMap(shown); }catch(e){} }
   const boostHead=(it,pos)=>{ if(!boostOn||!boostN) return ''; if(pos===0&&it._b) return `<div class="boostHead">Matches for ${esc(BOOST_LABEL)} (${boostN})</div>`; if(!it._b&&(pos===0||shown[pos-1]._b)) return `<div class="boostHead more">More in ${esc(filterLabel(filter))}</div>`; return ''; };
   const secHead=(it,pos)=>{ if(topOnly){ return (pos>0&&shown[pos-1].category===it.category)?'':`<div class="topGroupHead">${esc(it.category)}</div>`; } if(!grouped||(pos>0&&shown[pos-1].category===it.category)) return '';
@@ -1234,16 +1240,18 @@ function render(){
     const phone=(it.phone||'').trim()||BL.phone;
     const tier=it.tier||'Standard';
     const tierBadge = tier==='Top Pick' ? `<span class="tierBadge tierTop">★ Beyond the Highway Top Pick</span>` : tier==='Featured' ? `<span class="tierBadge tierFeatured">Beyond the Highway Featured</span>` : tier==='Ambassador' ? `<span class="tierBadge tierAmbassador">Beyond the Highway Ambassador</span>` : '';
+    const gemBadge = it.hiddenGem ? `<span class="tierBadge tierGem">\uD83D\uDC8E Hidden Gem</span>` : '';
+    const rowBadge = it.hiddenGem ? (gemBadge+(tier==='Top Pick'?' '+tierBadge:'')) : tierBadge;
     const sourceBox = linkBoxes(BL);
     const phoneBox = phone
       ? `<div class="detailBox"><div class="label">Phone</div><div class="value"><a class="btn" href="tel:${esc(phone.replace(/[^0-9+]/g,''))}">${esc(phone)}</a></div></div>` : '';
     const siteBtn = linkBtns(BL);
     const isPaid=(tier==='Top Pick'||tier==='Featured'||!!it.hiddenGem); const card=(it.cardId&&CARDS[it.cardId])||{};
-    return boostHead(it,pos)+secHead(it,pos)+`<article class="facility-wrap${isPaid?' paid':''}${it.hiddenGem?' gemFull open':''}${tier==='Top Pick'?' topCard':''}${tier==='Featured'?' featCard':''}" data-category="${esc(it.category)}" data-track-title="${esc(it.title)}" data-track-tier="${esc(tier)}">
+    return boostHead(it,pos)+secHead(it,pos)+`<article class="facility-wrap${isPaid?' paid':''}${it.hiddenGem?' gemCard':''}${tier==='Top Pick'?' topCard':''}${tier==='Featured'?' featCard':''}" data-category="${esc(it.category)}" data-track-title="${esc(it.title)}" data-track-tier="${esc(tier)}">
       <div class="facility" role="button" tabindex="0" aria-expanded="false">
         <span class="icon">${ic}</span>
         <div class="facility-main">
-          <h2>${esc(it.title)} ${tierBadge}</h2>
+          <h2>${esc(it.title)} ${rowBadge}</h2>
           <div class="meta">${esc(it.category)} · ${loc}${it._d!=null&&ORIGIN?` · ${it._d<10?it._d.toFixed(1):Math.round(it._d)} km from ${esc(ORIGIN.label)}`:''}</div>
           ${it.tempClosed?'<div class="tcBanner">Temporarily closed</div>':''}<div class="summaryLine">${esc(it.tempClosed?String(it.summary||'').replace(/^Temporarily closed\.\s*/i,''):(String(card.tagline||'').trim()||it.summary))}</div>
           ${it.localFav?'<div class="favChip"><span>\u2605 Local Favourite</span></div>':''}
@@ -1270,8 +1278,7 @@ function render(){
     </article>`;
   }).join('');
 
-  if(document.querySelector('.gemFull')){ try{ paintOpen(); }catch(e){} }
-  document.querySelectorAll('.gemFull').forEach(g=>{
+  document.querySelectorAll('.gemCard').forEach(g=>{
     const tg=g.querySelector('.gtoggle'), st=g.querySelector('.gstory'); if(tg&&st) tg.onclick=ev=>{ev.stopPropagation(); const o=st.classList.toggle('open'); tg.textContent=o?'Hide the story':'Read the story'; if(o){ try{ if(window.BTHTrack) window.BTHTrack.click({title:g.dataset.trackTitle,category:g.dataset.category,tier:'Hidden Gem',type:'story_open'}); }catch(e){} }};
   });
   document.querySelectorAll('.facility-wrap').forEach(w=>{
