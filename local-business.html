@@ -808,6 +808,7 @@ $('quickTop').onclick=()=>{ if(!topOnly){ $('search').value=''; filter='All'; } 
 const clearTopBtn = $('clearTopPicks'); if (clearTopBtn) clearTopBtn.onclick=()=>{ setTopOnly(false); };
 if (topOnly) { const b=$('topPicksBanner'); if (b) b.classList.remove('hidden'); }
 $('adminToggle').onclick=toggleAdmin;
+try{ if(/[?&]admin=1/.test(location.search)) setTimeout(toggleAdmin,300); }catch(e){}
 $('adminClose').onclick=()=>{$('adminPanel').classList.remove('open'); editMode=false; render();};
 $('newItem').onclick=clearForm;
 $('saveItem').onclick=async()=>{const idx=$('editingIndex').value;

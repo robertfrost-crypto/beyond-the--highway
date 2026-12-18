@@ -1331,6 +1331,7 @@ $('quickTop').onclick=()=>{ if(!topOnly){ $('search').value=''; filter='All'; } 
 const clearTopBtn = $('clearTopPicks'); if (clearTopBtn) clearTopBtn.onclick=()=>{ setTopOnly(false); };
 if (topOnly) { const b=$('topPicksBanner'); if (b) b.classList.remove('hidden'); }
 $('adminToggle').onclick=toggleAdmin;
+try{ if(/[?&]admin=1/.test(location.search)) setTimeout(toggleAdmin,300); }catch(e){}
 $('adminClose').onclick=()=>{$('adminPanel').classList.remove('open'); editMode=false; render();};
 $('newItem').onclick=clearForm;
 (function(){const f=document.querySelector('#adminPanel .admin-grid'); if(!f)return; const warn=e=>{ if(!e.target.closest('#fTitle,#fCategory,#fNewCategory,#fTier,#fOnNow,#fLocalFav,#fHiddenGem,#fPatio,#fNotify,#fNotifyLabel,#fLink,#fSummary,#fDetails,#fTags,#fButton,#fImageUrl'))return; setSync('bad','<b>Not saved yet.</b> Scroll down and tap <b>Save place</b> to make this live.'); }; f.addEventListener('input',warn); f.addEventListener('change',warn);})();

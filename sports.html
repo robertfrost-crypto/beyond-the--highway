@@ -703,6 +703,7 @@ a.bthBackLink{display:inline-flex;align-items:center;gap:7px;margin:14px 2px 2px
   function resetSaved(){if(confirm('Clear saved edits from this device?')){localStorage.removeItem(STORAGE_KEY); status.data.textContent='Saved edits cleared. Reload the page to return to the original file.';}}
   function showTab(name){$$('.adminTab').forEach(b=>b.classList.toggle('active',b.dataset.adminTab===name)); $$('.adminTabPanel').forEach(p=>p.classList.remove('active')); $('#adminTab'+name.charAt(0).toUpperCase()+name.slice(1)).classList.add('active'); if(name==='facility')populateFacility(); if(name==='page')populatePage();}
   adminToggle&&adminToggle.addEventListener('click',()=>{adminPanel.classList.toggle('open'); populateFacility(); populatePage();});
+  try{ if(/[?&]admin=1/.test(location.search)&&adminPanel){ adminPanel.classList.add('open'); populateFacility(); populatePage(); } }catch(e){}
   adminClose&&adminClose.addEventListener('click',()=>adminPanel.classList.remove('open'));
   facilitySelect&&facilitySelect.addEventListener('change',populateFacility);
   $('#saveFacility')&&$('#saveFacility').addEventListener('click',saveFacility); $('#duplicateFacility')&&$('#duplicateFacility').addEventListener('click',duplicateFacility); $('#deleteFacility')&&$('#deleteFacility').addEventListener('click',deleteFacility);

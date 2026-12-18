@@ -199,6 +199,26 @@
     <p class="note err" id="gateNote"></p>
   </div>
 
+  <!-- Admin directory: one place to reach every editor -->
+  <div class="card hide" id="dirCard">
+    <h2>Admin directory</h2>
+    <p class="muted">Tap to go straight to the thing you want to change.</p>
+    <h3 style="margin:14px 0 2px;font-size:14px;letter-spacing:.08em;text-transform:uppercase;opacity:.8">Edit on other pages</h3>
+    <a class="btn" href="places.html?admin=1" style="display:block;text-align:center;text-decoration:none;margin-top:6px;font-weight:700">Places: add or edit a listing, tiers, Hidden Gem box, edit links &rarr;</a>
+    <a class="btn" href="local-business.html?admin=1" style="display:block;text-align:center;text-decoration:none;margin-top:6px;font-weight:700">Local Business directory &rarr;</a>
+    <a class="btn" href="hidden-gems.html?preview=1&admin=1" style="display:block;text-align:center;text-decoration:none;margin-top:6px;font-weight:700">Hidden Gems: preview and adjust gem photos &rarr;</a>
+    <a class="btn" href="trails.html?admin=1" style="display:block;text-align:center;text-decoration:none;margin-top:6px;font-weight:700">Trails &rarr;</a>
+    <a class="btn" href="sports.html?admin=1" style="display:block;text-align:center;text-decoration:none;margin-top:6px;font-weight:700">Sports &amp; Tournaments &rarr;</a>
+    <a class="btn" href="onnow.html" style="display:block;text-align:center;text-decoration:none;margin-top:6px;font-weight:700">On Now (view the live page) &rarr;</a>
+    <a class="btn" href="sales.html" style="display:block;text-align:center;text-decoration:none;margin-top:6px;font-weight:700">Sales kit: search a business, payment QR, edit link &rarr;</a>
+    <a class="btn" href="claims.html" style="display:block;text-align:center;text-decoration:none;margin-top:6px;font-weight:700">Edit link requests from owners &rarr;</a>
+    <a class="btn" href="nomad-feedback.html" style="display:block;text-align:center;text-decoration:none;margin-top:6px;font-weight:700">Nomad feedback &rarr;</a>
+    <a class="btn" href="nomad-submissions.html" style="display:block;text-align:center;text-decoration:none;margin-top:6px;font-weight:700">Stories and feedback sent through Nomad &rarr;</a>
+    <a class="btn" href="visitor-analytics.html" style="display:block;text-align:center;text-decoration:none;margin-top:6px;font-weight:700">Visitor analytics &rarr;</a>
+    <h3 style="margin:18px 0 2px;font-size:14px;letter-spacing:.08em;text-transform:uppercase;opacity:.8">On this page</h3>
+    <div id="dirJump"></div>
+  </div>
+
   <!-- Settings -->
   <div id="reviewTop" class="hide">
     <div class="card needsHead">
@@ -696,11 +716,24 @@
 <script>
   function note(el, msg, ok){ el.textContent=msg; el.className='note ' + (ok ? 'ok' : 'err'); }
 
+  /* Admin directory: jump links to every section on this page, and a way back up from each one. */
+  function buildDirectory(){
+    var box = document.getElementById('dirJump'), h = '';
+    Array.prototype.forEach.call(document.querySelectorAll('.card[id^="panel"]'), function(c){
+      var t = c.querySelector('h2'); if(!t || c.classList.contains('hide')) return;
+      var name = t.textContent.replace(/\s+/g, ' ').trim();
+      h += '<a class="btn" href="#' + c.id + '" style="display:block;text-align:left;text-decoration:none;margin-top:6px;font-weight:600">' + name.replace(/&/g,'&amp;').replace(/</g,'&lt;') + '</a>';
+      var up = document.createElement('a'); up.href = '#dirCard'; up.textContent = '\u2191 Directory'; up.style.cssText = 'float:right;font-size:12px;font-weight:700;text-decoration:none;opacity:.85'; t.insertBefore(up, t.firstChild);
+    });
+    box.innerHTML = h;
+  }
+
   var pin = document.getElementById('pin');
   document.getElementById('unlock').onclick = function(){
     if (window.BTH && BTH.checkPin(pin.value.trim())){
       BTH.adminUnlock();
       document.getElementById('gate').classList.add('hide');
+      document.getElementById('dirCard').classList.remove('hide');
       document.getElementById('panel').classList.remove('hide');
       document.getElementById('panel2').classList.remove('hide');
       document.getElementById('panel3').classList.remove('hide');
@@ -723,6 +756,7 @@
       document.getElementById('panel21').classList.remove('hide');
       document.getElementById('panel22').classList.remove('hide');
       document.getElementById('panel23').classList.remove('hide');
+      buildDirectory();
       loadNewListings();
       loadListingRequests();
       loadRecommendations();
