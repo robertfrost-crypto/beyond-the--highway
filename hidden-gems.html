@@ -107,6 +107,7 @@ var AREAS = [
   { id: 'abasand', name: 'Abasand' },
   { id: 'thickwood', name: 'Thickwood' },
   { id: 'outlying', name: 'Outside town' },
+  { id: 'business', name: 'Small Businesses' },
   { id: 'community', name: 'From locals' }
 ];
 var GEMS = [
@@ -470,6 +471,27 @@ function startGems(){
               l.forEach(function(x){ if(x && typeof x.src === 'string' && x.src.indexOf(SBU + '/storage/') === 0){ (g.photos = g.photos || []).push({ src: x.src, cap: x.by ? 'Photo by ' + String(x.by).slice(0, 40) : 'Photo from a visitor' }); } });
             });
           });
+      }).then(function(){
+        /* Businesses ticked as Hidden Gem in the Places admin join the page under Small Businesses, with the story from their card.
+           They only show to everyone once other gems are live. Until then they are visible on ?preview=1 so the page does not launch with one gem. */
+        return Promise.all(['places_items', 'places_cards'].map(function(k){
+          return fetch(SBU + '/rest/v1/bth_content?key=eq.' + k + '&select=data', { headers: { apikey: ANON, Authorization: 'Bearer ' + ANON } })
+            .then(function(r){ return r.ok ? r.json() : []; })
+            .then(function(rows){ return rows && rows[0] && Array.isArray(rows[0].data) ? rows[0].data : []; })
+            .catch(function(){ return []; });
+        })).then(function(r){
+          var cards = {}; r[1].forEach(function(c){ if(c && c.id) cards[c.id] = c; });
+          var othersLive = GEMS.some(function(g){ return g.live; }), seen = {};
+          r[0].forEach(function(it){
+            if(!it || !it.hiddenGem || !it.title || !isFinite(it.lat) || !isFinite(it.lng) || !+it.lat || !+it.lng) return;
+            var c = (it.cardId && cards[it.cardId]) || {}, id = 'biz-' + String(it.cardId || it.title).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
+            if(seen[id]) return; seen[id] = 1;
+            GEMS.push({ live: othersLive, id: id, area: 'business', title: String(it.title), desc: String(c.tagline || it.summary || 'A small local business worth finding.'),
+              img: c.photo || 'assets/cards/hidden-gems.webp', lat: +it.lat, lng: +it.lng, radius: 90,
+              story: String(c.gemStory || '').split(/\n\s*\n/).map(function(x){ return x.trim(); }).filter(Boolean),
+              by: String(c.gemBy || '').trim() || undefined, link: /^https?:\/\//i.test(it.website || '') ? String(it.website) : undefined });
+          });
+        });
       }).then(function(){
         var qa = /[?&]olat=(-?[0-9.]{1,12})/.exec(location.search), qo = /[?&]olng=(-?[0-9.]{1,12})/.exec(location.search), qn = /[?&]oname=([^&]{1,60})/.exec(location.search);
         if(qa && qo && isFinite(+qa[1]) && isFinite(+qo[1]) && Math.abs(+qa[1]) <= 90 && Math.abs(+qo[1]) <= 180){ var nm = 'the arena'; try{ if(qn) nm = decodeURIComponent(qn[1].replace(/\+/g, ' ')).slice(0, 40); }catch(e){} window.__HOTEL = { id: 'venue', name: nm, short: nm, lat: +qa[1], lng: +qo[1] }; return; }
