@@ -488,7 +488,7 @@ function startGems(){
             var c = (it.cardId && cards[it.cardId]) || {}, id = 'biz-' + String(it.cardId || it.title).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
             if(seen[id]) return; seen[id] = 1;
             GEMS.push({ live: othersLive, id: id, area: 'business', title: String(it.title), desc: String(c.tagline || it.summary || 'A small local business worth finding.'),
-              img: c.photo || 'assets/cards/hidden-gems.webp', full: !!(c.photo && c.photoFull), pos: (c.photoPos && isFinite(+c.photoPos.x) && isFinite(+c.photoPos.y)) ? { x: Math.max(0, Math.min(100, +c.photoPos.x)), y: Math.max(0, Math.min(100, +c.photoPos.y)) } : undefined, lat: +it.lat, lng: +it.lng, radius: 90,
+              img: c.photo || 'assets/cards/hidden-gems.webp', full: !!(c.photo && (typeof c.gemPhotoFull === 'boolean' ? c.gemPhotoFull : c.photoFull)), pos: (function(q){ return (q && isFinite(+q.x) && isFinite(+q.y)) ? { x: Math.max(0, Math.min(100, +q.x)), y: Math.max(0, Math.min(100, +q.y)) } : undefined; })(c.gemPhotoPos || c.photoPos), lat: +it.lat, lng: +it.lng, radius: 90,
               story: String(c.gemStory || '').split(/\n\s*\n/).map(function(x){ return x.trim(); }).filter(Boolean),
               by: String(c.gemBy || '').trim() || undefined, link: /^https?:\/\//i.test(it.website || '') ? String(it.website) : undefined });
           });
