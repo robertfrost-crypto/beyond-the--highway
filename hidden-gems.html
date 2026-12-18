@@ -11,6 +11,11 @@
 .gem{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);overflow:hidden;margin:16px 0}
 .gem img{display:block;width:100%;height:170px;object-fit:cover}
 .gem .gimg{position:relative}
+.gadjbar{display:none;margin:8px 0 0;padding:10px;border:1px dashed #d4a72c;border-radius:12px;background:#fff7e0;font-size:13px}
+.gadjbar.on{display:block}
+.gadjbar .gbtn{margin:6px 6px 0 0}
+.gem .gimg::after{pointer-events:none}
+.gem .gimg.adj img{cursor:grab;touch-action:none;outline:3px solid #f2b134;outline-offset:-3px}
 .gem .gimg.gfull img{object-fit:contain;background:#f1f5fe}
 .gem .gimg::after{content:"";position:absolute;left:0;right:0;bottom:0;height:62%;background:linear-gradient(to bottom,rgba(255,255,255,0),var(--card))}
 .gem .gimg + .gb{margin-top:-30px;position:relative}
@@ -140,6 +145,7 @@ function startGems(){
   var mem = {};
   function sget(k, d){ try{ var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return mem[k] !== undefined ? mem[k] : d; } }
   function sset(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){ mem[k] = v; } }
+  var ADMIN = false; try{ ADMIN = /[?&]admin=1/.test(location.search) || sessionStorage.getItem('bthAdminUnlocked') === '1'; }catch(e){}
   var found = sget('bth_gems_found', {});
   var track = sget('bth_gems_track', []);
   function esc(t){ return String(t).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
@@ -219,6 +225,7 @@ function startGems(){
         '<div class="grow"><button type="button" class="gbtn solid gcheckin">I’m here</button>' +
         '<button type="button" class="gbtn gtoggle">Read the story</button>' +
         '<a class="gbtn" href="' + dir + '" target="_blank" rel="noopener">Directions</a></div>' +
+        (ADMIN && g.cardId ? '<div class="gadmin"><button type="button" class="gbtn gadj">Adjust photo</button><div class="gadjbar"><div>Drag the photo to choose what shows.</div><label><input type="checkbox" class="gadjfull"> Show the whole photo</label><div><button type="button" class="gbtn solid gadjsave">Save</button><button type="button" class="gbtn gadjcancel">Cancel</button></div><div class="gadjmsg"></div></div></div>' : '') +
         '<div class="gcheck"></div>' +
         '<div class="gaddph"><button type="button" class="gbtn gaddbtn">\uD83D\uDCF7 Add your photo</button><input type="file" accept="image/*" style="display:none"><div class="gphbox"></div></div>' +
         '<div class="gstory">' +
@@ -233,9 +240,41 @@ function startGems(){
       };
       el.querySelector('.gcheckin').onclick = function(){ checkIn(g, el); };
       setupAddPhoto(g, el);
+      if(ADMIN && g.cardId) setupAdjust(g, el);
       Array.prototype.forEach.call(el.querySelectorAll('.gimg, h2'), function(t){ t.style.cursor = 'pointer'; t.onclick = function(){ focusGem(g); }; });
       root.appendChild(el);
     });
+  }
+  /* ---- admin only: drag the card photo into place and save it for the Hidden Gems page ---- */
+  function setupAdjust(g, el){
+    var box = el.querySelector('.gimg'), im = box.querySelector('img'), bar = el.querySelector('.gadjbar'), msg = el.querySelector('.gadjmsg'), full = el.querySelector('.gadjfull');
+    var start = { pos: g.pos ? { x: g.pos.x, y: g.pos.y } : { x: 50, y: 50 }, full: !!g.full }, cur = { x: start.pos.x, y: start.pos.y }, drag = null;
+    function paint(){ var f = full.checked; im.style.objectPosition = f ? '50% 50%' : cur.x + '% ' + cur.y + '%'; box.classList.toggle('gfull', f); }
+    function clamp(n){ return Math.max(0, Math.min(100, Math.round(n))); }
+    el.querySelector('.gadj').onclick = function(){ var on = !bar.classList.contains('on'); bar.classList.toggle('on', on); box.classList.toggle('adj', on); full.checked = start.full; paint(); };
+    full.onchange = paint;
+    im.addEventListener('pointerdown', function(e){ if(!box.classList.contains('adj') || full.checked) return; drag = { x: e.clientX, y: e.clientY, px: cur.x, py: cur.y }; try{ im.setPointerCapture(e.pointerId); }catch(_){} e.preventDefault(); });
+    im.addEventListener('pointermove', function(e){
+      if(!drag) return;
+      var bw = im.clientWidth, bh = im.clientHeight, nw = im.naturalWidth || 1, nh = im.naturalHeight || 1, sc = Math.max(bw / nw, bh / nh), ox = nw * sc - bw, oy = nh * sc - bh;
+      if(ox > 1) cur.x = clamp(drag.px - (e.clientX - drag.x) / ox * 100);
+      if(oy > 1) cur.y = clamp(drag.py - (e.clientY - drag.y) / oy * 100);
+      paint();
+    });
+    ['pointerup', 'pointercancel'].forEach(function(n){ im.addEventListener(n, function(){ drag = null; }); });
+    el.querySelector('.gadjcancel').onclick = function(){ cur = { x: start.pos.x, y: start.pos.y }; full.checked = start.full; paint(); bar.classList.remove('on'); box.classList.remove('adj'); msg.textContent = ''; };
+    el.querySelector('.gadjsave').onclick = function(){
+      var sb = window.__BTHSB; if(!sb){ msg.textContent = 'Not ready. Try again.'; return; }
+      var pin = prompt('Admin PIN:'); if(!pin) return;
+      var H = { apikey: sb.key, Authorization: 'Bearer ' + sb.key, 'Content-Type': 'application/json' };
+      msg.textContent = 'Saving...';
+      fetch(sb.url + '/rest/v1/rpc/bth_card_issue', { method: 'POST', headers: H, body: JSON.stringify({ p_pin: pin, p_id: g.cardId, p_rotate: false }) })
+        .then(function(r){ if(!r.ok) throw new Error('pin'); return r.json(); })
+        .then(function(tok){ return fetch(sb.url + '/rest/v1/rpc/bth_card_update', { method: 'POST', headers: H, body: JSON.stringify({ p_id: g.cardId, p_token: tok, p_updates: { gemPhotoPos: { x: cur.x, y: cur.y }, gemPhotoFull: !!full.checked } }) }); })
+        .then(function(r){ return r.json(); })
+        .then(function(ok){ if(ok !== true) throw new Error('save'); start = { pos: { x: cur.x, y: cur.y }, full: !!full.checked }; g.pos = { x: cur.x, y: cur.y }; g.full = !!full.checked; msg.textContent = 'Saved. Visitors see this now.'; })
+        .catch(function(e){ msg.textContent = e.message === 'pin' ? 'Wrong PIN.' : 'Could not save. Try again.'; });
+    };
   }
   /* ---- visitors add a photo. It goes to Bob first and only shows once he approves it. ---- */
   function shrinkTo(file, max){ return new Promise(function(res, rej){
@@ -448,6 +487,7 @@ function startGems(){
 /* Stories that locals told Nomad and Bob approved. They join the list and the map like any other gem. */
 (function(){
   var SBU = 'https://ceipylnjdidjqidamkpw.supabase.co', ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNlaXB5bG5qZGlkanFpZGFta3B3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODMyOTQ1MjAsImV4cCI6MjA5ODg3MDUyMH0.TGZYRcjscN3ysRfTT5iHSl2pTOIhvMF6dCd-elm7L7g', done = false;
+  window.__BTHSB = { url: SBU, key: ANON };
   function go(){ if(done) return; done = true; startGems(); }
   var t = setTimeout(go, 4000);
   try{
@@ -487,7 +527,7 @@ function startGems(){
             if(!it || !it.hiddenGem || !it.title || !isFinite(it.lat) || !isFinite(it.lng) || !+it.lat || !+it.lng) return;
             var c = (it.cardId && cards[it.cardId]) || {}, id = 'biz-' + String(it.cardId || it.title).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
             if(seen[id]) return; seen[id] = 1;
-            GEMS.push({ live: othersLive, id: id, area: 'business', title: String(it.title), desc: String(c.tagline || it.summary || 'A small local business worth finding.'),
+            GEMS.push({ live: othersLive, id: id, cardId: it.cardId || '', area: 'business', title: String(it.title), desc: String(c.tagline || it.summary || 'A small local business worth finding.'),
               img: c.photo || 'assets/cards/hidden-gems.webp', full: !!(c.photo && (typeof c.gemPhotoFull === 'boolean' ? c.gemPhotoFull : c.photoFull)), pos: (function(q){ return (q && isFinite(+q.x) && isFinite(+q.y)) ? { x: Math.max(0, Math.min(100, +q.x)), y: Math.max(0, Math.min(100, +q.y)) } : undefined; })(c.gemPhotoPos || c.photoPos), lat: +it.lat, lng: +it.lng, radius: 90,
               story: String(c.gemStory || '').split(/\n\s*\n/).map(function(x){ return x.trim(); }).filter(Boolean),
               by: String(c.gemBy || '').trim() || undefined, link: /^https?:\/\//i.test(it.website || '') ? String(it.website) : undefined });
