@@ -300,7 +300,10 @@ function tokens(q) {
   // Whole phrases Nomad has learned, e.g. "great night out" -> live music, bars.
   const nq = ' ' + norm(q) + ' ';
   Object.keys(LEARNED_P).forEach(k => { if (nq.indexOf(' ' + k + ' ') > -1 && LEARNED_P[k] && Array.isArray(LEARNED_P[k].to)) LEARNED_P[k].to.forEach(s => extra.add(String(s))); });
-  return { main: Array.from(set), extra: Array.from(extra) };
+  // The words in order, with endings trimmed (painter, painting, paints -> paint), so "face painter" lines up with a listing or tag that says "face paint".
+  const stem = w => w.length > 5 && /(ers|ing)$/.test(w) ? w.slice(0, -3) : w.length > 4 && /(er|es)$/.test(w) ? w.slice(0, -2) : w.length > 3 && w.endsWith('s') ? w.slice(0, -1) : w;
+  const phrase = base.length > 1 ? base.map(stem).join(' ') : '';
+  return { main: Array.from(set), extra: Array.from(extra), phrase };
 }
 const GENERIC = new Set(['kid', 'kids', 'child', 'children', 'family', 'families', 'toddler', 'toddlers', 'baby', 'babies', 'fun', 'cheap', 'free', 'little', 'young']);
 function hay(s) { return ' ' + norm(s) + ' '; }
@@ -340,6 +343,11 @@ function scorePlace(p, tk, now) {
     if (mName.indexOf(' ' + parts) > -1) s += 2.5; if (mDesc.indexOf(' ' + parts) > -1) s += 1;
     if (tags.indexOf(' ' + parts) > -1) s += 3; if (cats.indexOf(' ' + parts) > -1) s += 2.5; if (text.indexOf(' ' + parts) > -1) s += 1; if (rec.indexOf(' ' + parts) > -1) s += 1.5; if (show.indexOf(' ' + parts) > -1) s += 3;
   });
+  // Several words in a row that read the same in the listing (name, tag, summary or About) are a much better match than the words scattered around.
+  if (tk.phrase) {
+    const ph = ' ' + tk.phrase;
+    if (name.indexOf(ph) > -1 || tags.indexOf(ph) > -1) s += 30; else if (text.indexOf(ph) > -1) s += 26;
+  }
   // Business names people type loosely: "trav triv" for TravTriv, "tim hortens" for Tim Hortons.
   // Spaces are ignored, and a name word that is one small typo away still counts.
   const q0 = tk.main.filter(t => t.length > 1);
