@@ -251,6 +251,26 @@ a.hubStrip{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-we
 .grpBan img{display:block;width:100%;height:104px;object-fit:cover;-webkit-mask-image:linear-gradient(to bottom,#000 55%,rgba(0,0,0,0) 100%);mask-image:linear-gradient(to bottom,#000 55%,rgba(0,0,0,0) 100%)}
 .grpLbl{border-top:0!important;padding-top:0!important;margin:-24px 4px 2px!important;position:relative;font-size:15px!important;color:#101a3a!important;font-family:var(--serifx);letter-spacing:.06em!important}
 
+/* ---- Hidden Gem business card: same look as the cards on the Hidden Gems page ---- */
+.gemBiz{background:#fff;border:1.5px solid #e2c36a;border-radius:18px;box-shadow:0 0 0 3px rgba(242,177,52,.18),0 10px 18px -8px rgba(16,26,58,.35);overflow:hidden;margin:6px 0;color:#101a3a}
+.gemBiz .gimg{position:relative}
+.gemBiz .gimg img{display:block;width:100%;height:170px;object-fit:cover}
+.gemBiz .gimg.noimg{height:90px;background:linear-gradient(135deg,#fff7e0,#e8f0ff)}
+.gemBiz .gimg::after{content:"";position:absolute;left:0;right:0;bottom:0;height:62%;background:linear-gradient(to bottom,rgba(255,255,255,0),#fff)}
+.gemBiz .gb{padding:14px 16px 16px;position:relative;margin-top:-30px}
+.gemBiz .gimg.noimg+.gb{margin-top:0}
+.gemBiz .gpill{display:inline-block;margin:0 0 6px;padding:3px 10px;border-radius:999px;background:#fff7e0;border:1px solid #d4a72c;color:#6b4a00;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+.gemBiz h2{font-family:var(--serifx,Georgia,serif);font-size:clamp(21px,5.6vw,25px);line-height:1.1;margin:0;color:#101a3a}
+.gemBiz h2::after{content:"";display:block;width:26px;height:3px;border-radius:3px;margin-top:7px;background:#f2b134}
+.gemBiz .gmeta{margin:7px 0 0;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#5b6b8a}
+.gemBiz .gd{margin:8px 0 0;font-size:15px;line-height:1.4;color:#33415f}
+.gemBiz .grow{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.gemBiz .gbtn{display:inline-flex;align-items:center;justify-content:center;padding:11px 16px;border-radius:12px;border:1px solid #2a55e0;background:#fff;color:#2a55e0;font-weight:700;font-size:14px;text-decoration:none;cursor:pointer;font-family:inherit}
+.gemBiz .gbtn.solid{background:#2a55e0;color:#fff}
+.gemBiz .gstory{display:none;margin-top:14px;font-size:16px;line-height:1.55;color:#101a3a}
+.gemBiz.open .gstory{display:block}
+.gemBiz .gstory p{margin:0 0 12px}
+.gemBiz .gby{margin:8px 0 0;font-size:14px;color:#33415f;font-style:italic}
 /* ---- Rich Top Pick / Featured card ---- */
 .facility-wrap.paid .details{padding:0!important;overflow:hidden}
 .facility-wrap.paid.open>.facility{display:none}
@@ -380,6 +400,10 @@ a.hubStrip{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-we
       <label class="full" style="display:flex; align-items:center; gap:8px; font-weight:normal;">
         <input id="fLocalFav" type="checkbox" style="width:18px; height:18px;">
         ★ Local Favourite (shows a gold badge on the listing and the card)
+      </label>
+      <label class="full" style="display:flex; align-items:center; gap:8px; font-weight:normal;">
+        <input id="fHiddenGem" type="checkbox" style="width:18px; height:18px;">
+        💎 Hidden Gem (curated by you. Shows the big photo and story card in every category it is listed in)
       </label>
       <label class="full" style="display:flex; align-items:center; gap:8px; font-weight:normal;">
         <input id="fPatio" type="checkbox" style="width:18px; height:18px;">
@@ -1175,6 +1199,28 @@ function richDetails(it,card,ic,loc,maps,site,phone,tierBadge,editMode,prevIdx,n
       ${admin}
     </div></div>`;
 }
+function gemBizHTML(it,card,loc,maps,phone,site){
+  const photo=card.photo||'';
+  const desc=String(card.tagline||it.summary||'').trim();
+  const paras=String(card.gemStory||'').split(/\n\s*\n/).map(x=>x.trim()).filter(Boolean);
+  const by=String(card.gemBy||'').trim();
+  const dir='https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent((it.title||'')+' '+(BL0(it).address||it.location||'Fort McMurray'));
+  const btns=[];
+  if(paras.length) btns.push('<button type="button" class="gbtn solid gtoggle">Read the story</button>');
+  if(phone) btns.push(`<a class="gbtn" data-track="call" href="tel:${esc(String(phone).replace(/[^0-9+]/g,''))}">Call</a>`);
+  btns.push(`<a class="gbtn" data-track="directions" target="_blank" rel="noopener" href="${esc(dir)}">Directions</a>`);
+  if(site) btns.push(`<a class="gbtn" data-track="website" target="_blank" rel="noopener" href="${esc(site)}">Website \u2197</a>`);
+  return `<article class="gemBiz" data-category="${esc(it.category)}" data-track-title="${esc(it.title)}" data-track-tier="Hidden Gem">
+    <div class="gimg${photo?'':' noimg'}">${photo?`<img src="${esc(photo)}" alt="" loading="lazy" decoding="async">`:''}</div>
+    <div class="gb"><span class="gpill">\uD83D\uDC8E Hidden Gem</span><h2>${esc(it.title)}</h2>
+      <p class="gmeta">${esc(it.category)} \u00B7 ${loc}</p>
+      ${by?`<p class="gby">Story by ${esc(by)}</p>`:''}
+      ${desc?`<p class="gd">${esc(desc)}</p>`:''}
+      <div class="grow">${btns.join('')}</div>
+      ${paras.length?`<div class="gstory">${paras.map(p=>`<p>${esc(p)}</p>`).join('')}</div>`:''}
+    </div></article>`;
+}
+function BL0(it){try{return bLinks(it)||{};}catch(e){return {};}}
 function render(){
   if(filter!=='Hotels & Stays') AREA='';
   renderChips();
@@ -1224,6 +1270,7 @@ function render(){
       ? `<div class="detailBox"><div class="label">Phone</div><div class="value"><a class="btn" href="tel:${esc(phone.replace(/[^0-9+]/g,''))}">${esc(phone)}</a></div></div>` : '';
     const siteBtn = linkBtns(BL);
     const isPaid=(tier==='Top Pick'||tier==='Featured'); const card=(it.cardId&&CARDS[it.cardId])||{};
+    if(it.hiddenGem) return boostHead(it,pos)+secHead(it,pos)+gemBizHTML(it,card,loc,maps,phone,site);
     return boostHead(it,pos)+secHead(it,pos)+`<article class="facility-wrap${isPaid?' paid':''}${tier==='Top Pick'?' topCard':''}${tier==='Featured'?' featCard':''}" data-category="${esc(it.category)}" data-track-title="${esc(it.title)}" data-track-tier="${esc(tier)}">
       <div class="facility" role="button" tabindex="0" aria-expanded="false">
         <span class="icon">${ic}</span>
@@ -1255,6 +1302,10 @@ function render(){
     </article>`;
   }).join('');
 
+  document.querySelectorAll('.gemBiz').forEach(g=>{
+    const tg=g.querySelector('.gtoggle'); if(tg) tg.onclick=()=>{const o=g.classList.toggle('open'); tg.textContent=o?'Hide the story':'Read the story'; if(o){ try{ if(window.BTHTrack) window.BTHTrack.click({title:g.dataset.trackTitle,category:g.dataset.category,tier:'Hidden Gem',type:'card_open'}); }catch(e){} }};
+    g.querySelectorAll('[data-track]').forEach(el=>el.addEventListener('click',()=>{ try{ if(window.BTHTrack) window.BTHTrack.click({title:g.dataset.trackTitle,category:g.dataset.category,tier:'Hidden Gem',type:el.dataset.track}); }catch(e){} }));
+  });
   document.querySelectorAll('.facility-wrap').forEach(w=>{
     const row=w.querySelector('.facility');
     // Analytics: which listings get opened/tapped, tagged with their paid tier,
@@ -1279,8 +1330,8 @@ function render(){
 }
 
 function goToEditForm(){const go=()=>{const el=$('editBanner')||$('adminPanel'); if(!el)return; const y=el.getBoundingClientRect().top+window.scrollY-12; window.scrollTo(0,Math.max(0,y));}; go(); requestAnimationFrame(go); setTimeout(go,150); setTimeout(go,450);}
-function loadForm(idx){const it=items[idx]; $('editingIndex').value=idx; $('fTitle').value=it.title||''; $('fTier').value=it.tier||'Standard'; $('fOnNow').checked=!!it.onNow; $('fTempClosed').checked=!!it.tempClosed; $('fLocalFav').checked=!!it.localFav; $('fPatio').checked=!!it.patio; $('fNotify').checked=!!it.notify; $('fNotifyLabel').value=it.notifyLabel||''; $('fLink').value=it.website||''; $('fSummary').value=it.summary||''; $('fDetails').value=it.details||''; $('fTags').value=(Array.isArray(it.tags)?it.tags:[]).join(', '); $('fButton').value=it.button||'Official / Source'; $('fImageUrl').value=it.map||''; openAdmin(); editMode=true; render(); $('fCategory').value=it.category||'Other'; goToEditForm();}
-function clearForm(){['fTitle','fLink','fSummary','fDetails','fTags','fImageUrl','editingIndex','fNewCategory','fNotifyLabel'].forEach(id=>$(id).value=''); $('fButton').value='Official / Source'; $('fTier').value='Standard'; $('fOnNow').checked=false; $('fTempClosed').checked=false; $('fLocalFav').checked=false; $('fPatio').checked=false; $('fNotify').checked=false; $('fNewCategory').classList.add('hidden');}
+function loadForm(idx){const it=items[idx]; $('editingIndex').value=idx; $('fTitle').value=it.title||''; $('fTier').value=it.tier||'Standard'; $('fOnNow').checked=!!it.onNow; $('fTempClosed').checked=!!it.tempClosed; $('fLocalFav').checked=!!it.localFav; $('fHiddenGem').checked=!!it.hiddenGem; $('fPatio').checked=!!it.patio; $('fNotify').checked=!!it.notify; $('fNotifyLabel').value=it.notifyLabel||''; $('fLink').value=it.website||''; $('fSummary').value=it.summary||''; $('fDetails').value=it.details||''; $('fTags').value=(Array.isArray(it.tags)?it.tags:[]).join(', '); $('fButton').value=it.button||'Official / Source'; $('fImageUrl').value=it.map||''; openAdmin(); editMode=true; render(); $('fCategory').value=it.category||'Other'; goToEditForm();}
+function clearForm(){['fTitle','fLink','fSummary','fDetails','fTags','fImageUrl','editingIndex','fNewCategory','fNotifyLabel'].forEach(id=>$(id).value=''); $('fButton').value='Official / Source'; $('fTier').value='Standard'; $('fOnNow').checked=false; $('fTempClosed').checked=false; $('fLocalFav').checked=false; $('fHiddenGem').checked=false; $('fPatio').checked=false; $('fNotify').checked=false; $('fNewCategory').classList.add('hidden');}
 function moveItem(idx,swapWith){if(swapWith<0||swapWith===idx) return; const tmp=items[idx]; items[idx]=items[swapWith]; items[swapWith]=tmp; saveLocal(); render();}
 function openAdmin(){$('adminPanel').classList.add('open'); editMode=true;}
 const ADMIN_GATE_KEY = 'bthAdminUnlocked';
@@ -1307,7 +1358,7 @@ if (topOnly) { const b=$('topPicksBanner'); if (b) b.classList.remove('hidden');
 $('adminToggle').onclick=toggleAdmin;
 $('adminClose').onclick=()=>{$('adminPanel').classList.remove('open'); editMode=false; render();};
 $('newItem').onclick=clearForm;
-(function(){const f=document.querySelector('#adminPanel .admin-grid'); if(!f)return; const warn=e=>{ if(!e.target.closest('#fTitle,#fCategory,#fNewCategory,#fTier,#fOnNow,#fLocalFav,#fPatio,#fNotify,#fNotifyLabel,#fLink,#fSummary,#fDetails,#fTags,#fButton,#fImageUrl'))return; setSync('bad','<b>Not saved yet.</b> Scroll down and tap <b>Save place</b> to make this live.'); }; f.addEventListener('input',warn); f.addEventListener('change',warn);})();
+(function(){const f=document.querySelector('#adminPanel .admin-grid'); if(!f)return; const warn=e=>{ if(!e.target.closest('#fTitle,#fCategory,#fNewCategory,#fTier,#fOnNow,#fLocalFav,#fHiddenGem,#fPatio,#fNotify,#fNotifyLabel,#fLink,#fSummary,#fDetails,#fTags,#fButton,#fImageUrl'))return; setSync('bad','<b>Not saved yet.</b> Scroll down and tap <b>Save place</b> to make this live.'); }; f.addEventListener('input',warn); f.addEventListener('change',warn);})();
 // Clear banner showing exactly which place is being edited
 function updateEditBanner(){const el=document.getElementById('editBanner'); if(!el) return; const i=$('editingIndex').value; if(i!=='' && items[Number(i)]){el.className='editBanner editing'; el.textContent='Editing: '+(items[Number(i)].title||'this place')+' ('+(items[Number(i)].category||'')+')';} else {el.className='editBanner'; el.textContent='Adding a new place';}}
 function tagsParse(){return BTH_TAGS.clean($('fTags').value.split(','),14);}
@@ -1320,7 +1371,7 @@ $('fTagSug').addEventListener('click',e=>{const b=e.target.closest('button[data-
 $('fTags').addEventListener('input',renderTagSug);
 $('fCategory').addEventListener('change',renderTagSug);
 (function(){const lf=loadForm, cf=clearForm; loadForm=function(i){lf(i); updateEditBanner(); renderTagSug();}; clearForm=function(){cf(); updateEditBanner(); renderTagSug();};})();
-$('saveItem').onclick=async()=>{const idx=$('editingIndex').value; if(!$('fTitle').value.trim()){setSync('bad','<b>Not saved.</b> Type the place name first.'); return;} let cat=$('fCategory').value||'Other'; if(cat==='__new__'){cat=$('fNewCategory').value.trim()||'Other';} const it={title:$('fTitle').value.trim()||'Untitled place',category:cat,tier:$('fTier').value||'Standard',onNow:$('fOnNow').checked,tempClosed:$('fTempClosed').checked,localFav:$('fLocalFav').checked,patio:$('fPatio').checked,notify:$('fNotify').checked,notifyLabel:$('fNotifyLabel').value.trim(),website:normalizeUrl($('fLink').value.trim()),summary:$('fSummary').value.trim(),details:$('fDetails').value.trim(),tags:BTH_TAGS.clean($('fTags').value.split(','),14),button:$('fButton').value.trim()||'Official / Source',map:$('fImageUrl').value.trim(),location:'Fort McMurray Wood Buffalo'};
+$('saveItem').onclick=async()=>{const idx=$('editingIndex').value; if(!$('fTitle').value.trim()){setSync('bad','<b>Not saved.</b> Type the place name first.'); return;} let cat=$('fCategory').value||'Other'; if(cat==='__new__'){cat=$('fNewCategory').value.trim()||'Other';} const it={title:$('fTitle').value.trim()||'Untitled place',category:cat,tier:$('fTier').value||'Standard',onNow:$('fOnNow').checked,tempClosed:$('fTempClosed').checked,localFav:$('fLocalFav').checked,hiddenGem:$('fHiddenGem').checked,patio:$('fPatio').checked,notify:$('fNotify').checked,notifyLabel:$('fNotifyLabel').value.trim(),website:normalizeUrl($('fLink').value.trim()),summary:$('fSummary').value.trim(),details:$('fDetails').value.trim(),tags:BTH_TAGS.clean($('fTags').value.split(','),14),button:$('fButton').value.trim()||'Official / Source',map:$('fImageUrl').value.trim(),location:'Fort McMurray Wood Buffalo'};
   // Geocode the new/edited listing so it can be plotted on the map, without blocking the save if it fails.
   try {
     const geoRes = await fetch('/.netlify/functions/geocode-place-single', {

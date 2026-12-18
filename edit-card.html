@@ -209,6 +209,14 @@ details.more .in{padding:0 14px 14px}
       <p class="h" style="margin:0 0 8px">Optional. A few sentences on what you do and what makes you special. It shows under About this place on your card.</p>
       <textarea id="aboutTxt" maxlength="600" style="min-height:120px" placeholder="Family owned since 2012. We serve steaks, fresh seafood and a small wine list on the Snye patio."></textarea>
 
+      <div id="gemBox" hidden>
+        <label class="f" for="gemStory">Your Hidden Gem story <span class="cnt" id="gemCnt"></span></label>
+        <p class="h" style="margin:0 0 8px">Tell the story in your own words: how it started, what makes it special, what to try. Leave a blank line between paragraphs. Visitors tap Read the story to open it.</p>
+        <textarea id="gemStory" maxlength="3000" style="min-height:180px" placeholder="We opened in a small downtown space because..."></textarea>
+        <label class="f" for="gemBy">Story by</label>
+        <input id="gemBy" type="text" maxlength="60" placeholder="Your name, as you want it shown">
+      </div>
+
       <div id="featBox" hidden>
         <label class="f">Features <span class="cnt" id="featCnt"></span></label>
         <p class="h" style="margin:0 0 10px">Tap everything that applies. These show on your card.</p>
@@ -677,7 +685,7 @@ $('pkSel').addEventListener('click',function(e){var b=e.target.closest('button')
 /* ---------- saving ---------- */
 function say(t,err){var s=$('saved');s.textContent=t;s.className='saved'+(err?' err':'');}
 function save(){
-  var upd={photo:card.photo||'',photoPos:{x:pos.x,y:pos.y},photoFull:$('photoFull').checked,tagline:$('tagline').value.trim(),about:$('aboutTxt').value.trim().slice(0,600),hours:currentHoursText(),hoursWeek:hwAny()?hw:null,hoursNote:$('hoursNote').value.trim(),hoursSpecial:spSaved(),phone:$('phone').value.trim(),website:$('website').value.replace(/\s+/g,''),address:$('address').value.trim(),email:$('email').value.trim(),bookUrl:$('bookUrl').value.trim(),bookLabel:$('bookLabel').value,
+  var upd={photo:card.photo||'',photoPos:{x:pos.x,y:pos.y},photoFull:$('photoFull').checked,tagline:$('tagline').value.trim(),about:$('aboutTxt').value.trim().slice(0,600),gemStory:$('gemBox').hidden?(card.gemStory||''):$('gemStory').value.trim().slice(0,3000),gemBy:$('gemBox').hidden?(card.gemBy||''):$('gemBy').value.trim().slice(0,60),hours:currentHoursText(),hoursWeek:hwAny()?hw:null,hoursNote:$('hoursNote').value.trim(),hoursSpecial:spSaved(),phone:$('phone').value.trim(),website:$('website').value.replace(/\s+/g,''),address:$('address').value.trim(),email:$('email').value.trim(),bookUrl:$('bookUrl').value.trim(),bookLabel:$('bookLabel').value,
     buttons:{book:$('bBook').checked,menu:$('bMenu').checked,call:$('bCall').checked,directions:$('bDir').checked,website:$('bWeb').checked,email:$('bEmail').checked},
     menu:{sections:cleanMenu(),photos:menuPhotos,showPhotos:$('mShowPics').checked,hidePrices:!$('mPrices').checked,updatedAt:new Date().toISOString()}};
   if(featPreset)upd.tags=tags.slice();
@@ -747,6 +755,7 @@ function init(){
       $('ttl').textContent=place.title||card.placeTitle||'Your card';
       $('tagline').value=card.tagline||(place.summary||'').slice(0,140);
       $('aboutTxt').value=String(card.about||'').slice(0,600);
+      if(place.hiddenGem){$('gemBox').hidden=false;$('gemStory').value=String(card.gemStory||'');$('gemBy').value=String(card.gemBy||'');}
       $('hours').value=card.hours||'';$('phone').value=card.phone||place.phone||'';$('website').value=String(card.website||place.website||'').replace(/\s+/g,'');$('email').value=card.email||'';$('address').value=card.address||'';
       $('bookUrl').value=card.bookUrl||'';if(card.bookLabel)$('bookLabel').value=card.bookLabel;
       var b=card.buttons||{};$('bBook').checked=b.book!==false;$('bMenu').checked=b.menu!==false;$('bCall').checked=b.call!==false;$('bDir').checked=b.directions!==false;$('bWeb').checked=b.website!==false;$('bEmail').checked=b.email!==false;
