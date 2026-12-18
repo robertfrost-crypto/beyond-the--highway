@@ -288,7 +288,9 @@ function setLearned(obj) { const o = obj && typeof obj === 'object' ? obj : {}; 
 const syn = t => [].concat(SYNONYMS[t] || [], VOCAB[t] || [], Array.isArray(LEARNED[t]) ? LEARNED[t].map(String) : []);
 
 function tokens(q) {
-  const base = norm(q).split(' ').filter(t => t && !STOP.has(t));
+  let base = norm(q).split(' ').filter(t => t && !STOP.has(t));
+  // A trailing company word ("SARGI & CO", "Acme Inc") matches hundreds of unrelated places and buries the real name, so drop it when another word remains.
+  while (base.length > 1 && /^(co|inc|ltd|llc|corp|company)$/.test(base[base.length - 1])) base = base.slice(0, -1);
   const set = new Set(base);
   const extra = new Set();
   base.forEach(t => {
