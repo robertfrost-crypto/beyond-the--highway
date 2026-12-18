@@ -11,6 +11,7 @@
 .gem{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);overflow:hidden;margin:16px 0}
 .gem img{display:block;width:100%;height:170px;object-fit:cover}
 .gem .gimg{position:relative}
+.gem .gimg.gfull img{object-fit:contain;background:#f1f5fe}
 .gem .gimg::after{content:"";position:absolute;left:0;right:0;bottom:0;height:62%;background:linear-gradient(to bottom,rgba(255,255,255,0),var(--card))}
 .gem .gimg + .gb{margin-top:-30px;position:relative}
 .gem .gb{padding:14px 16px 16px}
@@ -209,7 +210,7 @@ function startGems(){
       var el = document.createElement('article'); el.className = 'gem' + (found[g.id] ? ' isfound' : ''); el.id = 'gem-' + g.id;
       var dir = 'https://www.google.com/maps/dir/?api=1&destination=' + (g.addr ? encodeURIComponent(g.addr) : g.lat + ',' + g.lng);
       el.innerHTML =
-        '<div class="gimg"><img src="' + esc(g.img) + '" alt="" loading="lazy" decoding="async"></div>' +
+        '<div class="gimg' + (g.full ? ' gfull' : '') + '"><img src="' + esc(g.img) + '" alt="" loading="lazy" decoding="async"' + (g.pos ? ' style="object-position:' + g.pos.x + '% ' + g.pos.y + '%"' : '') + '></div>' +
         '<div class="gb">' + (stopNo(g) ? '<p class="gstop">Stop ' + stopNo(g) + ' of ' + trailOrder().length + '</p>' : '') + '<h2>' + esc(g.title) + '</h2>' +
         (g.by ? '<p class="gby">Story by ' + esc(g.by) + '</p>' : '') +
         '<p class="gd">' + esc(g.desc) + '</p>' +
@@ -487,7 +488,7 @@ function startGems(){
             var c = (it.cardId && cards[it.cardId]) || {}, id = 'biz-' + String(it.cardId || it.title).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
             if(seen[id]) return; seen[id] = 1;
             GEMS.push({ live: othersLive, id: id, area: 'business', title: String(it.title), desc: String(c.tagline || it.summary || 'A small local business worth finding.'),
-              img: c.photo || 'assets/cards/hidden-gems.webp', lat: +it.lat, lng: +it.lng, radius: 90,
+              img: c.photo || 'assets/cards/hidden-gems.webp', full: !!(c.photo && c.photoFull), pos: (c.photoPos && isFinite(+c.photoPos.x) && isFinite(+c.photoPos.y)) ? { x: Math.max(0, Math.min(100, +c.photoPos.x)), y: Math.max(0, Math.min(100, +c.photoPos.y)) } : undefined, lat: +it.lat, lng: +it.lng, radius: 90,
               story: String(c.gemStory || '').split(/\n\s*\n/).map(function(x){ return x.trim(); }).filter(Boolean),
               by: String(c.gemBy || '').trim() || undefined, link: /^https?:\/\//i.test(it.website || '') ? String(it.website) : undefined });
           });
