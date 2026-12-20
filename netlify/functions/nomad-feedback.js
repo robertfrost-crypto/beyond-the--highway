@@ -23,7 +23,7 @@ async function countSince(filter) {
   return m ? parseInt(m[1], 10) : 0;
 }
 
-exports.handler = async function (event) {
+const __bthHandler = async function (event) {
   if (event.httpMethod === 'OPTIONS') return reply(204, {});
   if (event.httpMethod !== 'POST') return reply(405, { error: 'Use POST' });
   if (!SB || !SB_KEY) return reply(503, { error: 'Not set up yet.' });
@@ -57,3 +57,6 @@ exports.handler = async function (event) {
     return reply(502, { error: 'Could not save that right now.' });
   }
 };
+
+// Reads and writes the right community's data (Fort McMurray unchanged).
+exports.handler = require('./_community').withCommunity(__bthHandler);

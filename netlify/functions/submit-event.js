@@ -1,6 +1,6 @@
 // POST /.netlify/functions/submit-event   (called by submit-event.html)
 // Saves the submission as status='pending'. Submitters can never self-publish.
-exports.handler = async (event) => {
+const __bthHandler = async (event) => {
   if (event.httpMethod !== 'POST') return { statusCode: 405, body: 'Method not allowed' };
   try {
     const d = JSON.parse(event.body || '{}');
@@ -37,3 +37,6 @@ exports.handler = async (event) => {
     return { statusCode: 500, body: 'Error' };
   }
 };
+
+// Reads and writes the right community's data (Fort McMurray unchanged).
+exports.handler = require('./_community').withCommunity(__bthHandler);

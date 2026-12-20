@@ -17,7 +17,7 @@
 
 const { geocodeItem } = require('./_geocode-core');
 
-exports.handler = async function (event) {
+const __bthHandler = async function (event) {
   if (event.httpMethod !== 'POST') {
     return { statusCode: 405, body: 'Use POST' };
   }
@@ -43,3 +43,6 @@ exports.handler = async function (event) {
     return { statusCode: 500, body: JSON.stringify({ error: err.message }) };
   }
 };
+
+// Reads and writes the right community's data (Fort McMurray unchanged).
+exports.handler = require('./_community').withCommunity(__bthHandler);

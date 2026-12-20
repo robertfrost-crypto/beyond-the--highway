@@ -1,6 +1,6 @@
 // GET /.netlify/functions/events?community=fort-mcmurray[&id=<uuid>]
 // Returns approved events that haven't ended. Never exposes organizer email.
-exports.handler = async (event) => {
+const __bthHandler = async (event) => {
   const q = event.queryStringParameters || {};
   const community = q.community || 'fort-mcmurray';
   const today = new Date().toISOString().slice(0, 10);
@@ -31,3 +31,6 @@ exports.handler = async (event) => {
     return { statusCode: 200, headers: { 'Content-Type': 'application/json' }, body: '[]' };
   }
 };
+
+// Reads and writes the right community's data (Fort McMurray unchanged).
+exports.handler = require('./_community').withCommunity(__bthHandler);

@@ -112,6 +112,8 @@
     id: cfg.id,
     all: COMMUNITIES,
     k: function (key) { return P + key; },
+    // Starter content built into a page belongs to Fort McMurray only.
+    seed: function (list) { return cfg.id === 'fmwb' ? list : []; },
     on: function (feature) { return !!(cfg.features && cfg.features[feature]); }
   };
 
@@ -130,6 +132,11 @@
             });
             init = Object.assign({}, init, { body: JSON.stringify(j) });
           }
+        }
+        if (typeof input === 'string' && input.indexOf('/.netlify/functions/') !== -1) {
+          var hd = new Headers((init && init.headers) || undefined);
+          hd.set('x-bth-community', cfg.id);
+          init = Object.assign({}, init, { headers: hd });
         }
       } catch (e) { /* leave the request as it was */ }
       return realFetch.call(this, input, init);

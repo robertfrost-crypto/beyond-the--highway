@@ -561,7 +561,7 @@ async function callClaude(messages, now, hasLocation, extra) {
 
 const reply = (code, obj) => ({ statusCode: code, headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' }, body: JSON.stringify(obj) });
 
-exports.handler = async function (event) {
+const __bthHandler = async function (event) {
   if (event.httpMethod === 'OPTIONS') return { statusCode: 204, headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Allow-Methods': 'POST, OPTIONS' }, body: '' };
   if (event.httpMethod !== 'POST') return reply(405, { error: 'Use POST' });
   if (!API_KEY || !SB || !SB_KEY) return reply(503, { error: 'Nomad is not set up yet.' });
@@ -706,3 +706,6 @@ exports.handler = async function (event) {
 
 exports.system = system;
 exports.TOOL = TOOL;
+
+// Reads and writes the right community's data (Fort McMurray unchanged).
+exports.handler = require('./_community').withCommunity(__bthHandler);
