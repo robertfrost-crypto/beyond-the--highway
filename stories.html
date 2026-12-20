@@ -1,5 +1,6 @@
 <!DOCTYPE html><html lang="en"><head>
 <script src="community.js"></script>
+<script src="admin-pin.js"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="theme-color" content="#d9e6fd">
@@ -990,9 +991,9 @@ h1,h2,h3,.display,.brand-name,.story-card-body h3,.hero-tagline{font-family:var(
       <div style="color:var(--bone); font-family:'Fraunces',serif; font-size:1.2rem; font-style:italic;">Admin access</div>
       <button class="iconbtn" onclick="closeAdminPinModal()" style="font-size:1.1rem;">✕</button>
     </div>
-    <p style="color:var(--ink-soft); font-size:0.9rem; margin:0 0 14px;">Enter the 4-digit admin PIN to continue.</p>
+    <p style="color:var(--ink-soft); font-size:0.9rem; margin:0 0 14px;">Enter the admin PIN to continue.</p>
 
-    <input id="adminPinInput" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="••••" style="width:100%; box-sizing:border-box; padding:14px; border:1px solid var(--hairline); border-radius:12px; background:var(--night-2); color:var(--bone); font-family:'Outfit',sans-serif; font-size:1.6rem; letter-spacing:0.5em; text-align:center;" onkeydown="if(event.key==='Enter') submitAdminPin()">
+    <input id="adminPinInput" type="password" autocomplete="off" placeholder="PIN" style="width:100%; box-sizing:border-box; padding:14px; border:1px solid var(--hairline); border-radius:12px; background:var(--night-2); color:var(--bone); font-family:'Outfit',sans-serif; font-size:1.3rem; letter-spacing:0.2em; text-align:center;" onkeydown="if(event.key==='Enter') submitAdminPin()">
 
     <div id="adminPinError" style="display:none; color:var(--danger); font-size:0.85rem; margin-top:10px; text-align:center;">Incorrect PIN. Try again.</div>
 
@@ -1188,7 +1189,7 @@ document.addEventListener('visibilitychange', () => {
 
 // ---------- Admin access ----------
 // 4-digit PIN required to enter the admin area. CHANGE THIS before going live!
-const ADMIN_PIN = '1234';
+const ADMIN_PIN = ''; // the real PIN is typed on each device (see admin-pin.js)
 
 // ---------- Cloud sync (Supabase) ----------
 // Shared content (currently just 'stories') is mirrored to Supabase so every
@@ -3720,7 +3721,7 @@ function closeInstallInstructions() {
 
 // ---------- Admin PIN gate ----------
 function tryEnterAdmin() {
-  if (store.get('adminUnlocked')) {
+  if (store.get('adminUnlocked') && window.BTHPIN && BTHPIN.get()) {
     nav('admin');
     return;
   }
@@ -3747,16 +3748,18 @@ function submitAdminPin() {
   const input = document.getElementById('adminPinInput');
   const err = document.getElementById('adminPinError');
   const val = input ? input.value.trim() : '';
-  const correctPin = store.get('adminPin') || ADMIN_PIN;
-  if (val === correctPin) {
-    const p = store.set('adminUnlocked', true);
-    if (p && p.catch) p.catch(() => {});
-    closeAdminPinModal();
-    nav('admin');
-  } else {
-    if (err) err.style.display = 'block';
-    if (input) { input.value = ''; input.focus(); }
-  }
+  BTHPIN.verify(val).then(function (ok) {
+    if (ok) {
+      BTHPIN.set(val);
+      const p = store.set('adminUnlocked', true);
+      if (p && p.catch) p.catch(() => {});
+      closeAdminPinModal();
+      nav('admin');
+    } else {
+      if (err) err.style.display = 'block';
+      if (input) { input.value = ''; input.focus(); }
+    }
+  });
 }
 
 function lockAdmin() {
@@ -3766,17 +3769,7 @@ function lockAdmin() {
   nav('home');
 }
 
-function changeAdminPin() {
-  const newPin = prompt('Enter a new 4-digit admin PIN:');
-  if (newPin === null) return; // cancelled
-  if (!/^\d{4}$/.test(newPin)) {
-    alert('PIN must be exactly 4 digits (0-9).');
-    return;
-  }
-  const p = store.set('adminPin', newPin);
-  if (p && p.catch) p.catch(() => {});
-  alert('Admin PIN updated. Use the new PIN next time admin is locked.');
-}
+function changeAdminPin() { location.href = 'set-pin.html'; }
 
 // ---------- PWA Service Worker Registration ----------
 if (false /* SW disabled: runs inside Beyond the Highway hub */ && 'serviceWorker' in navigator) {

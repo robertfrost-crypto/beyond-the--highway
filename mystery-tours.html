@@ -3455,7 +3455,7 @@ function renderHome() {
           <div class="demo-note">
             <div class="demo-note-label">About this demo</div>
             <p>This app is built using places you'll find around Fort McMurray.</p>
-            <p>You're exploring Beyond the Highway. To unlock editing in Settings, use passcode <strong>1923</strong>.</p>
+            <p>You're exploring Beyond the Highway.</p>
             <ul>
               <li>Tap <strong>⚙ Settings</strong> (top right) to try editing a story or adding your own</li>
               <li>Tap <strong>⭐ Our Sponsors</strong> to see how local businesses appear when they support the platform</li>
@@ -7496,7 +7496,7 @@ function flash(msg) {
 // Anyone with the raw HTML can read the passcode — it's not security against
 // developers, just a "do not touch" lock for visitors who tap the gear icon.
 // To change per community: edit ADMIN_PASSCODE here before deployment.
-const ADMIN_PASSCODE = '1923';  // Year Coleman High School was built (heritage-themed)
+// The admin PIN is typed on each device and checked by the database (see admin-pin.js).
 
 // Session unlock flag — true if admin has authenticated this session
 let _adminUnlocked = false;
@@ -7505,7 +7505,7 @@ function isAdminUnlocked() {
   if (_adminUnlocked) return true;
   // Check persistent "remember me" flag
   try {
-    if (localStorage.getItem('cn_admin_remember') === '1') {
+    if (localStorage.getItem('cn_admin_remember') === '1' && window.BTHPIN && BTHPIN.get()) {
       _adminUnlocked = true;
       return true;
     }
@@ -7514,14 +7514,15 @@ function isAdminUnlocked() {
 }
 
 function tryUnlock(passcode, remember) {
-  if (passcode === ADMIN_PASSCODE) {
+  return BTHPIN.verify(passcode).then(function (ok) {
+    if (!ok) return false;
+    BTHPIN.set(passcode);
     _adminUnlocked = true;
     if (remember) {
       try { localStorage.setItem('cn_admin_remember', '1'); } catch (_) {}
     }
     return true;
-  }
-  return false;
+  });
 }
 
 function lockAdmin() {
@@ -7566,11 +7567,11 @@ function renderAdminPasscode() {
       <div style="text-align:center; margin-bottom:24px;">
         <div style="font-size:3rem; margin-bottom:12px;">🔒</div>
         <h1 style="font-family:'Fraunces',serif; font-style:italic; margin:0 0 8px;">Admin Access</h1>
-        <p style="color:var(--ink-soft); font-size:0.95rem; line-height:1.5;">Enter the passcode to manage Stories, Adventures, Directory, and Sponsors.</p>
+        <p style="color:var(--ink-soft); font-size:0.95rem; line-height:1.5;">Enter the admin PIN to manage Stories, Adventures, Directory, and Sponsors.</p>
       </div>
       <div class="field">
-        <input type="password" id="passcodeInput" placeholder="Passcode" autocomplete="off"
-               style="text-align:center; font-size:1.4rem; letter-spacing:0.3em; padding:14px;"
+        <input type="password" id="passcodeInput" placeholder="PIN" autocomplete="off"
+               style="text-align:center; font-size:1.4rem; letter-spacing:0.2em; padding:14px;"
                onkeydown="if(event.key==='Enter') submitPasscode()">
       </div>
       <div class="field">
@@ -7594,15 +7595,16 @@ function submitPasscode() {
   const input = document.getElementById('passcodeInput');
   const remember = document.getElementById('rememberInput').checked;
   const errorEl = document.getElementById('passcodeError');
-  if (tryUnlock(input.value, remember)) {
-    // Unlocked — proceed to whichever admin view was requested
-    state.view = 'admin';
-    render();
-  } else {
-    errorEl.textContent = 'Incorrect passcode. Try again.';
-    input.value = '';
-    input.focus();
-  }
+  tryUnlock(input.value.trim(), remember).then(function (ok) {
+    if (ok) {
+      state.view = 'admin';
+      render();
+    } else {
+      errorEl.textContent = 'Incorrect PIN. Try again.';
+      input.value = '';
+      input.focus();
+    }
+  });
 }
 
 function render() {
