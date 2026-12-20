@@ -1,10 +1,10 @@
 // Beyond the Highway — service worker
 // Bump CACHE whenever you redeploy new content so installed users get the update prompt.
-const CACHE = 'bth-v80';
+const CACHE = 'bth-v81';
 
 // Cached for offline. Spoke pages are added here as they're built.
 const ASSETS = [
-  './', 'index.html', 'bth-desktop.css', 'onnow.html', 'manifest.json', 'admin.html',
+  './', 'community.js', 'index.html', 'bth-desktop.css', 'onnow.html', 'manifest.json', 'admin.html',
   'journey.js', 'install-guide.js', 'hub-links.js', 'assets/bus.webp', 'aurora-bg.jpg',
   'icon2-180.png', 'icon2-192.png', 'icon2-512.png',
   'onnow-icon2-180.png', 'onnow-icon2-192.png',
@@ -49,7 +49,7 @@ self.addEventListener('fetch', e => {
   if (url.origin !== location.origin) return;                 // other sites (Supabase, fonts, Mailchimp images): leave alone
 
   const isPage = e.request.mode === 'navigate' || url.pathname.endsWith('.html') || url.pathname.endsWith('/');
-  if (isPage || url.pathname.endsWith('push-signup.js') || url.pathname.endsWith('tag-presets.js') || url.pathname.endsWith('nomad.js')) {
+  if (isPage || url.pathname.endsWith('push-signup.js') || url.pathname.endsWith('tag-presets.js') || url.pathname.endsWith('nomad.js') || url.pathname.endsWith('community.js')) {
     e.respondWith(
       fetch(e.request).then(res => {
         if (res.ok) {
