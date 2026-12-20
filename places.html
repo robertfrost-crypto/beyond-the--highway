@@ -155,6 +155,7 @@ body{margin:0;background:radial-gradient(circle at top,#163f24 0,#071c12 40%,#00
 .pkpin{width:20px;height:20px;border-radius:50%;background:#f2b134;border:3px solid #101a3a;box-shadow:0 2px 6px rgba(0,0,0,.4);cursor:pointer}
 .pkpin.hotel{background:#2a55e0;border-color:#fff}
 body.picksMode .toolbar,body.picksMode #catBanner,body.picksMode .hubStrip{display:none!important}
+.allHint{margin:18px 4px;padding:18px;border:1px dashed var(--line,#cbd5e1);border-radius:14px;text-align:center;color:#475569;font:500 15px/1.5 system-ui,sans-serif}
 </style>
 <meta name="theme-color" content="#d9e6fd">
 <style id="bth-blue-v44">
@@ -1234,7 +1235,7 @@ function render(){
   $('countText').textContent = PICKS ? `${shown.length} pick${shown.length===1?'':'s'} chosen by ${esc(PICKHOTEL?(PICKHOTEL.short||'your hotel'):'your hotel')}` : topOnly
     ? `${shown.length} Top Pick${shown.length===1?'':'s'} & Featured business${shown.length===1?'':'es'}`
     : (q ? `${shown.length} match${shown.length===1?'':'es'} for "${$('search').value.trim()}"` : `${shown.length} place${shown.length===1?'':'s'}${filter==='All'?'':' in '+filterLabel(filter)} · ${categories().length-1} categories total`);
-  $('cards').innerHTML = shown.map((it,pos)=>{
+  $('cards').innerHTML = grouped ? '<div class="allHint">Tap a category above to open it. Tap the ✕ on an open category to close it and pick another.</div>' : shown.map((it,pos)=>{
     const prevIdx = pos>0 ? shown[pos-1].idx : -1;
     const nextIdx = pos<shown.length-1 ? shown[pos+1].idx : -1;
     const ic=iconFor(it.category), maps=mapsLink(it), BL=bLinks(it), site=BL.site, host=hostLabel(site);
