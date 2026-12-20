@@ -133,6 +133,13 @@
             init = Object.assign({}, init, { body: JSON.stringify(j) });
           }
         }
+        if (typeof input === 'string' && /\/rest\/v1\/rpc\/(bth_save_content|bth_public_append)/.test(input) && init && typeof init.body === 'string') {
+          var rb = JSON.parse(init.body);
+          if (rb && typeof rb.p_key === 'string' && rb.p_key.indexOf(P) !== 0) {
+            rb.p_key = P + rb.p_key;
+            init = Object.assign({}, init, { body: JSON.stringify(rb) });
+          }
+        }
         if (typeof input === 'string' && input.indexOf('/.netlify/functions/') !== -1) {
           var hd = new Headers((init && init.headers) || undefined);
           hd.set('x-bth-community', cfg.id);

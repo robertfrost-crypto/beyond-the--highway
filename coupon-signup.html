@@ -151,7 +151,6 @@
 var SUPABASE_URL = 'https://ceipylnjdidjqidamkpw.supabase.co';
 var SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNlaXB5bG5qZGlkanFpZGFta3B3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODMyOTQ1MjAsImV4cCI6MjA5ODg3MDUyMH0.TGZYRcjscN3ysRfTT5iHSl2pTOIhvMF6dCd-elm7L7g';
 var SIGNUPS_KEY = 'coupon_signup_requests';
-var SIGNUPS_PIN = '2005'; // matches the site's public-submission PIN
 var SPONSOR_CLOUD_KEY = 'coupon_sponsor_orgs';
 
 // Same Payment Links as PAYMENT_LINKS.couponPartnerMonthly / couponPartnerAnnual
@@ -190,13 +189,14 @@ function cloudPullKey(key){
 }
 
 function notifyAdmin(kind, title, detail){ try{ fetch('/.netlify/functions/notify-admin', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ kind: kind, title: title, detail: detail || '' }), keepalive: true }).catch(function(){}); }catch(e){} }
-function signupsPush(list){
-  return fetch(SUPABASE_URL + '/rest/v1/rpc/bth_save_content', {
+function publicAppend(key, item){
+  return fetch(SUPABASE_URL + '/rest/v1/rpc/bth_public_append', {
     method: 'POST',
     headers: { apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + SUPABASE_ANON_KEY, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ p_pin: SIGNUPS_PIN, p_key: SIGNUPS_KEY, p_data: list })
-  }).then(function(res){ return res.ok; }).catch(function(){ return false; });
+    body: JSON.stringify({ p_key: key, p_item: item })
+  });
 }
+function signupsAppend(item){ return publicAppend(SIGNUPS_KEY, item).then(function(res){ return res.ok; }).catch(function(){ return false; }); }
 
 var sponsorOrgs = [];
 var lockedSponsor = ''; // set when a valid ?ref= was found
@@ -273,7 +273,7 @@ document.getElementById('csActivate').addEventListener('click', function(){
       submittedAt: new Date().toISOString(),
       status: 'pending'
     };
-    return signupsPush(current.concat([entry]));
+    return signupsAppend(entry);
   }).then(function(ok){
     if (!ok){
       msg.textContent = 'Something went wrong — please try again in a moment.';
