@@ -5,7 +5,7 @@ const H = () => ({ apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY });
 const reply = (code, obj) => ({ statusCode: code, headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Content-Type', 'Cache-Control': 'no-store' }, body: JSON.stringify(obj) });
 const clean = (v, max) => String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
 
-exports.handler = async function (event) {
+const __bthHandler = async function (event) {
   if (event.httpMethod === 'OPTIONS') return reply(204, {});
   if (event.httpMethod !== 'POST') return reply(405, { error: 'Use POST' });
   if (!SB || !SB_KEY) return reply(503, { error: 'Not set up yet.' });
@@ -36,3 +36,6 @@ exports.handler = async function (event) {
     return reply(502, { error: 'Something went wrong. Try again.' });
   }
 };
+
+// Reads and writes the right community's data (Fort McMurray unchanged).
+exports.handler = require('./_community').withCommunity(__bthHandler);

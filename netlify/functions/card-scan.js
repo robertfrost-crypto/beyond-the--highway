@@ -57,7 +57,7 @@ async function note(h) {
   await fetch(`${SB}/rest/v1/listing_rate_limit`, { method: 'POST', headers: Object.assign({ Prefer: 'return=minimal' }, H()), body: JSON.stringify({ ip_hash: h }) }).catch(() => {});
 }
 
-exports.handler = async (event) => {
+const __bthHandler = async (event) => {
   if (event.httpMethod !== 'POST') return reply(405, { error: 'method' });
   if (!SB || !SB_KEY || !API_KEY) return reply(500, { error: 'not_configured' });
   let b;
@@ -100,3 +100,6 @@ exports.handler = async (event) => {
   }
 };
 exports.checked = checked;
+
+// Reads and writes the right community's data (Fort McMurray unchanged).
+exports.handler = require('./_community').withCommunity(__bthHandler);

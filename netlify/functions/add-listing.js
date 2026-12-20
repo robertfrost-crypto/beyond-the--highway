@@ -49,7 +49,7 @@ async function mutate(key, fn, mustExist) {
   throw new Error('conflict on ' + key);
 }
 
-exports.handler = async (event) => {
+const __bthHandler = async (event) => {
   if (event.httpMethod !== 'POST') return json(405, { error: 'method' });
   if (!SB || !KEY) return json(500, { error: 'not_configured' });
   let b;
@@ -131,3 +131,6 @@ exports.handler = async (event) => {
     return json(500, { error: 'failed' });
   }
 };
+
+// Reads and writes the right community's data (Fort McMurray unchanged).
+exports.handler = require('./_community').withCommunity(__bthHandler);

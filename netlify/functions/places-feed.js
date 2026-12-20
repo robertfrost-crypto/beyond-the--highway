@@ -488,7 +488,7 @@ async function loadFeed() {
 
 const reply = (code, obj, extra) => ({ statusCode: code, headers: Object.assign({ 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' }, extra || {}), body: JSON.stringify(obj) });
 
-exports.handler = async function (event) {
+const __bthHandler = async function (event) {
   if (event.httpMethod !== 'GET') return reply(405, { error: 'Use GET' });
   if (!SB || !SB_KEY) return reply(500, { error: 'Not set up yet' });
   try {
@@ -516,3 +516,6 @@ exports.sameName = sameName;
 exports.getKey = getKey;
 exports.clean = clean;
 exports.setLearned = setLearned;
+
+// Reads and writes the right community's data (Fort McMurray unchanged).
+exports.handler = require('./_community').withCommunity(__bthHandler);

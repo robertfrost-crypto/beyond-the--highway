@@ -17,7 +17,7 @@ const COPY = {
 const clean = (v, max) => String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
 const json = (code, obj) => ({ statusCode: code, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(obj) });
 
-exports.handler = async (event) => {
+const __bthHandler = async (event) => {
   if (event.httpMethod !== 'POST') return json(405, { error: 'method' });
   if (!SB || !KEY) return json(500, { error: 'not_configured' });
   let b;
@@ -50,3 +50,6 @@ exports.handler = async (event) => {
     return json(500, { error: 'failed' });
   }
 };
+
+// Reads and writes the right community's data (Fort McMurray unchanged).
+exports.handler = require('./_community').withCommunity(__bthHandler);

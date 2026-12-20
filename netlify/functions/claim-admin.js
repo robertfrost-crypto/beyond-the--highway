@@ -93,7 +93,7 @@ async function sendEdit(id) {
   return { code: 200, body: { ok: true, to } };
 }
 
-exports.handler = async (event) => {
+const __bthHandler = async (event) => {
   if (event.httpMethod !== 'POST') return reply(405, { error: 'method' });
   if (!SB || !KEY) return reply(500, { error: 'not_configured' });
   let b;
@@ -128,3 +128,6 @@ exports.handler = async (event) => {
     return reply(502, { error: 'Something went wrong. Try again.' });
   }
 };
+
+// Reads and writes the right community's data (Fort McMurray unchanged).
+exports.handler = require('./_community').withCommunity(__bthHandler);

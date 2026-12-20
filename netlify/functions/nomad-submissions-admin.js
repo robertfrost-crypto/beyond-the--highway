@@ -28,7 +28,7 @@ async function dropFromStories(id) {
   await sb('bth_content?on_conflict=key', { method: 'POST', headers: Object.assign({ Prefer: 'resolution=merge-duplicates,return=minimal' }, H()), body: JSON.stringify({ key: 'stories', data: arr.filter(x => x && x.id !== 'c' + id) }) });
 }
 
-exports.handler = async function (event) {
+const __bthHandler = async function (event) {
   if (event.httpMethod === 'OPTIONS') return reply(204, {});
   if (event.httpMethod !== 'POST') return reply(405, { error: 'Use POST' });
   if (!SB || !SB_KEY) return reply(503, { error: 'Not set up yet.' });
@@ -190,3 +190,6 @@ exports.handler = async function (event) {
     return reply(502, { error: 'Something went wrong. Try again.' });
   }
 };
+
+// Reads and writes the right community's data (Fort McMurray unchanged).
+exports.handler = require('./_community').withCommunity(__bthHandler);

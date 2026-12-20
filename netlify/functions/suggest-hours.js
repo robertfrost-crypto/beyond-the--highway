@@ -71,7 +71,7 @@ function periodsToWeek(periods) {
 
 exports.periodsToWeek = periodsToWeek;
 
-exports.handler = async function (event) {
+const __bthHandler = async function (event) {
   if (event.httpMethod !== 'POST') return json(405, { error: 'Use POST' });
   if (!GOOGLE_KEY || !SB || !SB_KEY) return json(500, { error: 'Not set up yet' });
 
@@ -132,3 +132,6 @@ exports.handler = async function (event) {
     return json(500, { error: 'Something went wrong. Please try again.' });
   }
 };
+
+// Reads and writes the right community's data (Fort McMurray unchanged).
+exports.handler = require('./_community').withCommunity(__bthHandler);

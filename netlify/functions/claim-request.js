@@ -26,7 +26,7 @@ async function countSince(filter) {
   return m ? parseInt(m[1], 10) : 0;
 }
 
-exports.handler = async (event) => {
+const __bthHandler = async (event) => {
   if (event.httpMethod !== 'POST') return json(405, { error: 'method' });
   if (!SB || !KEY) return json(500, { error: 'not_configured' });
   let b;
@@ -77,3 +77,6 @@ exports.handler = async (event) => {
   } catch (e) { /* the request is saved either way */ }
   return json(200, { ok: true });
 };
+
+// Reads and writes the right community's data (Fort McMurray unchanged).
+exports.handler = require('./_community').withCommunity(__bthHandler);
