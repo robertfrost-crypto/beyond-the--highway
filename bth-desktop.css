@@ -27,7 +27,9 @@
 
   /* ---------- Things to Do, Local Business ---------- */
   .heroBanner{aspect-ratio:auto!important;height:400px!important;object-fit:cover!important;object-position:center 40%!important}
-  #cards.directory{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
+  #cards.directory{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:stretch}
+  #cards.directory > .facility-wrap{display:flex;flex-direction:column}
+  #cards.directory > .facility-wrap > .facility{flex:1 1 auto}
   #cards.directory > .catBanner,
   #cards.directory > .facility-wrap.open{grid-column:1 / -1}
   .chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 14px;align-items:start}
@@ -43,7 +45,8 @@
 
   /* ---------- On Now ---------- */
   .onstage-banner img{height:340px;object-fit:cover;object-position:center 30%}
-  #list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+  #list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:stretch}
+  #list > .vcard{margin:0}
   #promos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 
   /* ---------- Local Recommendations ---------- */
@@ -53,7 +56,7 @@
   /* ---------- Coupons ---------- */
   #list-view > header{max-width:none}
   #list-view > header .himg img{height:230px;object-fit:cover}
-  #listWrap{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
+  #list-view #listWrap{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
   #detail{max-width:680px;margin-left:auto;margin-right:auto}
 
   /* ---------- Local Hub, Aboriginal Experiences ---------- */
