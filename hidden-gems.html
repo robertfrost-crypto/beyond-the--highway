@@ -51,6 +51,8 @@
 .gem{scroll-margin-top:calc(36vh + 40px)}
 body.gemreading .gmapwrap,body.gemreading .gtools,body.gemreading .gscore,body.gemreading #gemsChips,body.gemreading #gemsIntro,body.gemreading .ghotel,body.gemreading .gem:not(.open){display:none}
 body.gemreading .gem.open{margin-top:8px;scroll-margin-top:60px}
+.gclose{display:none}
+body.gemreading .gem.open .gclose{display:flex;position:fixed;top:12px;right:12px;z-index:60;width:44px;height:44px;border-radius:50%;border:1px solid #cbd5e1;background:#fff;color:#0f172a;font-size:24px;line-height:1;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer;padding:0}
 body.gemreading .gem.open .gimg img{height:240px}
 @media (min-width:1000px){body.gemreading .gem.open{max-width:820px;margin-left:auto;margin-right:auto}body.gemreading .gem.open .gstory{font-size:17px}}
 .gaddph{margin-top:10px}.gaddph .gbtn{padding:8px 12px;font-size:13px;font-weight:600}.gphform{margin-top:10px;padding:12px;border-radius:12px;background:var(--tint);border:1px solid var(--line);font-size:14px;line-height:1.4}.gphform input[type=text]{width:100%;box-sizing:border-box;margin:8px 0;padding:10px;border:1px solid var(--line);border-radius:10px;font:inherit}.gphform .fine{font-size:12px;color:var(--ink-soft)}
@@ -222,6 +224,7 @@ function startGems(){
       var dir = 'https://www.google.com/maps/dir/?api=1&destination=' + (g.addr ? encodeURIComponent(g.addr) : g.lat + ',' + g.lng);
       el.innerHTML =
         '<div class="gimg' + (g.full ? ' gfull' : '') + '"><img src="' + esc(g.img) + '" alt="" loading="lazy" decoding="async"' + (g.pos ? ' style="object-position:' + g.pos.x + '% ' + g.pos.y + '%"' : '') + '></div>' +
+        '<button type="button" class="gclose" aria-label="Close the story" title="Close the story">\u00D7</button>' +
         '<div class="gb">' + (stopNo(g) ? '<p class="gstop">Stop ' + stopNo(g) + ' of ' + trailOrder().length + '</p>' : '') + '<h2>' + esc(g.title) + '</h2>' +
         (g.by ? '<p class="gby">Story by ' + esc(g.by) + '</p>' : '') +
         '<p class="gd">' + esc(g.desc) + '</p>' +
@@ -247,6 +250,7 @@ function startGems(){
         if (!open && map && map.resize) { try { map.resize(); } catch (e) {} }
         try { el.scrollIntoView({ block: 'start' }); } catch (e) {}
       };
+      el.querySelector('.gclose').onclick = function(){ el.querySelector('.gtoggle').click(); try { window.scrollTo(0, 0); } catch (e) {} };
       el.querySelector('.gcheckin').onclick = function(){ checkIn(g, el); };
       setupAddPhoto(g, el);
       if(ADMIN && g.cardId) setupAdjust(g, el);
