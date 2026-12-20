@@ -55,7 +55,8 @@
 
   /* ---------- Coupons ---------- */
   #list-view > header{max-width:none}
-  #list-view > header .himg img{height:360px;object-fit:cover}
+  #list-view > header .himg{height:360px}
+  #list-view > header .himg img{height:100%;object-fit:cover}
   #list-view #listWrap{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
   #detail{max-width:680px;margin-left:auto;margin-right:auto}
 
