@@ -449,6 +449,11 @@
   .tours-grid .trail-card { margin-bottom: 0; }
   .tours-grid .trail-cover { height: auto; aspect-ratio: 9 / 16; }
   .tours-grid .trail-cover::after { display: none; }
+  @media (min-width: 1000px) {
+    .tours-grid { grid-template-columns: repeat(3, 1fr); gap: 20px; }
+    .tours-grid.single { grid-template-columns: minmax(0, 860px); }
+    .tours-grid.single .trail-cover { aspect-ratio: 16 / 9; }
+  }
 
   .audio-player {
     background: linear-gradient(135deg, var(--night-3), var(--night-2));
