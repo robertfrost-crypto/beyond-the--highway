@@ -133,6 +133,7 @@ body{margin:0;background:radial-gradient(circle at top,#163f24 0,#071c12 40%,#00
   .admin-grid{grid-template-columns:1fr}
   .search-row{grid-template-columns:1fr}
 }
+.allHint{margin:18px 4px;padding:18px;border:1px dashed var(--line,#cbd5e1);border-radius:14px;text-align:center;color:#475569;font:500 15px/1.5 system-ui,sans-serif}
 </style>
 <meta name="theme-color" content="#d9e6fd">
 <style id="bth-blue-v47">
@@ -576,7 +577,7 @@ function renderChips(){
   if(extras.length){out+=`<div class="chipgroup-label">More</div>`;
     extras.forEach(c=>{out+=`<button class="chip ${c===filter?'active':''}" data-filter="${esc(c)}">${esc(c)}</button>`;});}
   $('chips').innerHTML=out;
-  $('chips').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{filter=b.dataset.filter; render(); var d=document.getElementById('cards'); if(d) d.scrollIntoView({behavior:'smooth',block:'start'});});
+  $('chips').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{filter=(b.dataset.filter===filter&&filter!=='All')?'All':b.dataset.filter; render(); var d=document.getElementById('cards'); if(d) d.scrollIntoView({behavior:'smooth',block:'start'});});
   const sel=$('fCategory'); if(sel) sel.innerHTML = categories().filter(c=>c!=='All').map(c=>`<option>${esc(c)}</option>`).join('') + '<option>Other</option>' + '<option value=\"__new__\">+ Add new category…</option>';
 }
 
@@ -713,7 +714,8 @@ function render(){
   $('countText').textContent = topOnly
     ? `${shown.length} Spotlight${shown.length===1?'':'s'} & Featured business${shown.length===1?'':'es'}`
     : (q ? `${shown.length} match${shown.length===1?'':'es'} for "${$('search').value.trim()}"` : `${shown.length} business${shown.length===1?'':'es'}${filter==='All'?'':' in '+filter} · ${categories().length-1} categories total`);
-  $('cards').innerHTML = shown.map((it,pos)=>{
+  const allClosed = filter==='All' && !q && !topOnly;
+  $('cards').innerHTML = allClosed ? '<div class="allHint">Tap a category above to open it. Tap the same category again to close it and pick another.</div>' : shown.map((it,pos)=>{
     const prevIdx = pos>0 ? shown[pos-1].idx : -1;
     const nextIdx = pos<shown.length-1 ? shown[pos+1].idx : -1;
     const ic=iconFor(cats(it)[0]), maps=mapsLink(it), BL=bLinks(it), site=BL.site, host=hostLabel(site);
