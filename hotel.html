@@ -44,7 +44,7 @@ body #nmBtn{display:none!important}
 <body class="bth">
 <div class="wrap">
   <div id="hotel"><p class="hmsg">One moment...</p></div>
-  <p class="hpow">Powered by <a href="index.html">Beyond the Highway</a></p>
+  <p class="hpow" id="hPow">Powered by <a href="index.html">Beyond the Highway</a></p>
 </div>
 <script>
 (function(){
@@ -59,7 +59,9 @@ body #nmBtn{display:none!important}
     if(!h || !h.name) return none();
     var c = cards.filter(function(x){ return x && x.id === h.cardId; })[0] || {}, st = c.stay || {};
     try{ sessionStorage.setItem('bth_hotel', id); sessionStorage.removeItem('bth_hotel_n'); }catch(e){}
-    document.title = h.name + ' | Beyond the Highway';
+    var _C = window.BTHC ? BTHC.cfg : { poweredBy: true, name: 'Fort McMurray', brand: 'Beyond the Highway' };
+        document.title = _C.poweredBy ? h.name + ' | ' + (_C.brand || 'Beyond the Highway') : h.name;
+        var _pw = document.getElementById('hPow'); if (_pw && !_C.poweredBy) _pw.style.display = 'none';
     var rows2 = [];
     if(st.checkin || st.checkout) rows2.push({ k: 'Check-in and checkout', v: (st.checkin ? 'Check-in from ' + st.checkin + '. ' : '') + (st.checkout ? 'Checkout by ' + st.checkout + '.' : '') });
     (Array.isArray(st.lines) ? st.lines : []).forEach(function(a){ if(a && a.k && a.v) rows2.push(a); });
@@ -70,7 +72,7 @@ body #nmBtn{display:none!important}
       if(bk) bookHtml = '<a class="hbtn main" style="margin-top:16px" data-track="book" ' + (/^tel:/i.test(bk) ? '' : 'target="_blank" rel="noopener" ') + 'href="' + esc(bk) + '">' + esc(c.bookLabel || 'Book Now') + '</a>';
       else if(ph) bookHtml = '<a class="hbtn main" style="margin-top:16px" data-track="book" href="tel:' + esc(ph.replace(/[^0-9+]/g, '')) + '">Call the front desk<br><span style="font-weight:600;font-size:15px">' + esc(ph) + '</span></a>';
     }
-    var sub = c.tagline || 'Your guide to staying here and getting around Fort McMurray.';
+    var sub = c.tagline || 'Your guide to staying here and getting around ' + (window.BTHC ? BTHC.cfg.name : 'Fort McMurray') + '.';
     var head = c.photo
       ? '<div class="pcard" style="margin-top:8px"><span class="pcard-img" style="height:190px"><img style="object-position:' + (c.photoPos ? (+c.photoPos.x || 50) : 50) + '% ' + (c.photoPos ? (+c.photoPos.y || 50) : 50) + '%" src="' + esc(c.photo) + '" alt="' + esc(h.name) + '" width="900" height="380" decoding="async"></span><span class="pcard-text"><span class="kick" style="margin-bottom:10px">Welcome to</span><span class="pcard-title">' + esc(h.name) + '</span><span class="pcard-sub">' + esc(sub) + '</span></span></div>'
       : '<div class="hhead"><div class="hk">Welcome to</div><h1>' + esc(h.name) + '</h1><p>' + esc(sub) + '</p></div>';
