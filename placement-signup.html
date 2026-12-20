@@ -139,7 +139,6 @@ var SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYm
 var PLACES_CLOUD_KEY = 'places_items';
 var LOCAL_CLOUD_KEY = 'local_business_items';
 var SIGNUPS_KEY = 'placement_signup_requests';
-var SIGNUPS_PIN = '2005'; // matches the site's public-submission PIN, same as coupon-signup.html
 var STORAGE_BUCKET = 'story-media'; // same public bucket used elsewhere on the site
 
 // Same Payment Links as advertise.html's PAYMENT_LINKS — keep both copies in
@@ -274,13 +273,14 @@ function signupsPull(){
     .then(function(rows){ return (rows && rows[0] && Array.isArray(rows[0].data)) ? rows[0].data : []; })
     .catch(function(){ return []; });
 }
-function signupsPush(list){
-  return fetch(SUPABASE_URL + '/rest/v1/rpc/bth_save_content', {
+function publicAppend(key, item){
+  return fetch(SUPABASE_URL + '/rest/v1/rpc/bth_public_append', {
     method: 'POST',
     headers: { apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + SUPABASE_ANON_KEY, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ p_pin: SIGNUPS_PIN, p_key: SIGNUPS_KEY, p_data: list })
-  }).then(function(res){ return res.ok; }).catch(function(){ return false; });
+    body: JSON.stringify({ p_key: key, p_item: item })
+  });
 }
+function signupsAppend(item){ return publicAppend(SIGNUPS_KEY, item).then(function(res){ return res.ok; }).catch(function(){ return false; }); }
 
 document.getElementById('psActivate').addEventListener('click', function(){
   var msg = document.getElementById('psMsg');
@@ -347,7 +347,7 @@ document.getElementById('psActivate').addEventListener('click', function(){
 
   function finishSubmit(entry){
     signupsPull().then(function(current){
-      return signupsPush(current.concat([entry]));
+      return signupsAppend(entry);
     }).then(function(ok){
       if (!ok){
         msg.textContent = 'Something went wrong \u2014 please try again in a moment.';

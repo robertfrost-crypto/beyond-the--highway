@@ -16,7 +16,7 @@ const { geocodeItem } = require('./_geocode-core');
 const SUPABASE_URL = 'https://ceipylnjdidjqidamkpw.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNlaXB5bG5qZGlkanFpZGFta3B3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODMyOTQ1MjAsImV4cCI6MjA5ODg3MDUyMH0.TGZYRcjscN3ysRfTT5iHSl2pTOIhvMF6dCd-elm7L7g';
 const PLACES_CLOUD_KEY = 'places_items';
-const SAVE_PIN = '2005';
+const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY;
 
 async function loadPlaces() {
   const res = await fetch(
@@ -29,14 +29,16 @@ async function loadPlaces() {
 }
 
 async function savePlaces(items) {
-  const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/bth_save_content`, {
+  if (!SERVICE_KEY) throw new Error('Server key missing');
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/bth_content?on_conflict=key`, {
     method: 'POST',
     headers: {
-      apikey: SUPABASE_ANON_KEY,
-      Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
-      'Content-Type': 'application/json'
+      apikey: SERVICE_KEY,
+      Authorization: `Bearer ${SERVICE_KEY}`,
+      'Content-Type': 'application/json',
+      Prefer: 'resolution=merge-duplicates,return=minimal'
     },
-    body: JSON.stringify({ p_pin: SAVE_PIN, p_key: PLACES_CLOUD_KEY, p_data: items })
+    body: JSON.stringify({ key: PLACES_CLOUD_KEY, data: items, updated_at: new Date().toISOString() })
   });
   if (!res.ok) throw new Error(`Failed to save back to Supabase: ${res.status}`);
 }

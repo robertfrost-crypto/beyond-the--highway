@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <script src="community.js"></script>
+<script src="admin-pin.js"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Admin — Beyond the Highway</title>
@@ -195,7 +196,7 @@
     <h2>Enter PIN</h2>
     <p class="muted">This area lets you update what visitors see. Enter your 4-digit admin PIN.</p>
     <label for="pin">Admin PIN</label>
-    <input id="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="••••" maxlength="8">
+    <input id="pin" type="password" autocomplete="off" placeholder="PIN" maxlength="64">
     <button class="btn" id="unlock">Unlock</button>
     <p class="note err" id="gateNote"></p>
   </div>
@@ -247,15 +248,7 @@
     <button class="btn" id="saveTip">Save tip</button>
     <p class="note" id="tipNote"></p>
 
-    <details>
-      <summary>Change admin PIN</summary>
-      <div style="margin-top:10px">
-        <label for="newpin">New PIN (4–8 digits)</label>
-        <input id="newpin" type="text" inputmode="numeric" autocomplete="off" placeholder="New PIN" maxlength="8">
-        <button class="btn ghost" id="savePin">Update PIN</button>
-        <p class="note" id="pinNote"></p>
-      </div>
-    </details>
+    <p class="note"><a href="set-pin.html">Change the admin PIN</a></p>
   </div>
 
   <div class="card hide" id="panel3">
@@ -731,7 +724,10 @@
 
   var pin = document.getElementById('pin');
   document.getElementById('unlock').onclick = function(){
-    if (window.BTH && BTH.checkPin(pin.value.trim())){
+    var typed = pin.value.trim();
+    BTHPIN.verify(typed).then(function(ok){
+    if (ok){
+      BTHPIN.set(typed);
       BTH.adminUnlock();
       document.getElementById('gate').classList.add('hide');
       document.getElementById('dirCard').classList.remove('hide');
@@ -783,6 +779,7 @@
       note(document.getElementById('gateNote'), 'That PIN didn\u2019t match. Try again.', false);
       pin.value=''; pin.focus();
     }
+    });
   };
   pin.addEventListener('keydown', function(e){ if (e.key==='Enter') document.getElementById('unlock').click(); });
 
@@ -793,13 +790,6 @@
     note(document.getElementById('tipNote'),'Saved. Visitors will see this from now on.',true);
   };
 
-  document.getElementById('savePin').onclick = function(){
-    var v = document.getElementById('newpin').value.trim();
-    if (!/^\d{4,8}$/.test(v)){ note(document.getElementById('pinNote'),'Use 4 to 8 digits.',false); return; }
-    BTH.saveSettings({ pin: v });
-    document.getElementById('newpin').value='';
-    note(document.getElementById('pinNote'),'PIN updated.',true);
-  };
 
   // ---- Local Sports & Tournaments ----
   var HL_KEY = 'bthHubLinks';
@@ -810,7 +800,7 @@
   var SUPABASE_URL = 'https://ceipylnjdidjqidamkpw.supabase.co';
   var SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNlaXB5bG5qZGlkanFpZGFta3B3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODMyOTQ1MjAsImV4cCI6MjA5ODg3MDUyMH0.TGZYRcjscN3ysRfTT5iHSl2pTOIhvMF6dCd-elm7L7g';
   var HL_CLOUD_KEY = 'hub_links';
-  var HL_ADMIN_PIN = '2005'; // must match the Supabase bth_save_content PIN
+  var HL_ADMIN_PIN = ''; // filled in from the PIN typed on this device (see admin-pin.js)
 
   function hlCloudPull(){
     return fetch(SUPABASE_URL + '/rest/v1/bth_content?key=eq.' + encodeURIComponent(HL_CLOUD_KEY) + '&select=data', {
@@ -3254,7 +3244,7 @@
   });
 
   // If unlocked elsewhere this session, skip the PIN gate
-  if (window.BTH && BTH.isAdminUnlocked()){
+  if (window.BTH && BTH.isAdminUnlocked() && window.BTHPIN && BTHPIN.get()){
     document.getElementById('gate').classList.add('hide');
     document.getElementById('panel').classList.remove('hide');
     document.getElementById('panel2').classList.remove('hide');
@@ -3373,7 +3363,7 @@
   }
   function check(){
     ITEMS.forEach(function(it){
-      fetch(it[1], { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ pin:'2005', action:'list' }) })
+      fetch(it[1], { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ pin:'', action:'list' }) })
         .then(function(r){ return r.ok ? r.json() : null; })
         .then(function(j){ if(j && Array.isArray(j.open)) paint(it[0], j.open.length, it[2]); })
         .catch(function(){});

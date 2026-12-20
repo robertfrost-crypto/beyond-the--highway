@@ -4,8 +4,7 @@
 // Email goes out through Resend (RESEND_API_KEY) from office@travtriv.ca. Replies go to REPLY_TO.
 const SB = process.env.SUPABASE_URL;
 const KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY;
-const PIN = process.env.BTH_ADMIN_PIN || process.env.NOMAD_ADMIN_PIN || '2005';
-const CARD_PIN = process.env.BTH_CARD_PIN || '2005'; // the pin the bth_card_issue database function checks
+const { pinOk } = require('./_adminpin');
 const RESEND_KEY = process.env.RESEND_API_KEY;
 const FROM = process.env.CLAIM_FROM || 'Bob at Beyond the Highway <office@travtriv.ca>';
 const REPLY_TO = process.env.CLAIM_REPLY_TO || 'robertfrost@travtriv.ca';
@@ -69,7 +68,7 @@ function emailBody(claim, link) {
   return { text, html, subject: noDash('Your private link to edit ' + biz + ' on Beyond the Highway') };
 }
 
-async function sendEdit(id) {
+async function sendEdit(id, adminPin) {
   if (!RESEND_KEY) return { code: 500, body: { error: 'Email is not set up yet (missing key).' } };
   const rows = await sb(`listing_claims?id=eq.${id}&select=id,business,directory,contact_name,contact,status`);
   const claim = rows && rows[0];
@@ -78,7 +77,7 @@ async function sendEdit(id) {
   const to = String(claim.contact || '').trim();
   if (!/^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(to)) return { code: 400, body: { error: 'That request has a phone number, not an email. Use Copy message.' } };
   const card = await cardIdFor(claim);
-  const token = await rpc('bth_card_issue', { p_pin: CARD_PIN, p_id: card.id, p_rotate: false });
+  const token = await rpc('bth_card_issue', { p_pin: adminPin, p_id: card.id, p_rotate: false });
   if (!token || typeof token !== 'string') throw new Error('no_token');
   await rpc('bth_card_update', { p_id: card.id, p_token: token, p_updates: { placeTitle: card.title } }).catch(() => null);
   const link = SITE + '/edit-card.html?id=' + encodeURIComponent(card.id) + '&t=' + encodeURIComponent(token);
@@ -100,7 +99,7 @@ const __bthHandler = async (event) => {
   try { b = JSON.parse(event.body || '{}'); } catch (e) { return reply(400, { error: 'bad_request' }); }
   const ip = ((event.headers && (event.headers['x-nf-client-connection-ip'] || event.headers['x-forwarded-for'] || '')) + '').split(',')[0].trim() || 'anon';
   if (lockedOut(ip)) return reply(429, { error: 'Too many wrong PINs. Try again later.' });
-  if (String(b.pin || '') !== PIN) { noteFail(ip); return reply(401, { error: 'That PIN did not match.' }); }
+  if (!(await pinOk(b.pin))) { noteFail(ip); return reply(401, { error: 'That PIN did not match.' }); }
   try {
     if (b.action === 'list') {
       const cols = 'id,created_at,business,directory,contact_name,contact,role,note,status,decided_at';
@@ -120,7 +119,7 @@ const __bthHandler = async (event) => {
     if (b.action === 'send') {
       const id = parseInt(b.id, 10);
       if (!id) return reply(400, { error: 'bad_request' });
-      const out = await sendEdit(id);
+      const out = await sendEdit(id, b.pin);
       return reply(out.code, out.body);
     }
     return reply(400, { error: 'bad_request' });

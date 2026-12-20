@@ -40,7 +40,7 @@
   }
 
   var J = load('bth.journey', { pts:0, disc:{}, seen:{}, fired:{}, selfie:null, lastReturn:null });
-  var SET = load('bth.settings', { pin:'2005', tip25:DEFAULT_TIP });
+  var SET = load('bth.settings', { pin:'', tip25:DEFAULT_TIP });
   if (!J.disc) J.disc = {}; if (!J.seen) J.seen = {}; if (!J.fired) J.fired = {};
 
   function saveJourney() { save('bth.journey', J); }

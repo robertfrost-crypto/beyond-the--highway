@@ -295,7 +295,6 @@ function normalizeWebsiteOrPhone(v){
 }
 // Social fields: a full link, or a bare handle/domain turned into a link. Empty stays empty.
 function normalizeSocial(v){ v=(v||'').trim(); if(!v) return ''; if(/^https?:\/\//i.test(v)) return v; return 'https://'+v.replace(/^\/\//,''); }
-const ADMIN_PIN = '2005'; // shared Supabase bth_save_content PIN used across the site
 function cloudPull(key){
   return fetch(`${SUPABASE_URL}/rest/v1/bth_content?key=eq.${encodeURIComponent(key)}&select=data`, {
     headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` }
@@ -303,11 +302,11 @@ function cloudPull(key){
     .then(rows => (rows && rows[0] && Array.isArray(rows[0].data)) ? rows[0].data : [])
     .catch(() => []);
 }
-function cloudPush(key, data){
-  return fetch(`${SUPABASE_URL}/rest/v1/rpc/bth_save_content`, {
+function publicAppend(key, item){
+  return fetch(`${SUPABASE_URL}/rest/v1/rpc/bth_public_append`, {
     method: 'POST',
-    headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ p_pin: ADMIN_PIN, p_key: key, p_data: data })
+    headers: { apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + SUPABASE_ANON_KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ p_key: key, p_item: item })
   });
 }
 
@@ -439,15 +438,6 @@ async function fetchListingRequests(){
   } catch(e){ return []; }
 }
 
-const REQ_ADMIN_PIN = '2005'; // must match the Supabase bth_save_content PIN used elsewhere on the site
-
-async function saveListingRequests(list){
-  return fetch(`${SUPABASE_URL}/rest/v1/rpc/bth_save_content`, {
-    method: 'POST',
-    headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ p_pin: REQ_ADMIN_PIN, p_key: LISTING_REQUESTS_KEY, p_data: list })
-  });
-}
 
 document.getElementById('reqSubmit').addEventListener('click', async () => {
   const name = document.getElementById('reqName').value.trim();
@@ -596,15 +586,13 @@ document.getElementById('editSubmit').addEventListener('click', async () => {
   btn.disabled = true; btn.textContent = 'Submitting...';
   try {
     const pendingKey = pendingKeyFor(currentDir);
-    const pending = await cloudPull(pendingKey);
-    pending.push({
+    const res = await publicAppend(pendingKey, {
       id: Date.now() + '-' + Math.random().toString(36).slice(2),
       submittedAt: new Date().toISOString(),
       action: 'edit',
       targetTitle: original.title,
       item: Object.assign({}, patch, { title: original.title })
     });
-    const res = await cloudPush(pendingKey, pending);
     if (!res.ok) throw new Error('save failed');
     notifyAdmin('edit', original.title);
     renderUpsell(original);

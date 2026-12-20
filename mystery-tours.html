@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <script src="community.js"></script>
+<script src="admin-pin.js"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="theme-color" content="#d9e6fd">
@@ -2248,7 +2249,7 @@ const _memoryStore = {};
 const SUPABASE_URL = 'https://ceipylnjdidjqidamkpw.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNlaXB5bG5qZGlkanFpZGFta3B3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODMyOTQ1MjAsImV4cCI6MjA5ODg3MDUyMH0.TGZYRcjscN3ysRfTT5iHSl2pTOIhvMF6dCd-elm7L7g';
 const CLOUD_SYNCED_KEYS = ['stories', 'adventures', 'directory', 'community_meta'];
-const ADMIN_PIN_FOR_SYNC = '2005'; // must match the Supabase bth_save_content PIN
+const ADMIN_PIN_FOR_SYNC = ''; // filled in from the PIN typed on this device (see admin-pin.js)
 
 async function cloudPull(key) {
   try {

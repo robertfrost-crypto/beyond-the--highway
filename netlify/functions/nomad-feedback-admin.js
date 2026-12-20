@@ -6,7 +6,7 @@ const feedLib = require('./places-feed.js');
 
 const SB = process.env.SUPABASE_URL;
 const SB_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY;
-const PIN = process.env.NOMAD_ADMIN_PIN || '2005';
+const { pinOk } = require('./_adminpin');
 const TZ = 'America/Edmonton';
 
 const H = () => ({ apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' });
@@ -68,7 +68,7 @@ const __bthHandler = async function (event) {
   try { b = JSON.parse(event.body || '{}'); } catch (e) { return reply(400, { error: 'Bad request' }); }
   const ip = ((event.headers && (event.headers['x-nf-client-connection-ip'] || event.headers['x-forwarded-for'] || '')) + '').split(',')[0].trim() || 'anon';
   if (lockedOut(ip)) return reply(429, { error: 'Too many wrong PINs. Try again later.' });
-  if (String(b.pin || '') !== PIN) { noteFail(ip); return reply(401, { error: 'That PIN did not match.' }); }
+  if (!(await pinOk(b.pin))) { noteFail(ip); return reply(401, { error: 'That PIN did not match.' }); }
   try {
     if (b.action === 'list') return reply(200, await list());
     if (b.action === 'decide') {

@@ -46,6 +46,13 @@ function withCommunity(handler) {
             init = Object.assign({}, init, { body: JSON.stringify(j) });
           }
         }
+        if (typeof input === 'string' && /\/rest\/v1\/rpc\/(bth_save_content|bth_public_append)/.test(input) && init && typeof init.body === 'string') {
+          const rb = JSON.parse(init.body);
+          if (rb && typeof rb.p_key === 'string' && rb.p_key.indexOf(P) !== 0) {
+            rb.p_key = P + rb.p_key;
+            init = Object.assign({}, init, { body: JSON.stringify(rb) });
+          }
+        }
       } catch (e) { /* leave the request as it was */ }
       return realFetch.call(this, input, init);
     };

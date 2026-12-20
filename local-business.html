@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <script src="community.js"></script>
+<script src="admin-pin.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Local Business Directory | Fort McMurray Wood Buffalo</title>
@@ -400,7 +401,7 @@ function setTopOnly(on){
 const SUPABASE_URL = 'https://ceipylnjdidjqidamkpw.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNlaXB5bG5qZGlkanFpZGFta3B3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODMyOTQ1MjAsImV4cCI6MjA5ODg3MDUyMH0.TGZYRcjscN3ysRfTT5iHSl2pTOIhvMF6dCd-elm7L7g';
 const PLACES_CLOUD_KEY = 'local_business_items';
-const PLACES_ADMIN_PIN = '2005'; // must match the Supabase bth_save_content PIN
+const PLACES_ADMIN_PIN = ''; // filled in from the PIN typed on this device (see admin-pin.js)
 
 async function placesCloudPull() {
   try {
@@ -792,9 +793,12 @@ function adminUnlocked(){ return sessionStorage.getItem(ADMIN_GATE_KEY) === '1';
 function toggleAdmin(){
   const willOpen = !$('adminPanel').classList.contains('open');
   if (willOpen && !adminUnlocked()) {
-    const pin = prompt('Admin PIN:');
-    if (pin !== '2005') { if (pin !== null) alert('Incorrect PIN.'); return; }
-    sessionStorage.setItem(ADMIN_GATE_KEY, '1');
+    BTHPIN.ensure().then(function(ok){
+      if (!ok) return;
+      sessionStorage.setItem(ADMIN_GATE_KEY, '1');
+      const on=$('adminPanel').classList.toggle('open'); editMode=on; render();
+    });
+    return;
   }
   const on=$('adminPanel').classList.toggle('open'); editMode=on; render();
 }

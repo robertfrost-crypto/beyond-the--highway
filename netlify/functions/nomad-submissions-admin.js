@@ -3,7 +3,7 @@
 // Protected by the admin PIN (set NOMAD_ADMIN_PIN in Netlify to use a different one).
 const SB = process.env.SUPABASE_URL;
 const SB_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY;
-const PIN = process.env.NOMAD_ADMIN_PIN || '2005';
+const { pinOk } = require('./_adminpin');
 
 const AREAS = ['birchwood', 'downtown', 'abasand', 'thickwood', 'outlying', 'community'];
 const WRITE = () => Object.assign({ Prefer: 'resolution=merge-duplicates,return=minimal' }, { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' });
@@ -36,7 +36,7 @@ const __bthHandler = async function (event) {
   try { b = JSON.parse(event.body || '{}'); } catch (e) { return reply(400, { error: 'Bad request' }); }
   const ip = ((event.headers && (event.headers['x-nf-client-connection-ip'] || event.headers['x-forwarded-for'] || '')) + '').split(',')[0].trim() || 'anon';
   if (lockedOut(ip)) return reply(429, { error: 'Too many wrong PINs. Try again later.' });
-  if (String(b.pin || '') !== PIN) { noteFail(ip); return reply(401, { error: 'That PIN did not match.' }); }
+  if (!(await pinOk(b.pin))) { noteFail(ip); return reply(401, { error: 'That PIN did not match.' }); }
   try {
     const cols = 'id,created_at,kind,title,image_url,lat,lng,published_id,place,story,story_original,fixes,credit_name,author_link,ok_to_publish,audio_url,status,decided_at,story_type,area';
     if (b.action === 'list') {

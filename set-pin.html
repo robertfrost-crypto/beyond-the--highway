@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Set admin PIN</title>
+<script src="admin-pin.js"></script>
+<style>
+body{font-family:system-ui,sans-serif;max-width:420px;margin:30px auto;padding:0 16px;color:#1a2b3c}
+label{display:block;margin-top:14px;font-weight:600}
+input{width:100%;box-sizing:border-box;padding:12px;font-size:16px;border:1px solid #9ab;border-radius:8px;margin-top:4px}
+button{margin-top:18px;width:100%;padding:13px;font-size:16px;font-weight:700;border:0;border-radius:8px;background:#0b5c8a;color:#fff}
+#msg{margin-top:14px;font-weight:600}.err{color:#b00020}.ok{color:#0a7a2f}
+</style></head><body>
+<h1>Set admin PIN</h1>
+<p>Type your current PIN, then pick a new one. At least 8 characters. Letters and numbers are fine. The new PIN is stored only as a scrambled code in the database.</p>
+<label for="o">Current PIN</label><input id="o" type="password" autocomplete="off">
+<label for="n">New PIN (8 or more characters)</label><input id="n" type="password" autocomplete="new-password">
+<label for="n2">New PIN again</label><input id="n2" type="password" autocomplete="new-password">
+<button id="go">Save new PIN</button>
+<p id="msg"></p>
+<script>
+var URL_='https://ceipylnjdidjqidamkpw.supabase.co';
+document.getElementById('go').onclick=function(){
+  var o=document.getElementById('o').value.trim(),n=document.getElementById('n').value.trim(),n2=document.getElementById('n2').value.trim(),m=document.getElementById('msg');
+  function say(t,ok){m.textContent=t;m.className=ok?'ok':'err';}
+  if(!o){say('Type your current PIN.');return;}
+  if(n.length<8){say('The new PIN needs at least 8 characters.');return;}
+  if(n!==n2){say('The two new PINs do not match.');return;}
+  fetch(URL_+'/rest/v1/rpc/bth_set_admin_pin',{method:'POST',headers:{apikey:BTHPIN.key,Authorization:'Bearer '+BTHPIN.key,'Content-Type':'application/json'},body:JSON.stringify({p_old:o,p_new:n})})
+  .then(function(r){ if(!r.ok) return Promise.reject(); })
+  .then(function(){ BTHPIN.set(n); say('Done. The new PIN works now and is saved on this device. Test it on the other pages before the old one is switched off.',true); })
+  .catch(function(){say('That did not work. Check the current PIN and try again.');});
+};
+</script></body></html>
