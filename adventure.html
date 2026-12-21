@@ -124,7 +124,7 @@ body #nmBtn{display:none!important}
 
   /* ---- drawing helpers ---- */
   var SERIF = 'Georgia, "Times New Roman", serif', SANS = '-apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
-  function coverFit(ctx, img, x, y, w, h){ var r = Math.max(w / img.width, h / img.height), sw = w / r, sh = h / r; ctx.drawImage(img, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh, x, y, w, h); }
+  function coverFit(ctx, img, x, y, w, h, fx){ var r = Math.max(w / img.width, h / img.height), sw = w / r, sh = h / r, f = (fx == null ? 50 : fx) / 100; ctx.drawImage(img, (img.width - sw) * f, (img.height - sh) / 2, sw, sh, x, y, w, h); }
   function spaced(ctx, px){ try{ ctx.letterSpacing = px + 'px'; }catch(e){} }
   function fit(ctx, txt, maxW, start, min, weight, family){ var s = start; ctx.font = weight + ' ' + s + 'px ' + family; while(s > min && ctx.measureText(txt).width > maxW){ s -= 2; ctx.font = weight + ' ' + s + 'px ' + family; } return s; }
   function wrapLines(ctx, txt, maxW){
@@ -171,11 +171,11 @@ body #nmBtn{display:none!important}
     x.restore();
     x.save(); rrect(x, px + 14, py + 14, pw - 28, ph - 28, Math.max(6, r - 6)); x.setLineDash([9, 8]); x.lineWidth = 2.5; x.strokeStyle = 'rgba(126,92,40,.5)'; x.stroke(); x.restore();
   }
-  function polaroid(x, img, cx, cy, wd, photoH, rot, caption){
+  function polaroid(x, img, cx, cy, wd, photoH, rot, caption, fx){
     var hg = photoH + 44 + 84;
     x.save(); x.translate(cx, cy); x.rotate(rot);
     x.shadowColor = 'rgba(40,24,6,.5)'; x.shadowBlur = 22; x.shadowOffsetY = 9; x.fillStyle = '#fffaf0'; x.fillRect(-wd / 2, -hg / 2, wd, hg); x.shadowColor = 'transparent';
-    coverFit(x, img, -wd / 2 + 22, -hg / 2 + 22, wd - 44, photoH);
+    coverFit(x, img, -wd / 2 + 22, -hg / 2 + 22, wd - 44, photoH, fx);
     x.fillStyle = '#4a3418'; x.textAlign = 'center'; fit(x, caption, wd - 60, 34, 20, 'italic 600', SERIF); x.fillText(caption, 0, hg / 2 - 32);
     x.restore();
   }
@@ -309,7 +309,7 @@ body #nmBtn{display:none!important}
     fit(x, 'begins now', W - 260, 124, 60, '700', SERIF); pressed(x, 'begins now', W / 2, 392);
     x.fillStyle = 'rgba(255,214,160,.35)'; x.fillRect(W / 2 - 52, 428, 104, 6); x.fillStyle = 'rgba(0,0,0,.55)'; x.fillRect(W / 2 - 52, 425, 104, 5);
     parchment(x, 112, 490, W - 224, 720, 16);
-    if(img) polaroid(x, img, W / 2, 850, 700, 470, -0.025, 'Welcome to ' + H.name);
+    if(img) polaroid(x, img, W / 2, 850, 770, 380, -0.025, 'Welcome to ' + H.name, 80);
     else { x.fillStyle = '#2b1a0a'; fit(x, 'Welcome to ' + shortName(), W - 340, 80, 40, '700', SERIF); x.fillText('Welcome to ' + shortName(), W / 2, 860); }
     foil(x, SITE, W / 2, 1306, 56);
     x.fillStyle = 'rgba(255,214,160,.7)'; x.font = '500 26px ' + SANS; x.fillText('Your stay, one stop at a time', W / 2, 1366);
