@@ -164,7 +164,7 @@
   function cover(){
     if(!window.BKCover) return;
     var a = A, g = G, first = String(a.name || '').split(' ')[0];
-    BKCover.show({ name: g.name || a.name, short: 'Fort McMurray', site: 'Fort McMurray, Alberta', photo: a.photo || '', done: 0, total: 0, l1: 'Welcome', l2: 'home', caption: a.photo ? 'With ' + a.name : '', tag: 'Your new home, from ' + (a.name || first) });
+    BKCover.show({ name: g.name || a.name, short: 'Fort McMurray', site: 'Fort McMurray, Alberta', photo: a.photo || a._logo || g.logo || '', contain: !a.photo, done: 0, total: 0, l1: 'Welcome', l2: 'home', caption: a.photo ? 'With ' + a.name : 'Welcome to Fort McMurray', tag: 'Your new home, from ' + (a.name || first) });
   }
   function autoCover(){
     try{
