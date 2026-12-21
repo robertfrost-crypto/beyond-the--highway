@@ -70,6 +70,16 @@
 .nbcat li{display:flex;justify-content:space-between;gap:10px;font-size:14px;padding:4px 0;color:var(--ink)}
 .nbcat li small{color:var(--ink-soft);white-space:nowrap}
 .nbnote{font-size:12px;color:var(--ink-soft);margin:6px 0 0}
+
+.rhead{text-align:left}
+.rhead .rtop{display:flex;gap:14px;align-items:flex-start}
+.rhead .rleft{flex:1;min-width:0}
+.rhead .rright{flex:0 0 38%;max-width:170px}
+.rhead .rlogo{margin:0 0 10px;max-width:150px;max-height:56px}
+.rhead h1::after{margin:10px 0 0}
+.rhead .rsub{margin:8px 0 0}
+.rhead .rabout{font-size:14px;margin-top:10px}
+.rhead .rimg{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:14px;display:block;border:1px solid var(--line);box-shadow:0 4px 12px rgba(14,27,61,.18);background:#e8edf7}
 </style>
 </head>
 <body class="bth">
@@ -146,12 +156,13 @@
     var btns = '';
     if(ph) btns += '<a data-track="call" href="tel:' + esc(digits(ph)) + '">Call ' + esc(first) + '</a><a class="alt" data-track="text" href="sms:' + esc(digits(ph)) + '">Text ' + esc(first) + '</a>';
     if(em) btns += '<a class="alt one" data-track="email" href="mailto:' + esc(em) + '">Email ' + esc(first) + '</a>';
-    var head = '<div class="rhead">' +
+    var portrait = a.photo ? '<img class="rimg" src="' + esc(a.photo) + '" alt="' + esc(a.name) + '">' : '<svg class="rimg" viewBox="0 0 80 100" xmlns="http://www.w3.org/2000/svg" aria-label="Photo of ' + esc(a.name) + ' goes here"><rect width="80" height="100" fill="#e8edf7"/><circle cx="40" cy="38" r="16" fill="#b7c3dc"/><path d="M8 100c0-22 14-34 32-34s32 12 32 34z" fill="#b7c3dc"/></svg>';
+    var head = '<div class="rhead"><div class="rtop"><div class="rleft">' +
       (logo ? '<img class="rlogo" src="' + esc(logo) + '" alt="' + esc(gname) + '">' : '') +
-      (a.photo ? '<img class="rphoto" src="' + esc(a.photo) + '" alt="' + esc(a.name) + '">' : '') +
       '<div class="rk">Welcome home' + (gname ? ' from ' + esc(gname) : '') + '</div>' +
       '<h1>' + esc(a.name) + '</h1>' + (a.title ? '<p class="rsub">' + esc(a.title) + '</p>' : '') +
-      (a.about ? '<p class="rabout">' + esc(a.about) + '</p>' : '') +
+      (a.about ? '<p class="rabout">' + esc(a.about) + '</p>' : '') + '</div>' +
+      '<div class="rright">' + portrait + '</div></div>' +
       (btns ? '<div class="rbtns">' + btns + '</div>' : '') + '</div>';
     var moving = '<div class="hcard"><h2>Moving in</h2><p class="hint">The things most people look for in the first week.</p>' + MOVING.map(function(r){ return '<div class="hrow"><b>' + esc(r.k) + '</b>' + r.h + '</div>'; }).join('') + '</div>';
     var extras = (a.extra || []).filter(function(r){ return r && r.k && r.v; });
@@ -180,7 +191,7 @@
   function cover(){
     if(!window.BKCover) return;
     var a = A, g = G, first = String(a.name || '').split(' ')[0];
-    BKCover.show({ name: g.name || a.name, short: 'Fort McMurray', site: 'Fort McMurray, Alberta', photo: a.photo || a._logo || g.logo || '', contain: !a.photo, done: 0, total: 0, l1: 'Welcome', l2: 'home', caption: a.photo ? 'With ' + a.name : 'Welcome to Fort McMurray', tag: 'Your new home, from ' + (a.name || first) });
+    BKCover.show({ name: g.name || a.name, short: 'Fort McMurray', site: 'Fort McMurray, Alberta', photo: a.cover || 'assets/welcome/house.webp', done: 0, total: 0, l1: 'Welcome', l2: 'home', caption: 'Welcome home', tag: 'Your new home, from ' + (a.name || first) });
   }
   function autoCover(){
     try{
