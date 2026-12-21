@@ -39,7 +39,7 @@
 .atoast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#0e1b3d;color:#fff;padding:11px 18px;border-radius:12px;font:600 14px system-ui,sans-serif;z-index:50;display:none}
 .anote{width:100%;box-sizing:border-box;font:italic 600 16px Georgia,serif;padding:11px 12px;border-radius:12px;border:2px solid var(--line);margin-top:12px;resize:none;background:#fffdf6;color:var(--ink)}
 .agrid .apage.wide{grid-column:1/-1}
-.bkv{position:fixed;inset:0;z-index:1000;background:rgba(18,9,3,.95);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}
+.bkv{position:fixed;inset:0;z-index:1000;background:#120903;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}
 .bkv .stage{position:relative;width:min(92vw,calc((100vh - 150px)*.75));aspect-ratio:3/4;perspective:1800px;cursor:pointer}
 .bkv .leaf{position:absolute;inset:0;transform-origin:left center;transform-style:preserve-3d;transition:transform .85s cubic-bezier(.45,.05,.25,1),opacity 0s}
 .bkv .leaf.turned{transform:rotateY(-165deg);opacity:0;transition:transform .85s cubic-bezier(.45,.05,.25,1),opacity .3s .6s}
@@ -222,8 +222,8 @@ body #nmBtn{display:none!important}
     polaroid(x, img, W / 2, 790, 800, 660, 0.018, fmtDate(iso));
     var ny = 1218; x.fillStyle = '#4a3418'; x.font = 'italic 600 38px ' + SERIF;
     if(note){ noteLines(x, note, W - 220, 3).forEach(function(l, k){ x.fillText(l, W / 2, ny + k * 52); }); if(book.name){ x.font = 'italic 600 32px ' + SERIF; x.fillStyle = '#8a6a1f'; x.fillText('\u2014 ' + book.name, W / 2, ny + 3 * 52 - 6); } }
-    x.fillStyle = '#8a6a1f'; x.font = '600 24px ' + SANS; x.fillText(H.name, W / 2, 1376);
-    x.fillStyle = '#b9821a'; x.font = '700 30px ' + SERIF; x.fillText(SITE, W / 2, 1412);
+    x.fillStyle = '#8a6a1f'; x.font = '600 24px ' + SANS; x.fillText(H.name, W / 2, 1342);
+    x.fillStyle = '#b9821a'; x.font = '700 32px ' + SERIF; x.fillText(SITE, W / 2, 1384);
     return c;
   }
 
@@ -361,7 +361,7 @@ body #nmBtn{display:none!important}
       if(book.cover && byKey.cover){
         cc.appendChild(el('p', { class: 'sub', text: 'Looking good. Your book is started.' }));
         var cv = el('div', { class: 'apage' }); cv.appendChild(byKey.cover.canvas); cc.appendChild(cv);
-        cc.appendChild(el('div', { class: 'abtns' }, [el('button', { class: 'abtn gold', type: 'button', text: 'Open my book', onclick: function(){ openBook(list); } })]));
+        cc.appendChild(el('div', { class: 'abtns' }, [el('button', { class: 'abtn gold', type: 'button', text: 'Open my book', onclick: function(){ pages().then(openBook); } })]));
         var rr = el('div', { class: 'arow' });
         var rl = el('label', { class: 'alink' }, [document.createTextNode('Retake the selfie')]);
         var ri = el('input', { type: 'file', accept: 'image/*', capture: 'user' }); ri.onchange = function(){ var f = ri.files && ri.files[0]; if(f) readPhoto(f).then(setCover).catch(function(){ toast('That photo would not open.'); }); };
@@ -406,7 +406,7 @@ body #nmBtn{display:none!important}
       if(list.length){
         var sc = el('div', { class: 'acard', id: 'scrapCard' }, [el('span', { class: 'astep', text: 'Keep it' }), el('h2', { text: 'Your scrapbook' }), el('p', { class: 'sub', text: list.length + (list.length === 1 ? ' page' : ' pages') + ' so far, including your postcards. Save them to your photos, share them, or print them.' })]);
         var bb = el('div', { class: 'abtns' });
-        bb.appendChild(el('button', { class: 'abtn gold', type: 'button', text: 'Open my book', onclick: function(){ openBook(list); } }));
+        bb.appendChild(el('button', { class: 'abtn gold', type: 'button', text: 'Open my book', onclick: function(){ pages().then(openBook); } }));
         bb.appendChild(el('button', { class: 'abtn alt', type: 'button', text: 'Save or share all pages', onclick: shareAll }));
         bb.appendChild(el('button', { class: 'abtn alt', type: 'button', text: 'Print my scrapbook', onclick: function(){ window.print(); } }));
         sc.appendChild(bb);
