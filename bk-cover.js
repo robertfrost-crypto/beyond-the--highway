@@ -87,10 +87,11 @@
     var sp = o._sprite || null; parchment(x, 112, 490, W - 224, tp ? (sp ? 620 : 660) : 720, 16);
     if(img) polaroid(x, img, W / 2, tp ? (sp ? 798 : 820) : 850, 770, 380, -0.025, o.caption || ('Welcome to ' + o.name), 80, o.contain);
     else { x.fillStyle = '#2b1a0a'; var t = 'Welcome to ' + o.short; fit(x, t, W - 340, 80, 40, '700', SERIF); x.fillText(t, W / 2, tp ? (sp ? 808 : 830) : 860); }
-    foil(x, o.site, W / 2, tp ? (sp ? 1182 : 1226) : 1306, 56);
-    if(tp) trail(x, W, 1298, dn, o.total, sp);
-    x.fillStyle = 'rgba(255,214,160,.75)'; x.font = '500 28px ' + SANS;
-    x.fillText(!tp ? (o.tag || 'Your stay, one stop at a time') : dn >= o.total ? (o.total === 1 ? 'Your stop is collected. Well done!' : 'All ' + o.total + ' stops collected. Well done!') : dn === 0 ? 'Your trail starts here. ' + o.total + (o.total === 1 ? ' stop' : ' stops') + ' to find' : dn + ' of ' + o.total + (o.total === 1 ? ' stop' : ' stops') + ' on your adventure', W / 2, tp ? 1362 : 1366);
+    var bare = sp && dn === 0;
+    foil(x, o.site, W / 2, tp ? (bare ? 1268 : sp ? 1182 : 1226) : 1306, 56);
+    if(tp && !bare) trail(x, W, 1298, dn, o.total, sp);
+    if(!bare){ x.fillStyle = 'rgba(255,214,160,.75)'; x.font = '500 28px ' + SANS;
+    x.fillText(!tp ? (o.tag || 'Your stay, one stop at a time') : dn >= o.total ? (o.total === 1 ? 'Your stop is collected. Well done!' : 'All ' + o.total + ' stops collected. Well done!') : dn === 0 ? 'Your trail starts here. ' + o.total + (o.total === 1 ? ' stop' : ' stops') + ' to find' : dn + ' of ' + o.total + (o.total === 1 ? ' stop' : ' stops') + ' on your adventure', W / 2, tp ? 1362 : 1366); }
     return c;
   }
   var cssDone = false;
