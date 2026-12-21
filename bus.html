@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script src="community.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Find a bus stop | Beyond the Highway</title>
+<meta name="description" content="Find the bus stops closest to you in Fort McMurray, with the routes that stop there.">
+<meta name="theme-color" content="#d9e6fd">
+<link rel="stylesheet" href="bth-blue.css">
+<link rel="stylesheet" href="bth-desktop.css" media="(min-width:1000px)">
+<link rel="stylesheet" href="https://api.mapbox.com/mapbox-gl-js/v3.7.0/mapbox-gl.css">
+<style>
+.bhead{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:22px 18px;text-align:center;margin-top:14px}
+.bhead h1{font-family:var(--serif);font-size:clamp(26px,7vw,32px);line-height:1.1;margin:0;color:var(--ink)}
+.bhead h1::after{content:"";display:block;width:34px;height:3px;border-radius:3px;margin:10px auto 0;background:var(--gold)}
+.bhead p{margin:10px 0 0;color:var(--ink-soft);font-size:15px}
+.bback{display:inline-block;margin-top:14px;padding:8px 14px;border-radius:999px;background:var(--card);border:1px solid var(--line);color:var(--blue);font-weight:700;font-size:14px;text-decoration:none}
+.bcard{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:14px;margin-top:14px}
+.bgo{width:100%;padding:13px;border-radius:12px;border:1px solid var(--navy);background:#fff;color:var(--navy);font:800 16px system-ui,sans-serif;cursor:pointer}
+.bgo:active{background:#eef3ff}
+.bform{display:flex;gap:8px;margin-top:10px}
+.bform input{flex:1;min-width:0;padding:11px 12px;border:1px solid var(--line);border-radius:12px;font-size:15px;background:#fff}
+.bform button{padding:0 16px;border:0;border-radius:12px;background:var(--ink);color:#fff;font-weight:800;font-size:15px;cursor:pointer}
+.bmsg{margin:10px 0 0;color:var(--ink-soft);font-size:14px;min-height:1em}
+#bMap{height:340px;border-radius:14px;overflow:hidden;margin-top:12px;display:none;border:1px solid var(--line)}
+.bpin{width:34px;height:34px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.35);border:2px solid #fff;cursor:pointer;background:#2fb8a8}
+.bpin span{transform:rotate(45deg);font-size:16px;line-height:1}
+.bpin.me{background:#111}.bpin.big{width:42px;height:42px}.bpin.big span{font-size:20px}
+#bList{list-style:none;margin:10px 0 0;padding:0}
+#bList li{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:12px 4px;border-top:1px solid var(--line);cursor:pointer}
+#bList li:first-child{border-top:0}
+#bList li:active{background:#eef3ff}
+#bList b{display:block;font-size:15px;color:var(--ink)}
+#bList small{display:block;color:var(--ink-soft);font-size:13px;margin-top:2px}
+#bList .d{font-weight:700;font-size:14px;color:var(--ink);white-space:nowrap}
+.bpop b{display:block;font-size:15px;margin-bottom:2px}.bpop span{display:block;color:#555;font-size:13px;margin-bottom:6px}.bpop a{font-weight:800;color:#2a56e0}
+.bnote{color:var(--ink-soft);font-size:13px;margin:12px 0 0;line-height:1.4}
+.bnote a{color:var(--ink-soft);font-weight:700}
+</style>
+</head>
+<body class="bth">
+<div class="wrap">
+  <a class="bback" href="index.html">&lsaquo; Beyond the Highway</a>
+  <div class="bhead"><h1>Find a bus stop</h1><p>The stops closest to you, with the routes that stop there.</p></div>
+  <div class="bcard">
+    <button type="button" class="bgo" id="bLoc">Use my location</button>
+    <form class="bform" id="bForm"><input id="bAddr" type="text" autocomplete="street-address" placeholder="Or type an address, like 8453 Franklin Avenue"><button type="submit">Search</button></form>
+    <p class="bmsg" id="bMsg"></p>
+    <div id="bMap"></div>
+    <ul id="bList"></ul>
+    <p class="bnote">Distances are as the crow flies. For times and live buses, use the <a href="https://www.rmwb.ca/transit" target="_blank" rel="noopener">Wood Buffalo Transit site</a> or the Transit app. Stop data from Wood Buffalo Transit.</p>
+  </div>
+  <p style="margin:26px 0 12px;text-align:center;font-size:13px;color:var(--ink-soft)">Powered by <a href="index.html" style="color:var(--ink-soft);font-weight:700">Beyond the Highway</a></p>
+</div>
+<script src="https://api.mapbox.com/mapbox-gl-js/v3.7.0/mapbox-gl.js"></script>
+<script>
+(function(){
+  var TOKEN = 'pk.eyJ1IjoiYmV5b25kdGhlaHd5IiwiYSI6ImNtczkwOXh0azBqbmsyeHB4NHNqanA1dG8ifQ.-kQIDXdfDz9OYH-J-nhvIA';
+  var data = null, map = null, markers = [], me = null;
+  function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  function dist(a, b, c, d){ var R = 6371000, r = Math.PI / 180, x = (c - a) * r, y = (d - b) * r, q = Math.sin(x / 2) * Math.sin(x / 2) + Math.cos(a * r) * Math.cos(c * r) * Math.sin(y / 2) * Math.sin(y / 2); return 2 * R * Math.atan2(Math.sqrt(q), Math.sqrt(1 - q)); }
+  function fmt(m){ return m < 950 ? Math.round(m / 10) * 10 + ' m' : (m / 1000).toFixed(1) + ' km'; }
+  function routeText(rs){
+    var core = rs.filter(function(r){ return /^\d$/.test(r); }), school = rs.length - core.length;
+    var t = core.length ? 'Route ' + core.join(', ') : '';
+    if(school) t += (t ? ' and ' : '') + 'school ' + (school === 1 ? 'route' : 'routes');
+    return t || 'Transit On Demand pickup';
+  }
+  function nearest(){
+    return data.stops.map(function(s){ return { id: s[0], name: s[1], lat: s[2], lng: s[3], rs: s[4], d: dist(me.lat, me.lng, s[2], s[3]) }; })
+      .sort(function(a, b){ return a.d - b.d; }).slice(0, 10);
+  }
+  function pin(ic, cls){ var w = document.createElement('div'), p = document.createElement('div'); p.className = 'bpin ' + (cls || ''); p.innerHTML = '<span>' + ic + '</span>'; w.appendChild(p); return w; }
+  function draw(list, focus){
+    var el = document.getElementById('bMap'); el.style.display = 'block';
+    if(mapboxgl.supported && !mapboxgl.supported()){ el.style.height = 'auto'; el.innerHTML = '<p class="bmsg" style="padding:12px">The map could not open on this device. The list below still shows the closest stops.</p>'; return; }
+    mapboxgl.accessToken = TOKEN;
+    if(!map){ map = new mapboxgl.Map({ container: 'bMap', style: 'mapbox://styles/mapbox/streets-v12', center: [me.lng, me.lat], zoom: 15 }); map.addControl(new mapboxgl.NavigationControl({ showCompass: false }), 'top-right'); }
+    markers.forEach(function(m){ m.remove(); }); markers = [];
+    var b = new mapboxgl.LngLatBounds([me.lng, me.lat], [me.lng, me.lat]), target = null;
+    markers.push(new mapboxgl.Marker({ element: pin('\ud83d\udccd', 'me big'), anchor: 'bottom' }).setLngLat([me.lng, me.lat]).setPopup(new mapboxgl.Popup({ offset: 30 }).setHTML('<b>You are here</b>')).addTo(map));
+    list.forEach(function(s){
+      var pop = new mapboxgl.Popup({ offset: 30, maxWidth: '240px' }).setHTML('<div class="bpop"><b>' + esc(s.name) + '</b><span>' + esc(routeText(s.rs)) + ' &middot; ' + fmt(s.d) + ' away</span><a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&travelmode=walking&destination=' + s.lat + ',' + s.lng + '">Walking directions</a></div>');
+      var m = new mapboxgl.Marker({ element: pin('\ud83d\ude8f', focus === s ? 'big' : ''), anchor: 'bottom' }).setLngLat([s.lng, s.lat]).setPopup(pop).addTo(map); markers.push(m); b.extend([s.lng, s.lat]); if(focus === s) target = m;
+    });
+    map.resize();
+    if(target){ map.flyTo({ center: [focus.lng, focus.lat], zoom: 17, duration: 700 }); target.togglePopup(); }
+    else map.fitBounds(b, { padding: 50, maxZoom: 17, duration: 600 });
+  }
+  function show(focus){
+    var list = nearest(), ul = document.getElementById('bList');
+    ul.innerHTML = list.map(function(s, i){ return '<li data-i="' + i + '"><span><b>\ud83d\ude8f ' + esc(s.name) + '</b><small>' + esc(routeText(s.rs)) + '</small></span><span class="d">' + fmt(s.d) + '</span></li>'; }).join('');
+    ul.querySelectorAll('li').forEach(function(li){ li.onclick = function(){ draw(list, list[+li.getAttribute('data-i')]); document.getElementById('bMap').scrollIntoView({ behavior: 'smooth', block: 'center' }); }; });
+    draw(list, focus || null);
+  }
+  function start(lat, lng, label){
+    me = { lat: lat, lng: lng };
+    var msg = document.getElementById('bMsg');
+    if(dist(lat, lng, 56.7267, -111.3790) > 60000){ msg.textContent = 'That is outside Fort McMurray, so there are no stops to show.'; return; }
+    msg.textContent = label || '';
+    fetch('assets/bus-stops.json').then(function(r){ return r.json(); }).then(function(j){ data = j; show(); }).catch(function(){ msg.textContent = 'The bus stop list is not available right now. Try again in a moment.'; });
+  }
+  document.getElementById('bLoc').onclick = function(){
+    var msg = document.getElementById('bMsg');
+    if(!navigator.geolocation){ msg.textContent = 'Your device will not share its location. Type an address instead.'; return; }
+    msg.textContent = 'Finding you';
+    navigator.geolocation.getCurrentPosition(function(p){ start(p.coords.latitude, p.coords.longitude, 'Closest stops to your location.'); },
+      function(){ msg.textContent = 'We could not get your location. Type an address instead.'; }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 30000 });
+  };
+  document.getElementById('bForm').onsubmit = function(ev){
+    ev.preventDefault(); var q = document.getElementById('bAddr').value.trim(), msg = document.getElementById('bMsg'); if(!q) return;
+    msg.textContent = 'Searching';
+    fetch('https://api.mapbox.com/geocoding/v5/mapbox.places/' + encodeURIComponent(q) + '.json?country=ca&limit=1&types=address,poi&bbox=-112.3,56.3,-110.6,57.2&proximity=-111.38,56.73&access_token=' + TOKEN)
+      .then(function(r){ return r.json(); }).then(function(j){
+        var f = j && j.features && j.features[0];
+        if(!f){ msg.textContent = 'We could not find that address in Fort McMurray. Check the spelling and try again.'; return; }
+        start(f.center[1], f.center[0], 'Closest stops to ' + f.place_name.replace(/, Canada$/, '') + '.');
+      }).catch(function(){ msg.textContent = 'The address search is not available right now. Try again in a moment.'; });
+  };
+})();
+</script>
+<script src="visitor-tracker.js" defer></script>
+<script src="nomad.js" defer></script>
+</body>
+</html>

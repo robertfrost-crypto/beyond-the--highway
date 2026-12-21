@@ -391,6 +391,7 @@
 <div class="note narrow" id="note">Tap a section to narrow the map. Tap a pin to preview the card.</div>
 
 <button class="toursBtn" id="toursBtn">🥾 Tours</button>
+<button class="toursBtn" id="busBtn" onclick="location.href='bus.html'">🚏 Bus stop</button>
 <div class="topLeftBtns">
   <a class="homeBtn" href="index.html" title="Back to Beyond the Highway">‹</a>
   <button class="trailBtn" id="trailBtn"><span class="dotBlink">⚪</span> Trace My Steps</button>
@@ -718,6 +719,7 @@ function renderSectionChips() {
     // Tours button sits right after "On Now" (the first section) in the row
     if (i === 0) {
       row.appendChild(document.getElementById('toursBtn'));
+      row.appendChild(document.getElementById('busBtn'));
     }
   });
 }
