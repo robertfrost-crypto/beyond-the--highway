@@ -217,7 +217,7 @@
 </head>
 <body>
 <div class="wrap">
-  <div class="ver" id="verTag">v97 &middot; Dec 21</div>
+  <div class="ver" id="verTag">v99 &middot; Dec 21</div>
 
   <header class="topbar">
     <div class="brandmark" aria-hidden="true">
@@ -724,5 +724,22 @@
   })();
 </script>
 <script src="hotel-back.js" defer></script>
+<script src="bk-cover.js" defer></script>
+<script>
+/* Welcome cover: first visit, or back after 21+ days. Never in the installed app. ?cover=1 forces it (preview), ?cover=0 skips. */
+window.addEventListener('load', function(){
+  try{
+    var q = new URLSearchParams(location.search), f = q.get('cover');
+    if(f === '0' || !window.BKCover) return;
+    var app = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone;
+    var K = 'bth_cover_seen', last = 0; try{ last = +localStorage.getItem(K) || 0; }catch(e){}
+    var due = !last || (Date.now() - last) > 21 * 864e5;
+    if(f !== '1' && (app || !due || location.hash)) return;
+    try{ localStorage.setItem(K, String(Date.now())); }catch(e){}
+    BKCover.show({ name: 'Beyond the Highway', l1: 'Welcome to', l2: 'Wood Buffalo', site: 'Fort McMurray, Alberta',
+      caption: 'Rich in heritage, culture and experiences', photo: 'assets/cards/journey-sunset.webp', mascot: 'assets/nomad-mascot.webp', done: 0, total: 20 });
+  }catch(e){}
+});
+</script>
 </body>
 </html>

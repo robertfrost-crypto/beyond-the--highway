@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Cover preview | Beyond the Highway</title>
+<link rel="stylesheet" href="bth-blue.css">
+<style>body{margin:0;padding:24px 16px;font:16px system-ui,sans-serif;background:#d8e4ff;color:#122}h1{font:700 24px Georgia,serif}.b{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}.b button{padding:11px 14px;border-radius:12px;border:1.5px solid #1c3aa9;background:#fff;font-weight:700;font-size:15px}p{max-width:520px;line-height:1.45}</style></head>
+<body>
+<h1>Cover preview</h1>
+<p>A mockup of the Beyond the Highway book cover. Pick how many stops are collected to see Nomad walk along the trail. Nothing here is live.</p>
+<div class="b" id="b"></div>
+<script src="bk-cover.js"></script>
+<script>
+(function(){
+  var TOTAL = 20, q = new URLSearchParams(location.search), start = Math.max(0, Math.min(TOTAL, +(q.get('done') || 0)));
+  function show(n){ var old = document.querySelector('.bkw'); if(old) old.remove(); document.body.style.overflow = '';
+    BKCover.show({ name: 'Beyond the Highway', short: 'Wood Buffalo', l1: 'Welcome to', l2: 'Wood Buffalo', site: 'Fort McMurray, Alberta', caption: 'Rich in heritage, culture and experiences',
+      photo: q.get('photo') || 'assets/cards/journey-sunset.webp', mascot: 'assets/nomad-mascot.webp', done: n, total: TOTAL }); }
+  var b = document.getElementById('b');
+  [0,1,3,5,8,10,12,15,18,20].forEach(function(i){ (function(i){ var x = document.createElement('button'); x.type = 'button'; x.textContent = i + (i === 1 ? ' stop' : ' stops'); x.onclick = function(){ show(i); }; b.appendChild(x); })(i); });
+  show(start);
+})();
+</script></body></html>
