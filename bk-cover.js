@@ -64,8 +64,8 @@
       if(on){ x.fillStyle = '#d9a93e'; x.fill(); x.lineWidth = 3; x.strokeStyle = '#26140a'; x.stroke(); } else { x.fillStyle = 'rgba(0,0,0,.35)'; x.fill(); x.lineWidth = 3; x.strokeStyle = '#d3ae72'; x.stroke(); }
     }
     var stop = px(done) - 26, k = 0;
-    if(done === 0){ print(x, x0 + 52, y - 40, false, 1, 2); }
-    else { for(var cx = x0 + 52; cx <= stop; cx += 70, k++){ var last = cx + 70 > stop; print(x, cx, y - 40 + (k % 2 ? 12 : -4), k % 2 === 1, last ? 1 : .55, last ? 2 : 1.7); } }
+    if(done === 0){ print(x, x0 + 46, y, false, 1, 1.45); }
+    else { for(var cx = x0 + 46; cx <= stop; cx += 64, k++){ var last = cx + 64 > stop; print(x, cx, y + (k % 2 ? 9 : -9), k % 2 === 1, last ? 1 : .6, last ? 1.5 : 1.35); } }
   }
   function draw(o, img){
     var W = 1080, Ht = 1440, c = newCanvas(W, Ht), x = c.getContext('2d');
@@ -79,9 +79,9 @@
     if(img) polaroid(x, img, W / 2, tp ? 820 : 850, 770, 380, -0.025, 'Welcome to ' + o.name, 80);
     else { x.fillStyle = '#2b1a0a'; var t = 'Welcome to ' + o.short; fit(x, t, W - 340, 80, 40, '700', SERIF); x.fillText(t, W / 2, tp ? 830 : 860); }
     foil(x, o.site, W / 2, tp ? 1226 : 1306, 56);
-    if(tp) trail(x, W, 1292, dn, o.total);
+    if(tp) trail(x, W, 1298, dn, o.total);
     x.fillStyle = 'rgba(255,214,160,.75)'; x.font = '500 28px ' + SANS;
-    x.fillText(!tp ? 'Your stay, one stop at a time' : dn >= o.total ? 'All ' + o.total + ' stops collected. Well done!' : dn === 0 ? 'Your trail starts here. ' + o.total + (o.total === 1 ? ' stop' : ' stops') + ' to find' : dn + ' of ' + o.total + (o.total === 1 ? ' stop' : ' stops') + ' on your adventure', W / 2, tp ? 1362 : 1366);
+    x.fillText(!tp ? 'Your stay, one stop at a time' : dn >= o.total ? (o.total === 1 ? 'Your stop is collected. Well done!' : 'All ' + o.total + ' stops collected. Well done!') : dn === 0 ? 'Your trail starts here. ' + o.total + (o.total === 1 ? ' stop' : ' stops') + ' to find' : dn + ' of ' + o.total + (o.total === 1 ? ' stop' : ' stops') + ' on your adventure', W / 2, tp ? 1362 : 1366);
     return c;
   }
   var cssDone = false;
