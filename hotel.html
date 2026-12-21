@@ -60,7 +60,7 @@ body #nmBtn{display:none!important}
     var h = res[0] && res[0][id], cards = Array.isArray(res[1]) ? res[1] : [];
     if(!h || !h.name) return none();
     var c = cards.filter(function(x){ return x && x.id === h.cardId; })[0] || {}, st = c.stay || {};
-    try{ sessionStorage.setItem('bth_hotel', id); sessionStorage.setItem('bth_hotel_name', String(h.short || h.name || '').slice(0, 40)); sessionStorage.removeItem('bth_hotel_hide'); sessionStorage.removeItem('bth_hotel_n'); }catch(e){}
+    try{ sessionStorage.setItem('bth_hotel', id); sessionStorage.setItem('bth_hotel_name', String(h.short || h.name || '').slice(0, 40)); sessionStorage.removeItem('bth_hotel_hide'); sessionStorage.removeItem('bth_back_url'); sessionStorage.removeItem('bth_hotel_n'); }catch(e){}
     var _C = window.BTHC ? BTHC.cfg : { poweredBy: true, name: 'Fort McMurray', brand: 'Beyond the Highway' };
         document.title = _C.poweredBy ? h.name + ' | ' + (_C.brand || 'Beyond the Highway') : h.name;
         var _pw = document.getElementById('hPow'); if (_pw && !_C.poweredBy) _pw.style.display = 'none';

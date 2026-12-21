@@ -41,11 +41,12 @@
     x.restore();
     x.save(); rrect(x, px + 14, py + 14, pw - 28, ph - 28, Math.max(6, r - 6)); x.setLineDash([9, 8]); x.lineWidth = 2.5; x.strokeStyle = 'rgba(126,92,40,.5)'; x.stroke(); x.restore();
   }
-  function polaroid(x, img, cx, cy, wd, photoH, rot, caption, fx){
+  function polaroid(x, img, cx, cy, wd, photoH, rot, caption, fx, contain){
     var hg = photoH + 44 + 84;
     x.save(); x.translate(cx, cy); x.rotate(rot);
     x.shadowColor = 'rgba(40,24,6,.5)'; x.shadowBlur = 22; x.shadowOffsetY = 9; x.fillStyle = '#fffaf0'; x.fillRect(-wd / 2, -hg / 2, wd, hg); x.shadowColor = 'transparent';
-    coverFit(x, img, -wd / 2 + 22, -hg / 2 + 22, wd - 44, photoH, fx);
+    if(contain){ var bx = -wd / 2 + 22, by = -hg / 2 + 22, bw = wd - 44, r0 = Math.min((bw - 40) / img.width, (photoH - 40) / img.height); x.fillStyle = '#fff'; x.fillRect(bx, by, bw, photoH); x.drawImage(img, bx + (bw - img.width * r0) / 2, by + (photoH - img.height * r0) / 2, img.width * r0, img.height * r0); }
+    else coverFit(x, img, -wd / 2 + 22, -hg / 2 + 22, wd - 44, photoH, fx);
     x.fillStyle = '#4a3418'; x.textAlign = 'center'; fit(x, caption, wd - 60, 34, 20, 'italic 600', SERIF); x.fillText(caption, 0, hg / 2 - 32);
     x.restore();
   }
@@ -71,17 +72,18 @@
     var W = 1080, Ht = 1440, c = newCanvas(W, Ht), x = c.getContext('2d');
     leatherBg(x, W, Ht); x.textAlign = 'center'; x.textBaseline = 'alphabetic';
     x.font = '700 30px ' + SANS; spaced(x, 7); pressed(x, String(o.name).toUpperCase(), W / 2, 132); spaced(x, 0);
-    fit(x, 'Your adventure', W - 260, 124, 60, '700', SERIF); pressed(x, 'Your adventure', W / 2, 272);
-    fit(x, 'begins now', W - 260, 124, 60, '700', SERIF); pressed(x, 'begins now', W / 2, 392);
+    var L1 = o.l1 || 'Your adventure', L2 = o.l2 || 'begins now';
+    fit(x, L1, W - 260, 124, 60, '700', SERIF); pressed(x, L1, W / 2, 272);
+    fit(x, L2, W - 260, 124, 60, '700', SERIF); pressed(x, L2, W / 2, 392);
     x.fillStyle = 'rgba(255,214,160,.35)'; x.fillRect(W / 2 - 52, 428, 104, 6); x.fillStyle = 'rgba(0,0,0,.55)'; x.fillRect(W / 2 - 52, 425, 104, 5);
     var tp = o.total > 0, dn = Math.min(o.done || 0, o.total || 0);
     parchment(x, 112, 490, W - 224, tp ? 660 : 720, 16);
-    if(img) polaroid(x, img, W / 2, tp ? 820 : 850, 770, 380, -0.025, 'Welcome to ' + o.name, 80);
+    if(img) polaroid(x, img, W / 2, tp ? 820 : 850, 770, 380, -0.025, o.caption || ('Welcome to ' + o.name), 80, o.contain);
     else { x.fillStyle = '#2b1a0a'; var t = 'Welcome to ' + o.short; fit(x, t, W - 340, 80, 40, '700', SERIF); x.fillText(t, W / 2, tp ? 830 : 860); }
     foil(x, o.site, W / 2, tp ? 1226 : 1306, 56);
     if(tp) trail(x, W, 1298, dn, o.total);
     x.fillStyle = 'rgba(255,214,160,.75)'; x.font = '500 28px ' + SANS;
-    x.fillText(!tp ? 'Your stay, one stop at a time' : dn >= o.total ? (o.total === 1 ? 'Your stop is collected. Well done!' : 'All ' + o.total + ' stops collected. Well done!') : dn === 0 ? 'Your trail starts here. ' + o.total + (o.total === 1 ? ' stop' : ' stops') + ' to find' : dn + ' of ' + o.total + (o.total === 1 ? ' stop' : ' stops') + ' on your adventure', W / 2, tp ? 1362 : 1366);
+    x.fillText(!tp ? (o.tag || 'Your stay, one stop at a time') : dn >= o.total ? (o.total === 1 ? 'Your stop is collected. Well done!' : 'All ' + o.total + ' stops collected. Well done!') : dn === 0 ? 'Your trail starts here. ' + o.total + (o.total === 1 ? ' stop' : ' stops') + ' to find' : dn + ' of ' + o.total + (o.total === 1 ? ' stop' : ' stops') + ' on your adventure', W / 2, tp ? 1362 : 1366);
     return c;
   }
   var cssDone = false;
