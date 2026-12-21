@@ -241,6 +241,7 @@
     function show(groups){
       var mapEl = document.getElementById('nbMap'); mapEl.style.display = 'block';
       load(function(){
+        if(mapboxgl.supported && !mapboxgl.supported()){ mapEl.style.height = 'auto'; mapEl.innerHTML = '<p class="hint" style="padding:12px">The map could not open on this device. The list below still shows what is nearby.</p>'; return; }
         mapboxgl.accessToken = 'pk.eyJ1IjoiYmV5b25kdGhlaHd5IiwiYSI6ImNtczkwOXh0azBqbmsyeHB4NHNqanA1dG8ifQ.-kQIDXdfDz9OYH-J-nhvIA';
         if(!map){ map = new mapboxgl.Map({ container: 'nbMap', style: 'mapbox://styles/mapbox/streets-v12', center: [h.lng, h.lat], zoom: 14.5 }); map.addControl(new mapboxgl.NavigationControl({ showCompass: false }), 'top-right'); }
         markers.forEach(function(m){ m.remove(); }); markers = [];
