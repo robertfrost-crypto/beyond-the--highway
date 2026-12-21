@@ -172,7 +172,7 @@ body #nmBtn{display:none!important}
     lines.slice(0, 3).forEach(function(l, i){ x.fillText(l, 1015, 470 + i * (ts + 8)); });
     var by = 470 + Math.min(3, lines.length) * (ts + 8) + 10;
     x.strokeStyle = '#c9b184'; x.lineWidth = 2; for(var i = 0; i < 3; i++){ var ly = by + 34 + i * 50; x.beginPath(); x.moveTo(1015, ly); x.lineTo(1440, ly); x.stroke(); }
-    x.fillStyle = '#3a3a3a'; x.font = 'italic 600 34px ' + SERIF; x.fillText('Wish you were here' + (book.name ? ', from ' + book.name : '') + '!', 1015, by + 30);
+    x.fillStyle = '#3a3a3a'; var wish = 'Wish you were here' + (book.name ? ', from ' + book.name : '') + '!'; fit(x, wish, 425, 34, 20, 'italic 600', SERIF); x.fillText(wish, 1015, by + 30);
     x.fillStyle = '#6b5a2e'; x.font = '600 24px ' + SANS; x.fillText(H.name, 1015, 870);
     x.fillStyle = '#b9821a'; x.font = '700 32px ' + SERIF; x.fillText(SITE, 1015, 915);
     return c;
