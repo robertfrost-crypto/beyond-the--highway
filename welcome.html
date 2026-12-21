@@ -106,7 +106,9 @@
   }
   var SAMPLE = {
     agencies: { 'northern-lights': { name: 'People 1st Realty', logo: 'assets/welcome/people1st-logo.webp', accent: '#5b9bb8' } },
-    agents: { sample: { agency: 'northern-lights', name: 'Sam Taylor', title: 'Your Realtor', home: { label: 'Example address, Beacon Hill', lat: 56.6948, lng: -111.3590 }, phone: '(780) 555-0142', email: 'sam@example.com', photo: '',
+    agents: { naomi: { agency: 'northern-lights', name: 'Naomi Smart', title: 'Your Realtor', home: { label: 'Example address, Beacon Hill', lat: 56.6948, lng: -111.3590 }, phone: '(780) 381-3171', email: 'naomi@agentelite.ca', photo: 'assets/welcome/naomi.webp',
+      about: 'Congratulations on your new home! This page has the things most people ask about in the first few weeks.', extra: [], picks: [] },
+      sample: { agency: 'northern-lights', name: 'Sam Taylor', title: 'Your Realtor', home: { label: 'Example address, Beacon Hill', lat: 56.6948, lng: -111.3590 }, phone: '(780) 555-0142', email: 'sam@example.com', photo: '',
       about: 'Congratulations on your new home! This page has the things most people ask about in the first few weeks, plus a few favourites of mine.',
       extra: [{ k: 'Example: furnace filter size', v: 'Add anything a new owner will want to know about this house or this neighbourhood.' }],
       picks: [{ t: 'Example: my go-to plumber', n: 'Add the name and one line about why you trust them.' }, { t: 'Example: my favourite place for a first dinner', n: 'Add your own picks here. They show on your welcome page.' }] } }
@@ -135,7 +137,7 @@
   function saveLocal(patch){ var o = {}; try{ o = JSON.parse(localStorage.getItem('rw_edit_' + id) || '{}') || {}; }catch(e){} Object.keys(patch).forEach(function(k){ o[k] = patch[k]; }); try{ localStorage.setItem('rw_edit_' + id, JSON.stringify(o)); }catch(e){} }
 
   function go(res){
-    var d = res && res.agents && res.agents[id] ? res : (id === 'sample' ? SAMPLE : null);
+    var d = res && res.agents && res.agents[id] ? res : (id === 'sample' || id === 'naomi' ? SAMPLE : null);
     if(!d) return none();
     var a = JSON.parse(JSON.stringify(d.agents[id])), g = d.agencies[a.agency] || { name: '' };
     if(id === 'sample') a = mergeLocal(a);
