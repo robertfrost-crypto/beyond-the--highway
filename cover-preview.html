@@ -10,12 +10,12 @@
 <script src="bk-cover.js"></script>
 <script>
 (function(){
-  var TOTAL = 6, q = new URLSearchParams(location.search), start = Math.max(0, Math.min(TOTAL, +(q.get('done') || 0)));
+  var TOTAL = 20, q = new URLSearchParams(location.search), start = Math.max(0, Math.min(TOTAL, +(q.get('done') || 0)));
   function show(n){ var old = document.querySelector('.bkw'); if(old) old.remove(); document.body.style.overflow = '';
     BKCover.show({ name: 'Beyond the Highway', short: 'Wood Buffalo', l1: 'Welcome to', l2: 'Wood Buffalo', site: 'Fort McMurray, Alberta', caption: 'Rich in heritage, culture and experiences',
       photo: q.get('photo') || 'assets/cards/journey-sunset.webp', mascot: 'assets/nomad-mascot.webp', done: n, total: TOTAL }); }
   var b = document.getElementById('b');
-  for(var i = 0; i <= TOTAL; i++) (function(i){ var x = document.createElement('button'); x.type = 'button'; x.textContent = i + (i === 1 ? ' stop' : ' stops'); x.onclick = function(){ show(i); }; b.appendChild(x); })(i);
+  [0,1,3,5,8,10,12,15,18,20].forEach(function(i){ (function(i){ var x = document.createElement('button'); x.type = 'button'; x.textContent = i + (i === 1 ? ' stop' : ' stops'); x.onclick = function(){ show(i); }; b.appendChild(x); })(i); });
   show(start);
 })();
 </script></body></html>
