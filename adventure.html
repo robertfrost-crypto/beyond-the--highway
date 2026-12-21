@@ -299,37 +299,6 @@ body #nmBtn{display:none!important}
     });
   }
 
-  /* first-visit greeting: the leather book with the hotel on it */
-  var HOTELPHOTO = '';
-  function drawWelcome(img){
-    var W = 1080, Ht = 1440, c = newCanvas(W, Ht), x = c.getContext('2d');
-    leatherBg(x, W, Ht); x.textAlign = 'center'; x.textBaseline = 'alphabetic';
-    x.font = '700 30px ' + SANS; spaced(x, 7); pressed(x, String(H.name).toUpperCase(), W / 2, 132); spaced(x, 0);
-    fit(x, 'Your adventure', W - 260, 124, 60, '700', SERIF); pressed(x, 'Your adventure', W / 2, 272);
-    fit(x, 'begins now', W - 260, 124, 60, '700', SERIF); pressed(x, 'begins now', W / 2, 392);
-    x.fillStyle = 'rgba(255,214,160,.35)'; x.fillRect(W / 2 - 52, 428, 104, 6); x.fillStyle = 'rgba(0,0,0,.55)'; x.fillRect(W / 2 - 52, 425, 104, 5);
-    parchment(x, 112, 490, W - 224, 720, 16);
-    if(img) polaroid(x, img, W / 2, 850, 770, 380, -0.025, 'Welcome to ' + H.name, 80);
-    else { x.fillStyle = '#2b1a0a'; fit(x, 'Welcome to ' + shortName(), W - 340, 80, 40, '700', SERIF); x.fillText('Welcome to ' + shortName(), W / 2, 860); }
-    foil(x, SITE, W / 2, 1306, 56);
-    x.fillStyle = 'rgba(255,214,160,.7)'; x.font = '500 26px ' + SANS; x.fillText('Your stay, one stop at a time', W / 2, 1366);
-    return c;
-  }
-  function showWelcome(){
-    var p = HOTELPHOTO ? loadImg(HOTELPHOTO).catch(function(){ return null; }) : Promise.resolve(null);
-    p.then(function(im){
-      var leaf = el('div', { class: 'leaf' }, [el('div', { class: 'face' }, [drawWelcome(im)]), el('div', { class: 'face back' })]);
-      var stage = el('div', { class: 'stage' }, [leaf]), ov = el('div', { class: 'bkv' }), btn = el('button', { class: 'bk big', type: 'button', text: 'Open' }), done = false;
-      function open(){
-        if(done) return; done = true; book.welcomed = true; save();
-        leaf.classList.add('turned'); ov.style.transition = 'background .6s .35s'; ov.style.background = 'rgba(18,9,3,0)'; btn.style.transition = 'opacity .3s'; btn.style.opacity = 0;
-        setTimeout(function(){ ov.remove(); document.body.style.overflow = ''; }, 1150);
-      }
-      btn.onclick = open; stage.onclick = open;
-      ov.appendChild(stage); ov.appendChild(btn); document.body.appendChild(ov); document.body.style.overflow = 'hidden';
-    });
-  }
-
   /* ---- flip-through book ---- */
   function openBook(list){
     var cvs = list.filter(function(p){ return p.kind === 'cover' || p.kind === 'page'; }).map(function(p){ return p.canvas; }); cvs.push(drawBack());
@@ -472,9 +441,8 @@ body #nmBtn{display:none!important}
     var c = cards.filter(function(x){ return x && x.id === h.cardId; })[0] || {};
     STOPS = (Array.isArray(c.picks) ? c.picks : []).map(function(t){ return String(t || '').trim(); }).filter(Boolean);
     if(res[2] && typeof res[2] === 'object'){ book = res[2]; book.stops = book.stops || {}; }
-    HOTELPHOTO = c.photo || '';
     document.title = shortName() + ' adventure book';
-    render().then(function(){ if(!book.welcomed || /[?&]welcome=1/.test(location.search)) showWelcome(); });
+    render();
   }).catch(none);
 })();
 </script>
