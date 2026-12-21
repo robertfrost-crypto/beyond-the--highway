@@ -81,7 +81,7 @@ body #nmBtn{display:none!important}
   var CITY = (window.BTHC && BTHC.cfg && BTHC.cfg.name) || 'Fort McMurray';
   var SITE = 'doorstepquest.com';
   var COORDS = {};
-  var H = null, STOPS = [], book = { name: '', cover: '', coverDate: '', stops: {} };
+  var H = null, PHOTO = '', STOPS = [], book = { name: '', cover: '', coverDate: '', stops: {} };
   var mem = {}; // fallback if the phone will not let us keep files
 
   function none(){ root.innerHTML = '<p class="amsg">This adventure book is not set up yet.</p>'; }
@@ -300,6 +300,36 @@ body #nmBtn{display:none!important}
     });
   }
 
+  /* ---- preview: the book as it will look, with the hotel photo standing in until guests add their own ---- */
+  function stampSample(c){
+    var x = c.getContext('2d'), W = c.width, Ht = c.height;
+    x.save(); x.translate(W / 2, Ht * 0.56); x.rotate(-0.32); x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.font = '700 104px ' + SANS; spaced(x, 14); var tw = x.measureText('SAMPLE').width;
+    x.lineWidth = 9; x.strokeStyle = 'rgba(176,58,38,.6)'; x.fillStyle = 'rgba(176,58,38,.62)';
+    rrect(x, -tw / 2 - 40, -88, tw + 80, 176, 22); x.stroke(); x.fillText('SAMPLE', 6, 6);
+    x.restore(); return c;
+  }
+  function previewList(){
+    var src = PHOTO || samplePhoto(shortName()), items = [], p = loadImg(src).catch(function(){ return loadImg(samplePhoto(shortName())); });
+    return p.then(function(def){
+      var anySample = false, now = new Date().toISOString();
+      function real(src2){ return loadImg(src2); }
+      var seq = Promise.resolve();
+      seq = seq.then(function(){ return book.cover ? real(book.cover) : null; }).then(function(im){
+        if(im) items.push({ kind: 'cover', canvas: drawCover(im), sample: false });
+        else { anySample = true; items.push({ kind: 'cover', canvas: stampSample(drawCover(def)), sample: true }); }
+      });
+      STOPS.forEach(function(t, i){
+        seq = seq.then(function(){ var s = book.stops[t]; return s && s.photo ? real(s.photo) : null; }).then(function(im){
+          var s = book.stops[t];
+          if(im) items.push({ kind: 'page', canvas: drawPage(im, t, i + 1, s.date, s.note), sample: false });
+          else { anySample = true; items.push({ kind: 'page', canvas: stampSample(drawPage(def, t, i + 1, now, 'Your own photo and note go on this page.')), sample: true }); }
+        });
+      });
+      return seq.then(function(){ return { list: items, anySample: anySample }; });
+    });
+  }
+
   /* ---- flip-through book ---- */
   function openBook(list){
     var cvs = list.filter(function(p){ return p.kind === 'cover' || p.kind === 'page'; }).map(function(p){ return p.canvas; }); cvs.push(drawBack());
@@ -370,7 +400,8 @@ body #nmBtn{display:none!important}
   }
 
   function render(){
-    return pages().then(function(list){
+    return Promise.all([pages(), previewList()]).then(function(rr0){
+      var list = rr0[0], pv = rr0[1];
       var byKey = {}; list.forEach(function(p){ byKey[p.key] = p; });
       root.innerHTML = '';
       root.appendChild(el('a', { class: 'aback', href: 'hotel.html?h=' + encodeURIComponent(id), text: '\u2190 Back to ' + H.name }));
@@ -379,6 +410,13 @@ body #nmBtn{display:none!important}
         el('h1', { text: 'Your ' + shortName() + ' adventure book' }),
         el('p', { text: 'Collect a photo at each stop. Every photo goes into your book and becomes a postcard you can send to a friend.' })
       ]));
+
+      /* book preview */
+      var pc = el('div', { class: 'acard' }, [el('span', { class: 'astep', text: 'Preview' }), el('h2', { text: 'Your book so far' })]);
+      pc.appendChild(el('p', { class: 'sub', text: pv.anySample ? 'This is how your book will look. Pages marked Sample use a photo of the hotel until you add your own.' : 'Every page now has your own photo.' }));
+      var pcv = el('div', { class: 'apage' }); var pcc = newCanvas(pv.list[0].canvas.width, pv.list[0].canvas.height); pcc.getContext('2d').drawImage(pv.list[0].canvas, 0, 0); pcv.appendChild(pcc); pc.appendChild(pcv);
+      pc.appendChild(el('div', { class: 'abtns' }, [el('button', { class: 'abtn gold', type: 'button', text: 'Flip through the book', onclick: function(){ openBook(pv.list); } })]));
+      root.appendChild(pc);
 
       /* name */
       var nm = el('input', { class: 'aname', type: 'text', maxlength: '24', placeholder: 'Your first name', autocomplete: 'given-name', value: book.name || '' });
@@ -390,8 +428,6 @@ body #nmBtn{display:none!important}
       var cc = el('div', { class: 'acard' }, [el('span', { class: 'astep', text: 'Page one' }), el('h2', { text: 'The cover' })]);
       if(book.cover && byKey.cover){
         cc.appendChild(el('p', { class: 'sub', text: 'Looking good. Your book is started.' }));
-        var cv = el('div', { class: 'apage' }); cv.appendChild(byKey.cover.canvas); cc.appendChild(cv);
-        cc.appendChild(el('div', { class: 'abtns' }, [el('button', { class: 'abtn gold', type: 'button', text: 'Open my book', onclick: function(){ pages().then(openBook); } })]));
         var rr = el('div', { class: 'arow' });
         var rl = el('label', { class: 'alink' }, [document.createTextNode('Retake the selfie')]);
         var ri = el('input', { type: 'file', accept: 'image/*', capture: 'user' }); ri.onchange = function(){ var f = ri.files && ri.files[0]; if(f) readPhoto(f).then(setCover).catch(function(){ toast('That photo would not open.'); }); };
@@ -465,6 +501,7 @@ body #nmBtn{display:none!important}
     if(!h || !h.name) return none();
     H = h;
     var c = cards.filter(function(x){ return x && x.id === h.cardId; })[0] || {};
+    PHOTO = c.photo || '';
     STOPS = (Array.isArray(c.picks) ? c.picks : []).map(function(t){ return String(t || '').trim(); }).filter(Boolean);
     if(res[2] && typeof res[2] === 'object'){ book = res[2]; book.stops = book.stops || {}; }
     (Array.isArray(res[3]) ? res[3] : []).forEach(function(p){
