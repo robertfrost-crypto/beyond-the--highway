@@ -57,12 +57,19 @@
     [[-6.6, -15.5, 2.6], [-3.2, -19, 3], [.4, -20, 3], [3.8, -19, 3], [7, -16, 2.6]].forEach(function(t){ x.beginPath(); x.arc(t[0], t[1], t[2], 0, 7); x.fill(); });
     x.restore();
   }
-  function trail(x, W, y, done, total){
+  function trail(x, W, y, done, total, sprite){
     var x0 = 190, x1 = W - 190, px = function(i){ return x0 + (x1 - x0) * (i / total); };
     x.save(); x.setLineDash([14, 12]); x.lineCap = 'round'; x.lineWidth = 4; x.strokeStyle = 'rgba(211,174,114,.5)'; x.beginPath(); x.moveTo(x0, y); x.lineTo(x1, y); x.stroke(); x.restore();
     for(var i = 0; i <= total; i++){
       var on = i <= done; x.beginPath(); x.arc(px(i), y, i === 0 ? 14 : 12, 0, 7);
       if(on){ x.fillStyle = '#d9a93e'; x.fill(); x.lineWidth = 3; x.strokeStyle = '#26140a'; x.stroke(); } else { x.fillStyle = 'rgba(0,0,0,.35)'; x.fill(); x.lineWidth = 3; x.strokeStyle = '#d3ae72'; x.stroke(); }
+    }
+    if(sprite){
+      if(done > 0){ x.save(); x.lineCap = 'round'; x.lineWidth = 5; x.strokeStyle = '#d9a93e'; x.beginPath(); x.moveTo(x0, y); x.lineTo(px(done), y); x.stroke(); x.restore(); }
+      var fr = (done > 0 && done < total) ? 0 : 3, h = 108, w = h * 0.75, cxn = px(done) + (done > 0 && done < total ? 6 : 0);
+      x.save(); x.fillStyle = 'rgba(0,0,0,.4)'; x.beginPath(); x.ellipse(cxn, y + 14, w * .36, 7, 0, 0, 7); x.fill(); x.restore();
+      x.drawImage(sprite, fr * 210, 0, 210, 280, cxn - w / 2, y + 14 - h, w, h);
+      return;
     }
     var stop = px(done) - 26, k = 0;
     if(done === 0){ print(x, x0 + 50, y, false, 1, 1.8); }
@@ -77,11 +84,11 @@
     fit(x, L2, W - 260, 124, 60, '700', SERIF); pressed(x, L2, W / 2, 392);
     x.fillStyle = 'rgba(255,214,160,.35)'; x.fillRect(W / 2 - 52, 428, 104, 6); x.fillStyle = 'rgba(0,0,0,.55)'; x.fillRect(W / 2 - 52, 425, 104, 5);
     var tp = o.total > 0, dn = Math.min(o.done || 0, o.total || 0);
-    parchment(x, 112, 490, W - 224, tp ? 660 : 720, 16);
-    if(img) polaroid(x, img, W / 2, tp ? 820 : 850, 770, 380, -0.025, o.caption || ('Welcome to ' + o.name), 80, o.contain);
-    else { x.fillStyle = '#2b1a0a'; var t = 'Welcome to ' + o.short; fit(x, t, W - 340, 80, 40, '700', SERIF); x.fillText(t, W / 2, tp ? 830 : 860); }
-    foil(x, o.site, W / 2, tp ? 1226 : 1306, 56);
-    if(tp) trail(x, W, 1298, dn, o.total);
+    var sp = o._sprite || null; parchment(x, 112, 490, W - 224, tp ? (sp ? 620 : 660) : 720, 16);
+    if(img) polaroid(x, img, W / 2, tp ? (sp ? 798 : 820) : 850, 770, 380, -0.025, o.caption || ('Welcome to ' + o.name), 80, o.contain);
+    else { x.fillStyle = '#2b1a0a'; var t = 'Welcome to ' + o.short; fit(x, t, W - 340, 80, 40, '700', SERIF); x.fillText(t, W / 2, tp ? (sp ? 808 : 830) : 860); }
+    foil(x, o.site, W / 2, tp ? (sp ? 1182 : 1226) : 1306, 56);
+    if(tp) trail(x, W, 1298, dn, o.total, sp);
     x.fillStyle = 'rgba(255,214,160,.75)'; x.font = '500 28px ' + SANS;
     x.fillText(!tp ? (o.tag || 'Your stay, one stop at a time') : dn >= o.total ? (o.total === 1 ? 'Your stop is collected. Well done!' : 'All ' + o.total + ' stops collected. Well done!') : dn === 0 ? 'Your trail starts here. ' + o.total + (o.total === 1 ? ' stop' : ' stops') + ' to find' : dn + ' of ' + o.total + (o.total === 1 ? ' stop' : ' stops') + ' on your adventure', W / 2, tp ? 1362 : 1366);
     return c;
@@ -119,7 +126,8 @@
       setTimeout(function(){ ov.remove(); document.body.style.overflow = ''; if(o.onOpen) o.onOpen(); }, 1150);
     }
     var p = o.photo ? loadImg(o.photo).catch(function(){ return null; }) : Promise.resolve(null);
-    p.then(function(im){
+    var sp0 = o.mascot ? loadImg(o.mascot).catch(function(){ return null; }) : Promise.resolve(null);
+    Promise.all([p, sp0]).then(function(r){ var im = r[0]; o._sprite = r[1];
       leaf = document.createElement('div'); leaf.className = 'bkw-leaf';
       var f = document.createElement('div'); f.className = 'bkw-face'; f.appendChild(draw(o, im));
       var b = document.createElement('div'); b.className = 'bkw-face back'; leaf.appendChild(f); leaf.appendChild(b); stage.appendChild(leaf);
