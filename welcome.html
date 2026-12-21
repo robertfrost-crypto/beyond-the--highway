@@ -128,6 +128,7 @@
   function mergeLocal(a){
     var o = {}; try{ o = JSON.parse(localStorage.getItem('rw_edit_' + id) || '{}') || {}; }catch(e){}
     ['phone','email','about','photo'].forEach(function(k){ if(o[k] != null && o[k] !== '') a[k] = o[k]; });
+    if(o.home && o.home.lat && o.home.lng) a.home = o.home;
     if(o.logo) a._logo = o.logo;
     if(Array.isArray(o.extra)) a.extra = (a.extra || []).concat(o.extra);
     if(Array.isArray(o.picks)) a.picks = (a.picks || []).concat(o.picks);
@@ -177,6 +178,7 @@
       '<a class="htile" data-track="tile-cafes" style="background-image:url(assets/tiles/cafes.webp)" href="places.html?cat=' + encodeURIComponent('Caf\u00e9s') + '"><b>Caf\u00e9s</b><small>Coffee and a bite</small></a>' +
       '<a class="htile" data-track="tile-gems" style="background-image:url(assets/tiles/hidden-gems.webp)" href="hidden-gems.html"><b>Hidden Gems</b><small>Local stories and spots</small></a>' +
       '<a class="htile" data-track="tile-things" style="background-image:url(assets/tiles/attractions.webp)" href="places.html"><b>Things to do</b><small>Parks, trails, fun</small></a></div>' +
+      (a.home && a.home.lat && a.home.lng ? '<a class="hbtn" data-track="back" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(a.home.lat + ',' + a.home.lng) + '">\ud83e\udded Take me back home</a>' : '') + '<a class="hbtn" data-track="bus" href="bus.html">\ud83d\ude8f Find a bus stop</a>' +
       '<a class="hbtn" data-track="see-all" href="index.html">See everything in Beyond the Highway</a>' +
       '<button type="button" class="hbtn" id="rAsk" style="background:linear-gradient(#f1f6ff,#c9d9ff);color:#000;border:2.5px solid #1c3aa9;box-shadow:0 5px 0 #1c3aa9;margin-top:16px">Ask anything about Fort McMurray</button>';
     var samp = id === 'sample' ? '<div class="rsamp"><b>This is a sample page</b> for a made-up agency and agent. A real page carries the agency logo and colour, the agent\'s photo and phone, and the agent\'s own additions.<br><button type="button" id="rEdit">Try customizing it</button><div id="rEdPane"></div></div>' : '';
@@ -214,6 +216,7 @@
     p.innerHTML = '<div class="ed"><h3>Make it yours</h3>' +
       '<label>Phone</label><input id="eP" type="tel" value="' + esc(A.phone || '') + '">' +
       '<label>Email</label><input id="eE" type="email" value="' + esc(A.email || '') + '">' +
+      '<label>The home address</label><input id="eH" type="text" autocomplete="street-address" value="' + esc((A.home && A.home.label) || '') + '" placeholder="For example: 8453 Franklin Avenue"><p class="tiny" id="eHm">Set once for each sale. This is where the map and the Take me back button point. The new owner cannot change it.</p>' +
       '<label>A short welcome message</label><textarea id="eA" rows="3">' + esc(A.about || '') + '</textarea>' +
       '<label>Your photo</label><input id="eF" type="file" accept="image/*">' +
       '<label>Your agency logo</label><input id="eL" type="file" accept="image/*">' +
@@ -227,7 +230,13 @@
     var photo = null, logo = null;
     document.getElementById('eF').onchange = function(){ var f = this.files && this.files[0]; if(f) readImg(f, 500).then(function(d){ photo = d; }); };
     document.getElementById('eL').onchange = function(){ var f = this.files && this.files[0]; if(f) readImg(f, 600).then(function(d){ logo = d; }); };
-    document.getElementById('eS1').onclick = function(){ var o = { phone: document.getElementById('eP').value.trim(), email: document.getElementById('eE').value.trim(), about: document.getElementById('eA').value.trim() }; if(photo) o.photo = photo; if(logo) o.logo = logo; saveLocal(o); location.href = 'welcome.html?r=' + id + '&welcome=0'; };
+    document.getElementById('eS1').onclick = function(){ var addr = document.getElementById('eH').value.trim(), hm = document.getElementById('eHm'), cur = (A.home && A.home.label) || ''; var go = function(home){ var o = { phone: document.getElementById('eP').value.trim(), email: document.getElementById('eE').value.trim(), about: document.getElementById('eA').value.trim() }; if(photo) o.photo = photo; if(logo) o.logo = logo; if(home) o.home = home; saveLocal(o); location.href = 'welcome.html?r=' + id + '&welcome=0'; };
+      if(!addr || addr === cur){ go(null); return; }
+      hm.textContent = 'Finding that address';
+      fetch('https://api.mapbox.com/geocoding/v5/mapbox.places/' + encodeURIComponent(addr) + '.json?country=ca&limit=1&types=address,poi&bbox=-112.3,56.3,-110.6,57.2&proximity=-111.38,56.73&access_token=pk.eyJ1IjoiYmV5b25kdGhlaHd5IiwiYSI6ImNtczkwOXh0azBqbmsyeHB4NHNqanA1dG8ifQ.-kQIDXdfDz9OYH-J-nhvIA')
+        .then(function(r){ return r.json(); }).then(function(j){ var f = j && j.features && j.features[0]; if(!f){ hm.textContent = 'We could not find that address in Fort McMurray. Check the spelling and try again.'; return; } go({ label: f.place_name.replace(/, Canada$/, ''), lat: f.center[1], lng: f.center[0] }); })
+        .catch(function(){ hm.textContent = 'The address search is not available right now. Try again in a moment.'; });
+    };
     document.getElementById('eS2').onclick = function(){ var k = document.getElementById('eK').value.trim(), v = document.getElementById('eV').value.trim(); if(!k || !v) return; var o = {}; try{ o = JSON.parse(localStorage.getItem('rw_edit_' + id) || '{}') || {}; }catch(e){} o.extra = (o.extra || []).concat([{ k: k, v: v }]); saveLocal({ extra: o.extra }); location.href = 'welcome.html?r=' + id + '&welcome=0'; };
     document.getElementById('eS3').onclick = function(){ var t = document.getElementById('eT').value.trim(), n = document.getElementById('eN').value.trim(); if(!t) return; var o = {}; try{ o = JSON.parse(localStorage.getItem('rw_edit_' + id) || '{}') || {}; }catch(e){} o.picks = (o.picks || []).concat([{ t: t, n: n }]); saveLocal({ picks: o.picks }); location.href = 'welcome.html?r=' + id + '&welcome=0'; };
     document.getElementById('eR').onclick = function(){ try{ localStorage.removeItem('rw_edit_' + id); }catch(e){} location.href = 'welcome.html?r=' + id + '&welcome=0'; };
@@ -244,7 +253,6 @@
   var NB_ICON = { 'Schools':'\ud83c\udfeb','Parks & Playgrounds':'\ud83c\udf33','Spray Parks':'\ud83d\udca6','Skate Parks':'\ud83d\udef9','Outdoor Rinks':'\u26f8\ufe0f','Restaurants':'\ud83c\udf5c','Fast Food':'\ud83c\udf54','Pizza & Donair':'\ud83c\udf55','Fine Dining':'\ud83c\udf77','Caf\u00e9s':'\u2615','Grocery Stores':'\ud83d\uded2','Pharmacies':'\ud83d\udc8a','Convenience Stores':'\ud83c\udfea','Gas Stations':'\u26fd','Banks & ATMs':'\ud83c\udfe6','Hospital & Health':'\ud83c\udfe5','Trails':'\ud83e\udd7e','Museums':'\ud83c\udfdb\ufe0f','Family Fun':'\ud83c\udfa0','Art & Galleries':'\ud83c\udfa8' };
   function dist(a, b, c, d){ var R = 6371000, r = Math.PI / 180, x = (c - a) * r, y = (d - b) * r, q = Math.sin(x / 2) * Math.sin(x / 2) + Math.cos(a * r) * Math.cos(c * r) * Math.sin(y / 2) * Math.sin(y / 2); return 2 * R * Math.atan2(Math.sqrt(q), Math.sqrt(1 - q)); }
   function nbHtml(h){ return '<div class="hcard nbcard"><h2>Around this home</h2><p class="hint">' + esc(h.label || 'Your new neighbourhood') + '. Everything we have listed nearby.</p>' +
-    '<form class="nbform" id="nbForm"><input id="nbAddr" type="text" autocomplete="street-address" placeholder="Type an address, like 8453 Franklin Avenue"><button type="submit" class="nbgo">Search</button></form><p class="nbnote" id="nbMsg"></p>' +
     '<div class="nbtop nbseg"><button type="button" data-r="500">500 m</button><button type="button" data-r="1000" class="on">1 km</button></div>' +
     '<button type="button" class="nball" id="nbAll">Show everything on the map</button><div id="nbMap"></div><div id="nbList"><p class="hint">Loading what is nearby</p></div>' +
     '<p class="nbnote">Distances are as the crow flies. Listings come from Beyond the Highway.</p></div>'; }
@@ -283,7 +291,7 @@
     document.querySelectorAll('.nbseg button').forEach(function(bt){ bt.onclick = function(){ document.querySelectorAll('.nbseg button').forEach(function(x){ x.classList.remove('on'); }); bt.classList.add('on'); R = +bt.getAttribute('data-r'); render(); }; });
 
     var NBTOKEN = 'pk.eyJ1IjoiYmV5b25kdGhlaHd5IiwiYSI6ImNtczkwOXh0azBqbmsyeHB4NHNqanA1dG8ifQ.-kQIDXdfDz9OYH-J-nhvIA';
-    document.getElementById('nbForm').onsubmit = function(ev){
+    var nbF = document.getElementById('nbForm'); if(nbF) nbF.onsubmit = function(ev){
       ev.preventDefault(); var q = document.getElementById('nbAddr').value.trim(), msg = document.getElementById('nbMsg'); if(!q) return;
       msg.textContent = 'Searching';
       fetch('https://api.mapbox.com/geocoding/v5/mapbox.places/' + encodeURIComponent(q) + '.json?country=ca&limit=1&types=address,poi&bbox=-112.3,56.3,-110.6,57.2&proximity=-111.38,56.73&access_token=' + NBTOKEN)
