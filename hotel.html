@@ -39,6 +39,8 @@
 .hpow a{color:var(--ink-soft);font-weight:700}
 body #nmBtn{display:none!important}
 .hmsg{margin:40px 0;text-align:center;color:var(--ink-soft)}
+.hclose{display:inline-flex;align-items:center;gap:7px;background:#2a1a0c;color:#e8c98a;border:1px solid #d3ae72;border-radius:999px;padding:8px 14px;font:700 13px system-ui,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.hclose svg{width:16px;height:16px}
 </style>
 </head>
 <body class="bth">
@@ -83,12 +85,18 @@ body #nmBtn{display:none!important}
           return '<div class="hrow"><b style="text-transform:none;letter-spacing:0;font-size:15px;color:var(--ink)">' + esc(i.name) + (!menu.hidePrices && i.price ? ' &middot; ' + esc(i.price) : '') + '</b>' + (i.desc ? esc(i.desc) : '') + '</div>'; }).join(''); }).join('') + '</details></div>';
     }
     var hasPicks = Array.isArray(c.picks) && c.picks.some(function(t){ return String(t || '').trim(); });
+    var picksList = (Array.isArray(c.picks) ? c.picks : []).map(function(t){ return String(t || '').trim(); }).filter(Boolean);
+    var demo = /[?&]demo=1/.test(location.search);
+    var offers = (Array.isArray(c.offers) ? c.offers : []).filter(function(o){ return o && o.place && o.text; });
+    if(demo && !offers.length && picksList.length) offers = [{ place: picksList[0], text: 'Sample offer: a free half portion of soup' }];
     var pShort = String(h.short || h.name || 'Our').slice(0, 40), picksTile = hasPicks ? '<a class="htile" data-track="tile-picks" style="grid-column:1/-1;min-height:130px;background-image:url(assets/tiles/stay.webp)" href="places.html?picks=' + encodeURIComponent(id) + '&from=' + encodeURIComponent(id) + '"><b>' + esc(pShort + (/s$/i.test(pShort) ? "'" : "'s")) + ' Top Picks</b><small>Chosen by our team, with a map</small></a>' : '';
-    root.innerHTML = head +
+    var closeHtml = '<div style="text-align:right;margin-top:6px"><button type="button" class="hclose" id="hClose"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2z"/><path d="M4 20a2 2 0 0 0 2 2h13"/></svg>Close the book</button></div>';
+    var couponHtml = offers.length ? '<div class="hcard" style="text-align:center"><h2>Coupon offers</h2><p style="margin:0 0 12px;font-size:15px;line-height:1.45;color:var(--ink-soft)">Free treats from places near ' + esc(pShort) + '. Show the coupon to the staff when you get there.</p><a class="hbtn main" data-track="coupon-offers" style="background:linear-gradient(#f7d77a,#f2b134);color:#2a1d00;border:2px solid #d9a02a;box-shadow:0 3px 0 #b9821a" href="hotel-offers.html?h=' + encodeURIComponent(id) + (demo ? '&demo=1' : '') + '">See the coupon offers</a></div>' : '';
+    root.innerHTML = closeHtml + head +
       bookHtml +
       (c.about ? '<div class="hcard"><p style="margin:0;font-size:15px;line-height:1.5;color:var(--ink)">' + esc(c.about) + '</p></div>' : '') +
       '<div class="hcard"><h2>About your stay</h2>' + rows2.map(function(a){ return '<div class="hrow"><b>' + esc(a.k) + '</b>' + esc(a.v) + '</div>'; }).join('') + '</div>' + menuHtml +
-      '<div class="hcard" style="text-align:center"><h2>Your ' + esc(pShort) + ' adventure book</h2><p style="margin:0 0 12px;font-size:15px;line-height:1.45;color:var(--ink-soft)">Start with a selfie on the doorstep, then collect a photo at each stop. Keep your own scrapbook of the stay.</p><a class="hbtn main" data-track="adventure-book" style="background:linear-gradient(#f7d77a,#f2b134);color:#2a1d00;border:2px solid #d9a02a;box-shadow:0 3px 0 #b9821a" href="adventure.html?h=' + encodeURIComponent(id) + '">Start my adventure book</a></div>' +
+      '<div class="hcard" style="text-align:center"><h2>Your ' + esc(pShort) + ' adventure book</h2><p style="margin:0 0 12px;font-size:15px;line-height:1.45;color:var(--ink-soft)">Start with a selfie on the doorstep, then collect a photo at each stop. Keep your own scrapbook of the stay.</p><a class="hbtn main" data-track="adventure-book" style="background:linear-gradient(#f7d77a,#f2b134);color:#2a1d00;border:2px solid #d9a02a;box-shadow:0 3px 0 #b9821a" href="adventure.html?h=' + encodeURIComponent(id) + '">Start my adventure book</a></div>' + couponHtml +
       '<h2 class="hsec">Explore nearby</h2><div class="htiles">' + picksTile +
         '<a class="htile" data-track="tile-gems" style="background-image:url(assets/tiles/hidden-gems.webp)" href="hidden-gems.html?from=' + encodeURIComponent(id) + '"><b>Hidden Gems</b><small>Local stories and spots</small></a>' +
         '<a class="htile" data-track="tile-cafes" style="background-image:url(assets/tiles/cafes.webp)" href="places.html?cat=' + encodeURIComponent('Caf\u00e9s') + '&from=' + encodeURIComponent(id) + '"><b>Caf\u00e9s</b><small>Coffee and a bite</small></a>' +
@@ -96,9 +104,14 @@ body #nmBtn{display:none!important}
         '<a class="htile" data-track="tile-attractions" style="background-image:url(assets/tiles/attractions.webp)" href="places.html?from=' + encodeURIComponent(id) + '"><b>Attractions</b><small>Things to do</small></a></div>' +
       '<div class="hbtns"><button type="button" class="hbtn alt" id="hAsk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>Ask anything about Fort McMurray<br><span style="font-weight:600;font-size:15px">What\'s on right now and what\'s close by</span></button></div>';
     document.getElementById('hAsk').onclick = function(){ var b = document.getElementById('nmBtn'); if(b) b.click(); };
+    function showCover(){
+      return window.BKCover ? BKCover.progress(id, picksList).then(function(p){ BKCover.show({ name: h.name, short: h.short || h.name, site: 'doorstepquest.com', photo: c.photo || '', done: p.done, total: p.total }); }) : null;
+    }
+    document.getElementById('hClose').onclick = function(){ try{ localStorage.setItem('dq_cover_' + id, String(Date.now())); }catch(e){} window.scrollTo(0, 0); showCover(); };
     try{
-      var wf = /[?&]welcome=1/.test(location.search), wskip = /[?&]welcome=0/.test(location.search), wkey = 'dq_welcome_' + id;
-      if(window.BKCover && !wskip && (wf || !sessionStorage.getItem(wkey))){ sessionStorage.setItem(wkey, '1'); BKCover.show({ name: h.name, short: h.short || h.name, site: 'doorstepquest.com', photo: c.photo || '' }); }
+      var wf = /[?&]welcome=1/.test(location.search), wskip = /[?&]welcome=0/.test(location.search), wkey = 'dq_cover_' + id, last = 0;
+      try{ last = +localStorage.getItem(wkey) || 0; }catch(e){}
+      if(!wskip && (wf || !last || Date.now() - last > 30 * 60 * 1000)){ try{ localStorage.setItem(wkey, String(Date.now())); }catch(e){} showCover(); }
     }catch(e){}
   }).catch(none);
 })();

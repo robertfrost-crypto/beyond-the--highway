@@ -49,6 +49,24 @@
     x.fillStyle = '#4a3418'; x.textAlign = 'center'; fit(x, caption, wd - 60, 34, 20, 'italic 600', SERIF); x.fillText(caption, 0, hg / 2 - 32);
     x.restore();
   }
+  function print(x, cx, cy, flip, a, sc){
+    x.save(); x.translate(cx, cy); x.rotate(Math.PI / 2); x.scale(flip ? -sc : sc, sc); x.globalAlpha = a; x.fillStyle = '#e6c26a';
+    x.beginPath(); x.ellipse(0, -1, 8.5, 11, 0, 0, 7); x.fill();
+    x.beginPath(); x.ellipse(0, 15, 6, 7.5, 0, 0, 7); x.fill();
+    [[-6.6, -15.5, 2.6], [-3.2, -19, 3], [.4, -20, 3], [3.8, -19, 3], [7, -16, 2.6]].forEach(function(t){ x.beginPath(); x.arc(t[0], t[1], t[2], 0, 7); x.fill(); });
+    x.restore();
+  }
+  function trail(x, W, y, done, total){
+    var x0 = 190, x1 = W - 190, px = function(i){ return x0 + (x1 - x0) * (i / total); };
+    x.save(); x.setLineDash([14, 12]); x.lineCap = 'round'; x.lineWidth = 4; x.strokeStyle = 'rgba(211,174,114,.5)'; x.beginPath(); x.moveTo(x0, y); x.lineTo(x1, y); x.stroke(); x.restore();
+    for(var i = 0; i <= total; i++){
+      var on = i <= done; x.beginPath(); x.arc(px(i), y, i === 0 ? 14 : 12, 0, 7);
+      if(on){ x.fillStyle = '#d9a93e'; x.fill(); x.lineWidth = 3; x.strokeStyle = '#26140a'; x.stroke(); } else { x.fillStyle = 'rgba(0,0,0,.35)'; x.fill(); x.lineWidth = 3; x.strokeStyle = '#d3ae72'; x.stroke(); }
+    }
+    var stop = px(done) - 26, k = 0;
+    if(done === 0){ print(x, x0 + 50, y, false, 1, 1.8); }
+    else { for(var cx = x0 + 50; cx <= stop; cx += 96, k++){ var last = cx + 96 > stop; print(x, cx, y + (k % 2 ? 8 : -8), k % 2 === 1, last ? 1 : .6, last ? 1.8 : 1.6); } }
+  }
   function draw(o, img){
     var W = 1080, Ht = 1440, c = newCanvas(W, Ht), x = c.getContext('2d');
     leatherBg(x, W, Ht); x.textAlign = 'center'; x.textBaseline = 'alphabetic';
@@ -56,11 +74,14 @@
     fit(x, 'Your adventure', W - 260, 124, 60, '700', SERIF); pressed(x, 'Your adventure', W / 2, 272);
     fit(x, 'begins now', W - 260, 124, 60, '700', SERIF); pressed(x, 'begins now', W / 2, 392);
     x.fillStyle = 'rgba(255,214,160,.35)'; x.fillRect(W / 2 - 52, 428, 104, 6); x.fillStyle = 'rgba(0,0,0,.55)'; x.fillRect(W / 2 - 52, 425, 104, 5);
-    parchment(x, 112, 490, W - 224, 720, 16);
-    if(img) polaroid(x, img, W / 2, 850, 770, 380, -0.025, 'Welcome to ' + o.name, 80);
-    else { x.fillStyle = '#2b1a0a'; var t = 'Welcome to ' + o.short; fit(x, t, W - 340, 80, 40, '700', SERIF); x.fillText(t, W / 2, 860); }
-    foil(x, o.site, W / 2, 1306, 56);
-    x.fillStyle = 'rgba(255,214,160,.7)'; x.font = '500 26px ' + SANS; x.fillText('Your stay, one stop at a time', W / 2, 1366);
+    var tp = o.total > 0, dn = Math.min(o.done || 0, o.total || 0);
+    parchment(x, 112, 490, W - 224, tp ? 660 : 720, 16);
+    if(img) polaroid(x, img, W / 2, tp ? 820 : 850, 770, 380, -0.025, 'Welcome to ' + o.name, 80);
+    else { x.fillStyle = '#2b1a0a'; var t = 'Welcome to ' + o.short; fit(x, t, W - 340, 80, 40, '700', SERIF); x.fillText(t, W / 2, tp ? 830 : 860); }
+    foil(x, o.site, W / 2, tp ? 1226 : 1306, 56);
+    if(tp) trail(x, W, 1298, dn, o.total);
+    x.fillStyle = 'rgba(255,214,160,.75)'; x.font = '500 28px ' + SANS;
+    x.fillText(!tp ? 'Your stay, one stop at a time' : dn >= o.total ? (o.total === 1 ? 'Your stop is collected. Well done!' : 'All ' + o.total + ' stops collected. Well done!') : dn === 0 ? 'Your trail starts here. ' + o.total + (o.total === 1 ? ' stop' : ' stops') + ' to find' : dn + ' of ' + o.total + (o.total === 1 ? ' stop' : ' stops') + ' on your adventure', W / 2, tp ? 1362 : 1366);
     return c;
   }
   var cssDone = false;
@@ -78,11 +99,16 @@
       '.bkw-open{margin-top:22px;background:linear-gradient(#d3ae72,#a9803f);color:#26140a;border:0;border-radius:12px;padding:15px 70px;font:700 21px system-ui,sans-serif;cursor:pointer;outline:none;-webkit-tap-highlight-color:transparent;box-shadow:0 4px 0 #7a5a24,0 10px 20px rgba(0,0,0,.4)}.bkw-open:focus,.bkw-open:focus-visible{outline:none}';
     document.head.appendChild(s);
   }
-  window.BKCover = { show: function(o){
+  function readBook(id){ return new Promise(function(res){ try{ var r = indexedDB.open('dq-adventure', 1); r.onupgradeneeded = function(){ r.result.createObjectStore('kv'); }; r.onsuccess = function(){ try{ var q = r.result.transaction('kv').objectStore('kv').get('book:' + id); q.onsuccess = function(){ res(q.result || null); }; q.onerror = function(){ res(null); }; }catch(e){ res(null); } }; r.onerror = function(){ res(null); }; }catch(e){ res(null); } }); }
+  window.BKCover = { progress: function(id, picks){
+    picks = (picks || []).map(function(t){ return String(t || '').trim(); }).filter(Boolean);
+    return readBook(id).then(function(b){ var n = 0; if(b && b.stops) picks.forEach(function(t){ var s = b.stops[t]; if(s && (s.checked || s.photo)) n++; }); return { done: n, total: picks.length }; });
+  }, show: function(o){
+    if(document.querySelector('.bkw')) return;
     css();
     var ov = document.createElement('div'); ov.className = 'bkw';
     var stage = document.createElement('div'); stage.className = 'bkw-stage';
-    var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'bkw-open'; btn.textContent = 'Open'; btn.style.visibility = 'hidden';
+    var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'bkw-open'; btn.textContent = o.done > 0 ? 'Continue my adventure' : 'Open'; if(o.done > 0) btn.style.padding = '15px 34px'; btn.style.visibility = 'hidden';
     ov.appendChild(stage); ov.appendChild(btn); document.body.appendChild(ov); document.body.style.overflow = 'hidden';
     var leaf = null, done = false;
     function open(){
