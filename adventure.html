@@ -80,6 +80,7 @@ body #nmBtn{display:none!important}
   var demo = /[?&]demo=1/.test(location.search);
   var CITY = (window.BTHC && BTHC.cfg && BTHC.cfg.name) || 'Fort McMurray';
   var SITE = 'doorstepquest.com';
+  var COORDS = {};
   var H = null, STOPS = [], book = { name: '', cover: '', coverDate: '', stops: {} };
   var mem = {}; // fallback if the phone will not let us keep files
 
@@ -342,8 +343,31 @@ body #nmBtn{display:none!important}
     return box;
   }
   function setCover(d){ book.cover = d; book.coverDate = new Date().toISOString(); save().then(render); }
-  function setStop(t, d){ book.stops[t] = { photo: d, date: new Date().toISOString() }; save().then(render); }
-  function clearStop(t){ delete book.stops[t]; save().then(render); }
+  function setStop(t, d){ var s = book.stops[t] || {}; s.photo = d; s.date = new Date().toISOString(); book.stops[t] = s; save().then(render); }
+  function clearStop(t){ var s = book.stops[t]; if(s && s.checked){ delete s.photo; delete s.date; delete s.note; } else delete book.stops[t]; save().then(render); }
+  function metres(a, b, c, d){ var R = 6371000, r = Math.PI / 180, dl = (c - a) * r, dn = (d - b) * r, q = Math.sin(dl / 2) * Math.sin(dl / 2) + Math.cos(a * r) * Math.cos(c * r) * Math.sin(dn / 2) * Math.sin(dn / 2); return 2 * R * Math.atan2(Math.sqrt(q), Math.sqrt(1 - q)); }
+  function fmtM(m){ return m < 1000 ? Math.round(m / 10) * 10 + ' m' : (m / 1000).toFixed(1) + ' km'; }
+  function markChecked(t){ var s = book.stops[t] || (book.stops[t] = {}); s.checked = new Date().toISOString(); save().then(render); toast('Checked in. Your footprints moved forward.'); }
+  function checkIn(t, btn){
+    var p = COORDS[t], label = btn.textContent; if(!p) return;
+    if(!navigator.geolocation){ toast('This phone will not share its location. Add a photo instead and that counts too.'); return; }
+    btn.disabled = true; btn.textContent = 'Finding you...';
+    function reset(){ btn.disabled = false; btn.textContent = label; }
+    navigator.geolocation.getCurrentPosition(function(pos){
+      var m = metres(pos.coords.latitude, pos.coords.longitude, p.lat, p.lng);
+      if(m <= 75) markChecked(t); else { reset(); toast('You are about ' + fmtM(m) + ' away. Walk a little closer and try again.'); }
+    }, function(){ reset(); toast('Could not get your location. Allow location for this site, or add a photo instead.'); }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 10000 });
+  }
+  function checkInRow(t, card){
+    var s = book.stops[t];
+    if(s && s.checked){ var d = ''; try{ d = new Date(s.checked).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); }catch(e){} card.appendChild(el('p', { class: 'sub', style: 'font-weight:800;color:#3d6b2a', text: '\u2713 Checked in ' + d })); return; }
+    if(!COORDS[t] && !demo) return;
+    var b = el('button', { class: 'abtn gold', type: 'button', text: "I'm here, check me in" });
+    b.onclick = function(){ if(COORDS[t]) checkIn(t, b); else markChecked(t); };
+    card.appendChild(el('div', { class: 'abtns' }, [b]));
+    card.appendChild(el('p', { class: 'sub', style: 'margin:8px 0 12px;font-size:13px', text: 'Checks that you are within 75 m of the stop, then moves your footprints forward. Your location is not saved or sent.' }));
+    if(demo){ var dm = el('button', { class: 'alink', type: 'button', text: 'Pretend I am here (demo)' }); dm.onclick = function(){ markChecked(t); }; card.appendChild(dm); }
+  }
 
   function render(){
     return pages().then(function(list){
@@ -381,8 +405,10 @@ body #nmBtn{display:none!important}
       /* stops */
       if(STOPS.length){
         root.appendChild(el('h2', { class: 'hsec', style: 'font-family:var(--serif);font-size:21px;margin:22px 0 0;color:var(--ink)', text: 'Your stops' }));
+        var nDone = STOPS.filter(function(t){ var q = book.stops[t]; return q && (q.checked || q.photo); }).length;
+        root.appendChild(el('p', { class: 'sub', style: 'margin:4px 2px 0', text: nDone + ' of ' + STOPS.length + (STOPS.length === 1 ? ' stop' : ' stops') + ' on your trail. Check in at each stop to move your footprints forward.' }));
         STOPS.forEach(function(t, i){
-          var s = book.stops[t], card = el('div', { class: 'acard' }, [el('span', { class: 'astep', text: 'Stop ' + (i + 1) }), el('h2', { text: t })]);
+          var s = book.stops[t], card = el('div', { class: 'acard' }, [el('span', { class: 'astep', text: 'Stop ' + (i + 1) }), el('h2', { text: t })]); checkInRow(t, card);
           if(s && s.photo && byKey['c' + i]){
             card.appendChild(el('p', { class: 'sub', text: 'This photo is in your book, and here it is as a postcard.' }));
             var holder = el('div', { class: 'apage' }); holder.appendChild(byKey['c' + i].canvas); card.appendChild(holder);
@@ -434,13 +460,17 @@ body #nmBtn{display:none!important}
   }
 
   if(!id) return none();
-  Promise.all([get('hotels'), get('places_cards'), dbGet('book:' + id)]).then(function(res){
+  Promise.all([get('hotels'), get('places_cards'), dbGet('book:' + id), get('places_items').catch(function(){ return null; })]).then(function(res){
     var h = res[0] && res[0][id], cards = Array.isArray(res[1]) ? res[1] : [];
     if(!h || !h.name) return none();
     H = h;
     var c = cards.filter(function(x){ return x && x.id === h.cardId; })[0] || {};
     STOPS = (Array.isArray(c.picks) ? c.picks : []).map(function(t){ return String(t || '').trim(); }).filter(Boolean);
     if(res[2] && typeof res[2] === 'object'){ book = res[2]; book.stops = book.stops || {}; }
+    (Array.isArray(res[3]) ? res[3] : []).forEach(function(p){
+      if(!p || !p.title || !(+p.lat) || !(+p.lng)) return;
+      STOPS.forEach(function(t){ if(!COORDS[t] && String(p.title).trim().toLowerCase() === t.toLowerCase()) COORDS[t] = { lat: +p.lat, lng: +p.lng }; });
+    });
     document.title = shortName() + ' adventure book';
     render();
   }).catch(none);

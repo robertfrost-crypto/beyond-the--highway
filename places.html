@@ -145,6 +145,16 @@ body{margin:0;background:radial-gradient(circle at top,#163f24 0,#071c12 40%,#00
 .htile b{font-weight:700}
 .htile small{display:block;font:500 12px system-ui,sans-serif;opacity:.95}
 .hexp{font-family:Georgia,serif;font-size:19px;margin:18px 0 0;color:inherit}
+.cpBox{margin:18px 0 10px;padding:16px;border-radius:16px;border:2px dashed #d9a02a;background:linear-gradient(#fff8e1,#fdeeb8);text-align:center;color:#2a1d00}
+.cpBox .cpTag{font-size:11.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#8a5f0e}
+.cpBox .cpTxt{font-family:var(--serifx,Georgia,serif);font-size:22px;font-weight:800;line-height:1.2;margin:6px 0 4px}
+.cpBox .cpNote{font-size:13.5px;color:#5b4310;margin-bottom:12px}
+.cpBox .cpAsk{font-size:14.5px;font-weight:700;margin:10px 0}
+.cpBox button{display:block;width:100%;border:2px solid #d9a02a;background:linear-gradient(#f7d77a,#f2b134);color:#2a1d00;border-radius:12px;padding:14px;font:800 16px system-ui,sans-serif;box-shadow:0 3px 0 #b9821a;margin-top:8px}
+.cpBox button.cpNo{background:#fff;box-shadow:none;border-color:#c9b27a;font-weight:700}
+.cpBox.got{background:#eef3ea;border-color:#9bb58c}
+.cpBox.got .cpTag,.cpBox .cpDone{color:#3d6b2a}
+.cpBox .cpDone{font-weight:800;font-size:15px;margin-top:6px}
 .picksTop{margin:0 0 14px;border:1px solid #111;border-radius:18px;overflow:hidden;background:#fff;box-shadow:0 14px 26px -8px rgba(16,26,58,.42),0 4px 8px -2px rgba(16,26,58,.22)}
 .picksTop .pkHead{padding:14px 16px 10px}
 .picksTop .pkKick{display:inline-block;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;font-weight:800;color:#fff;background:#2a55e0;border-radius:999px;padding:4px 10px}
@@ -358,7 +368,7 @@ a.hubStrip{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-we
 </head>
 <body>
 <div class="wrap">
-  <div class="ver">v83 &middot; Dec 20</div>
+  <div class="ver">v84 &middot; Dec 20</div>
   <div class="navDock">
     <a href="index.html" class="bthBackLink">&larr;&nbsp;Beyond the Highway</a>
     <a href="onnow.html" id="backToOnNow" class="onNowBar hidden">&larr;&nbsp;Back to On Now</a>
@@ -1290,6 +1300,7 @@ function render(){
     </article>`;
   }).join('');
 
+  try{ injectCoupons(); }catch(e){}
   document.querySelectorAll('.gemCard').forEach(g=>{
     const tg=g.querySelector('.gtoggle'), st=g.querySelector('.gstory'); if(tg&&st) tg.onclick=ev=>{ev.stopPropagation(); const o=st.classList.toggle('open'); tg.textContent=o?'Hide the story':'Read the story'; if(o){ try{ if(window.BTHTrack) window.BTHTrack.click({title:g.dataset.trackTitle,category:g.dataset.category,tier:'Hidden Gem',type:'story_open'}); }catch(e){} }};
   });
@@ -1426,6 +1437,9 @@ function pn(t){ return String(t||'').trim().toLowerCase(); }
       const h=hotels&&hotels[pid]; if(!h) return;
       const c=(Array.isArray(cards)?cards:[]).filter(x=>x&&x.id===h.cardId)[0]||{};
       list=Array.isArray(c.picks)?c.picks:[];
+      const offs=(Array.isArray(c.offers)?c.offers:[]).filter(o=>o&&o.place&&o.text); window.PICKOFFERS={}; window.PICKHID=pid;
+      offs.forEach(o=>{ PICKOFFERS[pn(o.place)]=String(o.text).trim().slice(0,120); });
+      if(qs.get('demo')==='1'&&!offs.length&&list[0]) PICKOFFERS[pn(list[0])]='Sample offer: a free half portion of soup';
       const short=String(h.short||h.name||'Our').slice(0,40);
       title=short+(/s$/i.test(short)?"'":"'s")+' Top Picks'; sub='Places our team would send a guest to. Tap a pin or a card for details.'; who=String(h.short||h.name||'your hotel');
       if(Number.isFinite(+h.lat)&&Number.isFinite(+h.lng)) pins=[{lat:+h.lat,lng:+h.lng,name:String(h.name||'The hotel')}];
@@ -1440,6 +1454,15 @@ function pn(t){ return String(t||'').trim().toLowerCase(); }
     document.body.classList.add('picksMode');
     $('pkTitle').textContent=title; $('pkSub').textContent=sub; $('picksTop').hidden=false;
     render();
+    const offerQ=qs.get('offer');
+    if(offerQ&&window.PICKHID){
+      window.OFFERBACK='hotel-offers.html?h='+encodeURIComponent(PICKHID)+(qs.get('demo')==='1'?'&demo=1':'');
+      let tries=0; const tm=setInterval(()=>{ tries++;
+        const w=[...document.querySelectorAll('.facility-wrap')].find(x=>pn(x.dataset.trackTitle)===pn(offerQ));
+        if(w&&Object.keys(CARDS).length){ clearInterval(tm); w.dataset.fromOffer='1'; openPickFull(w.dataset.trackTitle); }
+        else if(tries>40){ clearInterval(tm); }
+      },200);
+    }
     let moved=false; ['touchstart','wheel','keydown'].forEach(e=>addEventListener(e,()=>{moved=true;},{passive:true,once:true}));
     [200,900,2200].forEach(t=>setTimeout(()=>{ if(!moved){ const d=$('picksTop'); if(d) d.scrollIntoView({block:'start'}); } },t));
   }catch(e){}
@@ -1449,11 +1472,33 @@ function loadMapboxPk(cb){
   const l=document.createElement('link'); l.rel='stylesheet'; l.href='https://api.mapbox.com/mapbox-gl-js/v3.7.0/mapbox-gl.css'; document.head.appendChild(l);
   const sc=document.createElement('script'); sc.src='https://api.mapbox.com/mapbox-gl-js/v3.7.0/mapbox-gl.js'; sc.onload=cb; sc.onerror=()=>{ const m=$('picksMap'); if(m) m.style.display='none'; }; document.head.appendChild(sc);
 }
+function cpSlug(t){ return pn(t).replace(/[^a-z0-9]+/g,'-'); }
+function paintCp(box,txt,got){
+  box.classList.toggle('got',!!got);
+  if(got){ let d=''; try{ d=new Date(got).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}); }catch(e){}
+    box.innerHTML=`<div class="cpTag">Coupon claimed</div><div class="cpTxt">${esc(txt)}</div><div class="cpDone">\u2713 Claimed ${esc(d)}</div>`; return; }
+  box.innerHTML=`<div class="cpTag">Hotel guest coupon</div><div class="cpTxt">${esc(txt)}</div><div class="cpNote">Show this to the staff when you get here.</div><button type="button" class="cpBtn">Staff: tap to claim</button>`;
+  box.querySelector('.cpBtn').onclick=ev=>{ ev.stopPropagation();
+    box.innerHTML=`<div class="cpTag">Staff only</div><div class="cpTxt">${esc(txt)}</div><div class="cpAsk">Claim this offer now? It can't be undone.</div><button type="button" class="cpYes">Yes, claim it</button><button type="button" class="cpNo">Not yet</button>`;
+    box.querySelector('.cpYes').onclick=e2=>{ e2.stopPropagation(); const now=new Date().toISOString(); try{ localStorage.setItem(box.dataset.key,now); }catch(e){} paintCp(box,txt,now); };
+    box.querySelector('.cpNo').onclick=e3=>{ e3.stopPropagation(); paintCp(box,txt,null); };
+  };
+}
+function injectCoupons(){
+  if(!PICKS||!window.PICKOFFERS||!window.PICKHID) return;
+  document.querySelectorAll('.facility-wrap').forEach(w=>{
+    const t=w.dataset.trackTitle, txt=PICKOFFERS[pn(t)]; if(!txt) return;
+    const d=w.querySelector('.details'); if(!d||d.querySelector('.cpBox')) return;
+    const key='dq_claim_'+PICKHID+'_'+cpSlug(t); let got=null; try{ got=localStorage.getItem(key); }catch(e){}
+    const box=document.createElement('div'); box.className='cpBox'; box.dataset.key=key; box.onclick=e=>e.stopPropagation();
+    paintCp(box,txt,got); d.appendChild(box);
+  });
+}
 function openPickFull(title){
   const w=[...document.querySelectorAll('.facility-wrap')].find(x=>x.dataset.trackTitle===title); if(!w) return;
   const y=window.scrollY; w.classList.add('fsOpen'); document.body.style.overflow='hidden';
   const row=w.querySelector('.facility'); if(!w.classList.contains('open')&&row) row.click();
-  const obs=new MutationObserver(()=>{ if(!w.classList.contains('open')){ obs.disconnect(); w.classList.remove('fsOpen'); document.body.style.overflow=''; window.scrollTo(0,y); setTimeout(()=>window.scrollTo(0,y),60); } });
+  const obs=new MutationObserver(()=>{ if(!w.classList.contains('open')){ obs.disconnect(); w.classList.remove('fsOpen'); document.body.style.overflow=''; window.scrollTo(0,y); setTimeout(()=>window.scrollTo(0,y),60); if(w.dataset.fromOffer&&window.OFFERBACK){ location.href=window.OFFERBACK; } } });
   obs.observe(w,{attributes:true,attributeFilter:['class']});
   const d=w.querySelector('.details'); if(d) d.scrollTop=0;
 }
