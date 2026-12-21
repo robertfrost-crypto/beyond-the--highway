@@ -56,6 +56,20 @@
 .ed .go{margin-top:10px;font:700 15px system-ui,sans-serif;background:var(--blue);color:#fff;border:0;border-radius:10px;padding:10px 16px;cursor:pointer}
 .ed .tiny{font-size:12.5px;color:var(--ink-soft);margin:6px 0 0}
 .ed .del{background:none;border:0;color:#a33;font-weight:700;cursor:pointer;margin-left:8px}
+
+.nbcard .nbtop{display:flex;gap:8px;align-items:center;margin:8px 0 4px;flex-wrap:wrap}
+.nbcard .nbseg button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:700;color:var(--ink-soft);cursor:pointer}
+.nbcard .nbseg button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.nbcard .nball{width:100%;margin:6px 0 4px;padding:11px;border-radius:12px;border:1.5px solid var(--ink);background:#fff;color:var(--ink);font-weight:800;font-size:15px;cursor:pointer}
+.nbcard #nbMap{height:300px;border-radius:14px;margin:8px 0;display:none;border:1px solid var(--line)}
+.nbcat{border-top:1px solid var(--line);padding:10px 0}
+.nbcat summary{display:flex;justify-content:space-between;align-items:center;cursor:pointer;font-weight:700;font-size:15px;list-style:none}
+.nbcat summary::-webkit-details-marker{display:none}
+.nbcat .nbshow{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 11px;font-size:12px;font-weight:700;color:var(--blue);cursor:pointer}
+.nbcat ul{margin:8px 0 0;padding:0;list-style:none}
+.nbcat li{display:flex;justify-content:space-between;gap:10px;font-size:14px;padding:4px 0;color:var(--ink)}
+.nbcat li small{color:var(--ink-soft);white-space:nowrap}
+.nbnote{font-size:12px;color:var(--ink-soft);margin:6px 0 0}
 </style>
 </head>
 <body class="bth">
@@ -81,7 +95,7 @@
   }
   var SAMPLE = {
     agencies: { 'northern-lights': { name: 'Northern Lights Realty', logo: monogram('NL Realty', '#1c6b5a'), accent: '#1c6b5a' } },
-    agents: { sample: { agency: 'northern-lights', name: 'Sam Taylor', title: 'Your Realtor', phone: '(780) 555-0142', email: 'sam@example.com', photo: '',
+    agents: { sample: { agency: 'northern-lights', name: 'Sam Taylor', title: 'Your Realtor', home: { label: 'Example address, Beacon Hill', lat: 56.6948, lng: -111.3590 }, phone: '(780) 555-0142', email: 'sam@example.com', photo: '',
       about: 'Congratulations on your new home! This page has the things most people ask about in the first few weeks, plus a few favourites of mine.',
       extra: [{ k: 'Example: furnace filter size', v: 'Add anything a new owner will want to know about this house or this neighbourhood.' }],
       picks: [{ t: 'Example: my go-to plumber', n: 'Add the name and one line about why you trust them.' }, { t: 'Example: my favourite place for a first dinner', n: 'Add your own picks here. They show on your welcome page.' }] } }
@@ -154,7 +168,9 @@
       '<button type="button" class="hbtn" id="rAsk" style="background:linear-gradient(#f1f6ff,#c9d9ff);color:#000;border:2.5px solid #1c3aa9;box-shadow:0 5px 0 #1c3aa9;margin-top:16px">Ask anything about Fort McMurray</button>';
     var samp = id === 'sample' ? '<div class="rsamp"><b>This is a sample page</b> for a made-up agency and agent. A real page carries the agency logo and colour, the agent\'s photo and phone, and the agent\'s own additions.<br><button type="button" id="rEdit">Try customizing it</button><div id="rEdPane"></div></div>' : '';
     var closeBtn = '<div style="text-align:right;margin-top:6px"><button type="button" class="rclose" id="rClose">Close the book</button></div>';
-    root.innerHTML = closeBtn + head + moving + extraHtml + picksHtml + tiles + samp;
+    var nb = a.home && a.home.lat && a.home.lng ? nbHtml(a.home) : '';
+    root.innerHTML = closeBtn + head + moving + nb + extraHtml + picksHtml + tiles + samp;
+    if(nb) nbInit(a.home);
     document.getElementById('rAsk').onclick = function(){ var b = document.getElementById('nmBtn'); if(b) b.click(); };
     document.getElementById('rClose').onclick = function(){ try{ localStorage.setItem('rw_cover_' + id, String(Date.now())); }catch(e){} window.scrollTo(0, 0); cover(); };
     if(id === 'sample') document.getElementById('rEdit').onclick = function(){ editPane(); };
@@ -202,6 +218,48 @@
     document.getElementById('eS2').onclick = function(){ var k = document.getElementById('eK').value.trim(), v = document.getElementById('eV').value.trim(); if(!k || !v) return; var o = {}; try{ o = JSON.parse(localStorage.getItem('rw_edit_' + id) || '{}') || {}; }catch(e){} o.extra = (o.extra || []).concat([{ k: k, v: v }]); saveLocal({ extra: o.extra }); location.href = 'welcome.html?r=' + id + '&welcome=0'; };
     document.getElementById('eS3').onclick = function(){ var t = document.getElementById('eT').value.trim(), n = document.getElementById('eN').value.trim(); if(!t) return; var o = {}; try{ o = JSON.parse(localStorage.getItem('rw_edit_' + id) || '{}') || {}; }catch(e){} o.picks = (o.picks || []).concat([{ t: t, n: n }]); saveLocal({ picks: o.picks }); location.href = 'welcome.html?r=' + id + '&welcome=0'; };
     document.getElementById('eR').onclick = function(){ try{ localStorage.removeItem('rw_edit_' + id); }catch(e){} location.href = 'welcome.html?r=' + id + '&welcome=0'; };
+  }
+
+
+  /* ---- "Around this home": places from our own database near the home's pin ---- */
+  var NB_GROUPS = [
+    ['Schools', ['Schools'], '#1c3aa9'], ['Parks and playgrounds', ['Parks & Playgrounds', 'Spray Parks', 'Skate Parks', 'Outdoor Rinks'], '#2e8b57'],
+    ['Places to eat', ['Restaurants', 'Fast Food', 'Pizza & Donair', 'Fine Dining'], '#c2570c'], ['Cafés', ['Caf\u00e9s'], '#8a5a2b'],
+    ['Groceries and pharmacies', ['Grocery Stores', 'Pharmacies', 'Convenience Stores'], '#7b3fa0'], ['Gas and banks', ['Gas Stations', 'Banks & ATMs'], '#555'],
+    ['Health', ['Hospital & Health'], '#c0392b'], ['Trails, museums and family fun', ['Trails', 'Museums', 'Family Fun', 'Art & Galleries'], '#0e7490']
+  ];
+  function dist(a, b, c, d){ var R = 6371000, r = Math.PI / 180, x = (c - a) * r, y = (d - b) * r, q = Math.sin(x / 2) * Math.sin(x / 2) + Math.cos(a * r) * Math.cos(c * r) * Math.sin(y / 2) * Math.sin(y / 2); return 2 * R * Math.atan2(Math.sqrt(q), Math.sqrt(1 - q)); }
+  function nbHtml(h){ return '<div class="hcard nbcard"><h2>Around this home</h2><p class="hint">' + esc(h.label || 'Your new neighbourhood') + '. Everything we have listed nearby.</p>' +
+    '<div class="nbtop nbseg"><button type="button" data-r="500" class="on">500 m</button><button type="button" data-r="1000">1 km</button></div>' +
+    '<button type="button" class="nball" id="nbAll">Show everything on the map</button><div id="nbMap"></div><div id="nbList"><p class="hint">Loading what is nearby</p></div>' +
+    '<p class="nbnote">Distances are as the crow flies. Listings come from Beyond the Highway.</p></div>'; }
+  function nbInit(h){
+    var items = [], R = 500, map = null, markers = [];
+    function load(cb){ if(window.mapboxgl) return cb(); var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://api.mapbox.com/mapbox-gl-js/v3.7.0/mapbox-gl.css'; document.head.appendChild(l); var sc = document.createElement('script'); sc.src = 'https://api.mapbox.com/mapbox-gl-js/v3.7.0/mapbox-gl.js'; sc.onload = cb; document.head.appendChild(sc); }
+    function near(){ var out = []; NB_GROUPS.forEach(function(g){ var rows = items.filter(function(i){ return g[1].indexOf(i.category) > -1 && i.lat && i.lng; }).map(function(i){ return { t: i.title, lat: +i.lat, lng: +i.lng, d: dist(h.lat, h.lng, +i.lat, +i.lng), c: g[2] }; }).filter(function(r){ return r.d <= R; }).sort(function(a, b){ return a.d - b.d; }); if(rows.length) out.push({ name: g[0], rows: rows, c: g[2] }); }); return out; }
+    function fmt(m){ return m < 950 ? Math.round(m / 10) * 10 + ' m' : (m / 1000).toFixed(1) + ' km'; }
+    function show(groups){
+      var mapEl = document.getElementById('nbMap'); mapEl.style.display = 'block';
+      load(function(){
+        mapboxgl.accessToken = 'pk.eyJ1IjoiYmV5b25kdGhlaHd5IiwiYSI6ImNtczkwOXh0azBqbmsyeHB4NHNqanA1dG8ifQ.-kQIDXdfDz9OYH-J-nhvIA';
+        if(!map){ map = new mapboxgl.Map({ container: 'nbMap', style: 'mapbox://styles/mapbox/streets-v12', center: [h.lng, h.lat], zoom: 14.5 }); map.addControl(new mapboxgl.NavigationControl({ showCompass: false }), 'top-right'); }
+        markers.forEach(function(m){ m.remove(); }); markers = [];
+        var b = new mapboxgl.LngLatBounds([h.lng, h.lat], [h.lng, h.lat]);
+        var he = document.createElement('div'); he.style.cssText = 'width:22px;height:22px;border-radius:50%;background:#111;border:3px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.5)'; markers.push(new mapboxgl.Marker(he).setLngLat([h.lng, h.lat]).setPopup(new mapboxgl.Popup({ offset: 14 }).setText('This home')).addTo(map));
+        groups.forEach(function(g){ g.rows.forEach(function(r){ var e = document.createElement('div'); e.style.cssText = 'width:16px;height:16px;border-radius:50%;background:' + r.c + ';border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.45)'; markers.push(new mapboxgl.Marker(e).setLngLat([r.lng, r.lat]).setPopup(new mapboxgl.Popup({ offset: 10 }).setText(r.t + ' (' + fmt(r.d) + ')')).addTo(map)); b.extend([r.lng, r.lat]); }); });
+        map.resize(); map.fitBounds(b, { padding: 40, maxZoom: 16, duration: 600 });
+        mapEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+    }
+    function render(){
+      var groups = near(), box = document.getElementById('nbList');
+      if(!groups.length){ box.innerHTML = '<p class="hint">Nothing listed within this distance yet.</p>'; return; }
+      box.innerHTML = groups.map(function(g, gi){ return '<details class="nbcat"><summary><span>' + esc(g.name) + ' (' + g.rows.length + ')</span><button type="button" class="nbshow" data-g="' + gi + '">Show on map</button></summary><ul>' + g.rows.map(function(r){ return '<li><span>' + esc(r.t) + '</span><small>' + fmt(r.d) + '</small></li>'; }).join('') + '</ul></details>'; }).join('');
+      box.querySelectorAll('.nbshow').forEach(function(bt){ bt.onclick = function(ev){ ev.preventDefault(); ev.stopPropagation(); show([groups[+bt.getAttribute('data-g')]]); }; });
+      document.getElementById('nbAll').onclick = function(){ show(groups); };
+    }
+    document.querySelectorAll('.nbseg button').forEach(function(bt){ bt.onclick = function(){ document.querySelectorAll('.nbseg button').forEach(function(x){ x.classList.remove('on'); }); bt.classList.add('on'); R = +bt.getAttribute('data-r'); render(); }; });
+    get('places_items').then(function(d){ items = d || []; render(); });
   }
 
   get('realtors').then(go);
