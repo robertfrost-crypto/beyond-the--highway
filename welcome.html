@@ -81,6 +81,7 @@
 .rhead .rabout{font-size:14px;margin-top:10px}
 .rhead .rimg{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:14px;display:block;border:1px solid var(--line);box-shadow:0 4px 12px rgba(14,27,61,.18);background:#e8edf7}
 .nbform{display:flex;gap:8px;margin:8px 0 2px}.nbform input{flex:1;min-width:0;padding:11px 12px;border:1px solid var(--line);border-radius:12px;font-size:15px;background:#fff}.nbform .nbgo{padding:0 16px;border:0;border-radius:12px;background:var(--ink);color:#fff;font-weight:800;font-size:15px;cursor:pointer}
+.nbpin{width:34px;height:34px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.35);border:2px solid #fff;cursor:pointer;transition:transform .15s}.nbpin span{transform:rotate(45deg);font-size:16px;line-height:1}.nbpin.big{width:42px;height:42px}.nbpin.big span{font-size:20px}#nbMap{height:380px!important;border-radius:14px;overflow:hidden}.nbdot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px}.nbcat li{cursor:pointer;padding:11px 4px}.nbcat li:active{background:#eef3ff}.nbpop b{display:block;font-size:15px;margin-bottom:2px}.nbpop span{display:block;color:#555;font-size:13px;margin-bottom:6px}.nbpop a{font-weight:800;color:#2a56e0}
 </style>
 </head>
 <body class="bth">
@@ -235,11 +236,12 @@
 
   /* ---- "Around this home": places from our own database near the home's pin ---- */
   var NB_GROUPS = [
-    ['Schools', ['Schools'], '#1c3aa9'], ['Parks and playgrounds', ['Parks & Playgrounds', 'Spray Parks', 'Skate Parks', 'Outdoor Rinks'], '#2e8b57'],
-    ['Places to eat', ['Restaurants', 'Fast Food', 'Pizza & Donair', 'Fine Dining'], '#c2570c'], ['Cafés', ['Caf\u00e9s'], '#8a5a2b'],
-    ['Groceries and pharmacies', ['Grocery Stores', 'Pharmacies', 'Convenience Stores'], '#7b3fa0'], ['Gas and banks', ['Gas Stations', 'Banks & ATMs'], '#555'],
-    ['Health', ['Hospital & Health'], '#c0392b'], ['Trails, museums and family fun', ['Trails', 'Museums', 'Family Fun', 'Art & Galleries'], '#0e7490']
+    ['Schools', ['Schools'], '#6a8bff'], ['Parks and playgrounds', ['Parks & Playgrounds', 'Spray Parks', 'Skate Parks', 'Outdoor Rinks'], '#35c07a'],
+    ['Places to eat', ['Restaurants', 'Fast Food', 'Pizza & Donair', 'Fine Dining'], '#ff9d3d'], ['Caf\u00e9s', ['Caf\u00e9s'], '#ff9d3d'],
+    ['Groceries and pharmacies', ['Grocery Stores', 'Pharmacies', 'Convenience Stores'], '#8a7a5c'], ['Gas and banks', ['Gas Stations', 'Banks & ATMs'], '#8a7a5c'],
+    ['Health', ['Hospital & Health'], '#8a7a5c'], ['Trails, museums and family fun', ['Trails', 'Museums', 'Family Fun', 'Art & Galleries'], '#2fb8a8']
   ];
+  var NB_ICON = { 'Schools':'\ud83c\udfeb','Parks & Playgrounds':'\ud83c\udf33','Spray Parks':'\ud83d\udca6','Skate Parks':'\ud83d\udef9','Outdoor Rinks':'\u26f8\ufe0f','Restaurants':'\ud83c\udf5c','Fast Food':'\ud83c\udf54','Pizza & Donair':'\ud83c\udf55','Fine Dining':'\ud83c\udf77','Caf\u00e9s':'\u2615','Grocery Stores':'\ud83d\uded2','Pharmacies':'\ud83d\udc8a','Convenience Stores':'\ud83c\udfea','Gas Stations':'\u26fd','Banks & ATMs':'\ud83c\udfe6','Hospital & Health':'\ud83c\udfe5','Trails':'\ud83e\udd7e','Museums':'\ud83c\udfdb\ufe0f','Family Fun':'\ud83c\udfa0','Art & Galleries':'\ud83c\udfa8' };
   function dist(a, b, c, d){ var R = 6371000, r = Math.PI / 180, x = (c - a) * r, y = (d - b) * r, q = Math.sin(x / 2) * Math.sin(x / 2) + Math.cos(a * r) * Math.cos(c * r) * Math.sin(y / 2) * Math.sin(y / 2); return 2 * R * Math.atan2(Math.sqrt(q), Math.sqrt(1 - q)); }
   function nbHtml(h){ return '<div class="hcard nbcard"><h2>Around this home</h2><p class="hint">' + esc(h.label || 'Your new neighbourhood') + '. Everything we have listed nearby.</p>' +
     '<form class="nbform" id="nbForm"><input id="nbAddr" type="text" autocomplete="street-address" placeholder="Type an address, like 8453 Franklin Avenue"><button type="submit" class="nbgo">Search</button></form><p class="nbnote" id="nbMsg"></p>' +
@@ -249,27 +251,33 @@
   function nbInit(h){
     var items = [], R = 1000, map = null, markers = [], mapOpen = false;
     function load(cb){ if(window.mapboxgl) return cb(); var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://api.mapbox.com/mapbox-gl-js/v3.7.0/mapbox-gl.css'; document.head.appendChild(l); var sc = document.createElement('script'); sc.src = 'https://api.mapbox.com/mapbox-gl-js/v3.7.0/mapbox-gl.js'; sc.onload = cb; document.head.appendChild(sc); }
-    function near(){ var out = []; NB_GROUPS.forEach(function(g){ var rows = items.filter(function(i){ return g[1].indexOf(i.category) > -1 && i.lat && i.lng; }).map(function(i){ return { t: i.title, lat: +i.lat, lng: +i.lng, d: dist(h.lat, h.lng, +i.lat, +i.lng), c: g[2] }; }).filter(function(r){ return r.d <= R; }).sort(function(a, b){ return a.d - b.d; }); if(rows.length) out.push({ name: g[0], rows: rows, c: g[2] }); }); return out; }
+    function near(){ var out = []; NB_GROUPS.forEach(function(g){ var rows = items.filter(function(i){ return g[1].indexOf(i.category) > -1 && i.lat && i.lng; }).map(function(i){ return { t: i.title, cat: i.category, ic: NB_ICON[i.category] || '\ud83d\udccd', lat: +i.lat, lng: +i.lng, d: dist(h.lat, h.lng, +i.lat, +i.lng), c: g[2] }; }).filter(function(r){ return r.d <= R; }).sort(function(a, b){ return a.d - b.d; }); if(rows.length) out.push({ name: g[0], rows: rows, c: g[2] }); }); return out; }
     function fmt(m){ return m < 950 ? Math.round(m / 10) * 10 + ' m' : (m / 1000).toFixed(1) + ' km'; }
-    function show(groups){
+    function pin(ic, col, big){ var w = document.createElement('div'); var p = document.createElement('div'); p.className = 'nbpin' + (big ? ' big' : ''); p.style.background = col; p.innerHTML = '<span>' + ic + '</span>'; w.appendChild(p); return w; }
+    function show(groups, focus){
       var mapEl = document.getElementById('nbMap'); mapEl.style.display = 'block'; mapOpen = true;
       load(function(){
         if(mapboxgl.supported && !mapboxgl.supported()){ mapEl.style.height = 'auto'; mapEl.innerHTML = '<p class="hint" style="padding:12px">The map could not open on this device. The list below still shows what is nearby.</p>'; return; }
         mapboxgl.accessToken = 'pk.eyJ1IjoiYmV5b25kdGhlaHd5IiwiYSI6ImNtczkwOXh0azBqbmsyeHB4NHNqanA1dG8ifQ.-kQIDXdfDz9OYH-J-nhvIA';
         if(!map){ map = new mapboxgl.Map({ container: 'nbMap', style: 'mapbox://styles/mapbox/streets-v12', center: [h.lng, h.lat], zoom: 14.5 }); map.addControl(new mapboxgl.NavigationControl({ showCompass: false }), 'top-right'); }
         markers.forEach(function(m){ m.remove(); }); markers = [];
-        var b = new mapboxgl.LngLatBounds([h.lng, h.lat], [h.lng, h.lat]);
-        var he = document.createElement('div'); he.style.cssText = 'width:22px;height:22px;border-radius:50%;background:#111;border:3px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.5)'; markers.push(new mapboxgl.Marker(he).setLngLat([h.lng, h.lat]).setPopup(new mapboxgl.Popup({ offset: 14 }).setText('This home')).addTo(map));
-        groups.forEach(function(g){ g.rows.forEach(function(r){ var e = document.createElement('div'); e.style.cssText = 'width:16px;height:16px;border-radius:50%;background:' + r.c + ';border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.45)'; markers.push(new mapboxgl.Marker(e).setLngLat([r.lng, r.lat]).setPopup(new mapboxgl.Popup({ offset: 10 }).setText(r.t + ' (' + fmt(r.d) + ')')).addTo(map)); b.extend([r.lng, r.lat]); }); });
-        map.resize(); map.fitBounds(b, { padding: 40, maxZoom: 16, duration: 600 });
+        var b = new mapboxgl.LngLatBounds([h.lng, h.lat], [h.lng, h.lat]), target = null;
+        markers.push(new mapboxgl.Marker({ element: pin('\ud83c\udfe0', '#111', true), anchor: 'bottom' }).setLngLat([h.lng, h.lat]).setPopup(new mapboxgl.Popup({ offset: 34 }).setHTML('<b>This home</b>')).addTo(map));
+        groups.forEach(function(g){ g.rows.forEach(function(r){
+          var pop = new mapboxgl.Popup({ offset: 30, maxWidth: '240px' }).setHTML('<div class="nbpop"><b>' + esc(r.t) + '</b><span>' + esc(r.cat) + ' &middot; ' + fmt(r.d) + ' away</span><a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=' + r.lat + ',' + r.lng + '">Directions</a></div>');
+          var m = new mapboxgl.Marker({ element: pin(r.ic, r.c, focus === r), anchor: 'bottom' }).setLngLat([r.lng, r.lat]).setPopup(pop).addTo(map); markers.push(m); b.extend([r.lng, r.lat]); if(focus === r) target = m; }); });
+        map.resize();
+        if(target){ map.flyTo({ center: [focus.lng, focus.lat], zoom: 16, duration: 700 }); target.togglePopup(); }
+        else map.fitBounds(b, { padding: 50, maxZoom: 16, duration: 600 });
         mapEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
       });
     }
     function render(){
       var groups = near(), box = document.getElementById('nbList');
       if(!groups.length){ box.innerHTML = '<p class="hint">Nothing listed within this distance yet.</p>'; return; }
-      box.innerHTML = groups.map(function(g, gi){ return '<details class="nbcat"><summary><span>' + esc(g.name) + ' (' + g.rows.length + ')</span><button type="button" class="nbshow" data-g="' + gi + '">Show on map</button></summary><ul>' + g.rows.map(function(r){ return '<li><span>' + esc(r.t) + '</span><small>' + fmt(r.d) + '</small></li>'; }).join('') + '</ul></details>'; }).join('');
+      box.innerHTML = groups.map(function(g, gi){ return '<details class="nbcat"><summary><span><i class="nbdot" style="background:' + g.c + '"></i>' + esc(g.name) + ' (' + g.rows.length + ')</span><button type="button" class="nbshow" data-g="' + gi + '">Show all</button></summary><ul>' + g.rows.map(function(r, ri){ return '<li data-g="' + gi + '" data-r="' + ri + '"><span>' + r.ic + ' ' + esc(r.t) + '</span><small>' + fmt(r.d) + '</small></li>'; }).join('') + '</ul></details>'; }).join('');
       box.querySelectorAll('.nbshow').forEach(function(bt){ bt.onclick = function(ev){ ev.preventDefault(); ev.stopPropagation(); show([groups[+bt.getAttribute('data-g')]]); }; });
+      box.querySelectorAll('li').forEach(function(li){ li.onclick = function(){ var g = groups[+li.getAttribute('data-g')]; show([g], g.rows[+li.getAttribute('data-r')]); }; });
       document.getElementById('nbAll').onclick = function(){ show(groups); };
     }
     document.querySelectorAll('.nbseg button').forEach(function(bt){ bt.onclick = function(){ document.querySelectorAll('.nbseg button').forEach(function(x){ x.classList.remove('on'); }); bt.classList.add('on'); R = +bt.getAttribute('data-r'); render(); }; });
