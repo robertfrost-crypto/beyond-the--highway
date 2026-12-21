@@ -96,7 +96,7 @@
   var cssDone = false;
   function css(){
     if(cssDone) return; cssDone = true; var s = document.createElement('style');
-    s.textContent = '.bkw{position:fixed;inset:0;z-index:2000;background:#120903;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}' +
+    s.textContent = '.bkw{position:fixed;inset:0;z-index:2147483000;background:#120903;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}' +
       '.bkw-stage::before{content:"";position:absolute;inset:-13%;background:radial-gradient(closest-side,rgba(255,247,228,.72),rgba(255,247,228,.38) 62%,rgba(255,247,228,0));pointer-events:none;transition:opacity .4s}' +
       '.bkw-stage.go::before{opacity:0}' +
       '.bkw-stage{position:relative;width:min(92vw,calc((100vh - 150px)*.75));aspect-ratio:3/4;perspective:1800px;cursor:pointer}' +
