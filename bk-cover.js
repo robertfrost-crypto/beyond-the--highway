@@ -60,7 +60,7 @@
   function trail(x, W, y, done, total, sprite){
     var x0 = 190, x1 = W - 190, px = function(i){ return x0 + (x1 - x0) * (i / total); };
     x.save(); x.setLineDash([14, 12]); x.lineCap = 'round'; x.lineWidth = 4; x.strokeStyle = 'rgba(211,174,114,.5)'; x.beginPath(); x.moveTo(x0, y); x.lineTo(x1, y); x.stroke(); x.restore();
-    for(var i = 0; i <= total; i++){
+    for(var i = 0; !sprite && i <= total; i++){
       var on = i <= done; x.beginPath(); x.arc(px(i), y, i === 0 ? 14 : 12, 0, 7);
       if(on){ x.fillStyle = '#d9a93e'; x.fill(); x.lineWidth = 3; x.strokeStyle = '#26140a'; x.stroke(); } else { x.fillStyle = 'rgba(0,0,0,.35)'; x.fill(); x.lineWidth = 3; x.strokeStyle = '#d3ae72'; x.stroke(); }
     }
