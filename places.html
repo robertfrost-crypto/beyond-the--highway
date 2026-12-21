@@ -1491,7 +1491,7 @@ function injectCoupons(){
     const d=w.querySelector('.details'); if(!d||d.querySelector('.cpBox')) return;
     const key='dq_claim_'+PICKHID+'_'+cpSlug(t); let got=null; try{ got=localStorage.getItem(key); }catch(e){}
     const box=document.createElement('div'); box.className='cpBox'; box.dataset.key=key; box.onclick=e=>e.stopPropagation();
-    paintCp(box,txt,got); d.appendChild(box);
+    paintCp(box,txt,got); const cb=[...d.querySelectorAll('button')].filter(b=>/^Close/.test(b.textContent.trim())).pop(); if(cb&&cb.parentNode) cb.parentNode.insertBefore(box,cb); else d.appendChild(box);
   });
 }
 function openPickFull(title){
