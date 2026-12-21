@@ -161,6 +161,8 @@ body{margin:0;background:radial-gradient(circle at top,#163f24 0,#071c12 40%,#00
 .mapboxgl-popup-anchor-bottom .mapboxgl-popup-tip,.mapboxgl-popup-anchor-bottom-left .mapboxgl-popup-tip,.mapboxgl-popup-anchor-bottom-right .mapboxgl-popup-tip{border-top-color:#fffdf5!important}
 .mapboxgl-popup-anchor-left .mapboxgl-popup-tip{border-right-color:#fffdf5!important}
 .mapboxgl-popup-anchor-right .mapboxgl-popup-tip{border-left-color:#fffdf5!important}
+/* Full-screen card opened from the map pop-up; the X closes it and returns to the map */
+.facility-wrap.fsOpen.open .details{position:fixed!important;inset:0!important;z-index:100000!important;overflow:auto!important;-webkit-overflow-scrolling:touch;background:#fff!important;border-radius:0!important;margin:0!important;max-width:none!important;width:auto!important;height:auto!important}
 body.picksMode .toolbar,body.picksMode #catBanner,body.picksMode .hubStrip{display:none!important}
 .allHint{margin:18px 4px;padding:18px;border:1px dashed var(--line,#cbd5e1);border-radius:14px;text-align:center;color:#475569;font:500 15px/1.5 system-ui,sans-serif}
 </style>
@@ -1447,6 +1449,14 @@ function loadMapboxPk(cb){
   const l=document.createElement('link'); l.rel='stylesheet'; l.href='https://api.mapbox.com/mapbox-gl-js/v3.7.0/mapbox-gl.css'; document.head.appendChild(l);
   const sc=document.createElement('script'); sc.src='https://api.mapbox.com/mapbox-gl-js/v3.7.0/mapbox-gl.js'; sc.onload=cb; sc.onerror=()=>{ const m=$('picksMap'); if(m) m.style.display='none'; }; document.head.appendChild(sc);
 }
+function openPickFull(title){
+  const w=[...document.querySelectorAll('.facility-wrap')].find(x=>x.dataset.trackTitle===title); if(!w) return;
+  const y=window.scrollY; w.classList.add('fsOpen'); document.body.style.overflow='hidden';
+  const row=w.querySelector('.facility'); if(!w.classList.contains('open')&&row) row.click();
+  const obs=new MutationObserver(()=>{ if(!w.classList.contains('open')){ obs.disconnect(); w.classList.remove('fsOpen'); document.body.style.overflow=''; window.scrollTo(0,y); setTimeout(()=>window.scrollTo(0,y),60); } });
+  obs.observe(w,{attributes:true,attributeFilter:['class']});
+  const d=w.querySelector('.details'); if(d) d.scrollTop=0;
+}
 function drawPicksMap(list){
   const pts=list.filter(it=>Number.isFinite(+it.lat)&&Number.isFinite(+it.lng)&&it.lat&&it.lng);
   const key=pts.map(it=>it.title).join('|'); if(key===PICKMAPKEY) return; PICKMAPKEY=key;
@@ -1459,7 +1469,7 @@ function drawPicksMap(list){
     PICKMARKERS.forEach(m=>m.remove()); PICKMARKERS=[];
     const b=new mapboxgl.LngLatBounds(c0,c0);
     pins.forEach(h=>{ const el=document.createElement('div'); el.className='pkpin hotel'; PICKMARKERS.push(new mapboxgl.Marker({element:el}).setLngLat([h.lng,h.lat]).setPopup(new mapboxgl.Popup({offset:14}).setText(h.name)).addTo(PICKMAP)); b.extend([h.lng,h.lat]); });
-    pts.forEach(it=>{ const el=document.createElement('div'); el.className='pkpin'; const pop=new mapboxgl.Popup({offset:14}); const box=document.createElement('div'); const t=document.createElement('b'); t.textContent=it.title; const cat=document.createElement('div'); cat.textContent=it.category||''; cat.style.fontSize='12px'; box.appendChild(t); box.appendChild(cat); pop.setDOMContent(box); PICKMARKERS.push(new mapboxgl.Marker({element:el}).setLngLat([+it.lng,+it.lat]).setPopup(pop).addTo(PICKMAP)); b.extend([+it.lng,+it.lat]); });
+    pts.forEach(it=>{ const el=document.createElement('div'); el.className='pkpin'; const pop=new mapboxgl.Popup({offset:14}); const box=document.createElement('div'); const t=document.createElement('b'); t.textContent=it.title; const cat=document.createElement('div'); cat.textContent=it.category||''; cat.style.fontSize='12px'; box.appendChild(t); box.appendChild(cat); const more=document.createElement('div'); more.textContent='Tap for the full card \u203A'; more.style.cssText='margin-top:6px;font:700 12px Inter,system-ui,sans-serif;color:#2a55e0'; box.appendChild(more); box.style.cursor='pointer'; box.onclick=()=>openPickFull(it.title); pop.setDOMContent(box); PICKMARKERS.push(new mapboxgl.Marker({element:el}).setLngLat([+it.lng,+it.lat]).setPopup(pop).addTo(PICKMAP)); b.extend([+it.lng,+it.lat]); });
     try{ PICKMAP.fitBounds(b,{padding:50,maxZoom:16,duration:0}); }catch(e){}
   });
 }
