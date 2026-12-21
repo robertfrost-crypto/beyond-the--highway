@@ -58,6 +58,7 @@
 (function(){
   var TOKEN = 'pk.eyJ1IjoiYmV5b25kdGhlaHd5IiwiYSI6ImNtczkwOXh0azBqbmsyeHB4NHNqanA1dG8ifQ.-kQIDXdfDz9OYH-J-nhvIA';
   var data = null, map = null, markers = [], me = null;
+  function nm(n){ return n.length >= 31 ? n + '\u2026' : n; }
   function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
   function dist(a, b, c, d){ var R = 6371000, r = Math.PI / 180, x = (c - a) * r, y = (d - b) * r, q = Math.sin(x / 2) * Math.sin(x / 2) + Math.cos(a * r) * Math.cos(c * r) * Math.sin(y / 2) * Math.sin(y / 2); return 2 * R * Math.atan2(Math.sqrt(q), Math.sqrt(1 - q)); }
   function fmt(m){ return m < 950 ? Math.round(m / 10) * 10 + ' m' : (m / 1000).toFixed(1) + ' km'; }
@@ -68,7 +69,7 @@
     return t || 'Transit On Demand pickup';
   }
   function nearest(){
-    return data.stops.map(function(s){ return { id: s[0], name: s[1], lat: s[2], lng: s[3], rs: s[4], d: dist(me.lat, me.lng, s[2], s[3]) }; })
+    return data.stops.map(function(s){ return { id: s[0], name: nm(s[1]), lat: s[2], lng: s[3], rs: s[4], d: dist(me.lat, me.lng, s[2], s[3]) }; })
       .sort(function(a, b){ return a.d - b.d; }).slice(0, 10);
   }
   function pin(ic, cls){ var w = document.createElement('div'), p = document.createElement('div'); p.className = 'bpin ' + (cls || ''); p.innerHTML = '<span>' + ic + '</span>'; w.appendChild(p); return w; }
