@@ -37,9 +37,22 @@
 .apriv{margin:18px 4px 0;text-align:center;font-size:13px;color:var(--ink-soft);line-height:1.4}
 .amsg{margin:40px 0;text-align:center;color:var(--ink-soft)}
 .atoast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#0e1b3d;color:#fff;padding:11px 18px;border-radius:12px;font:600 14px system-ui,sans-serif;z-index:50;display:none}
+.anote{width:100%;box-sizing:border-box;font:italic 600 16px Georgia,serif;padding:11px 12px;border-radius:12px;border:2px solid var(--line);margin-top:12px;resize:none;background:#fffdf6;color:var(--ink)}
+.agrid .apage.wide{grid-column:1/-1}
+.bkv{position:fixed;inset:0;z-index:1000;background:rgba(18,9,3,.95);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}
+.bkv .stage{position:relative;width:min(92vw,calc((100vh - 150px)*.75));aspect-ratio:3/4;perspective:1800px;cursor:pointer}
+.bkv .leaf{position:absolute;inset:0;transform-origin:left center;transform-style:preserve-3d;transition:transform .85s cubic-bezier(.45,.05,.25,1),opacity 0s}
+.bkv .leaf.turned{transform:rotateY(-165deg);opacity:0;transition:transform .85s cubic-bezier(.45,.05,.25,1),opacity .3s .6s}
+.bkv .face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:14px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.bkv .face canvas{width:100%;height:100%;display:block}
+.bkv .face.back{transform:rotateY(180deg);background:linear-gradient(90deg,#d9c79a,#eadcb8)}
+.bkv .bkbar{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:18px;width:min(92vw,420px);color:#e9d9b4;font:600 15px system-ui,sans-serif}
+.bkv .bk{background:linear-gradient(#d3ae72,#a9803f);color:#26140a;border:0;border-radius:12px;padding:12px 18px;font:700 16px system-ui,sans-serif;cursor:pointer}
+.bkv .bkx{position:absolute;top:10px;right:14px;background:none;border:0;color:#e9d9b4;font-size:40px;line-height:1;cursor:pointer;padding:6px 12px}
 body #nmBtn{display:none!important}
 @media print{
   body{background:#fff!important}
+  .bkv{display:none!important}
   .aback,.ahead,.acard:not(#scrapCard),.apriv,.abtns,.arow,.alink,.atoast,#scrapCard h2,#scrapCard .sub,#scrapCard .astep{display:none!important}
   #scrapCard{border:0;box-shadow:none;padding:0;margin:0}
   .agrid{display:block}
@@ -117,115 +130,194 @@ body #nmBtn{display:none!important}
   function title1(){ return book.name ? book.name + "'s" : 'My'; }
   function shortName(){ return (H && (H.short || H.name)) || 'Hotel'; }
 
-  /* cover page: a leather-bound book, pressed lettering, stitched edge, polaroid on parchment */
+  /* ---- the leather and parchment look, shared by the cover, book pages and postcards ---- */
+  var seedV = 7; function rnd(){ seedV = (seedV * 16807) % 2147483647; return seedV / 2147483647; }
   function rrect(x, px, y, w, h, r){ x.beginPath(); x.moveTo(px + r, y); x.arcTo(px + w, y, px + w, y + h, r); x.arcTo(px + w, y + h, px, y + h, r); x.arcTo(px, y + h, px, y, r); x.arcTo(px, y, px + w, y, r); x.closePath(); }
-  function pressed(x, txt, cx, cy){ /* text pressed into leather */
+  function pressed(x, txt, cx, cy){ /* lettering pressed into leather */
     x.fillStyle = 'rgba(255,214,160,.30)'; x.fillText(txt, cx + 2.5, cy + 3);
     x.fillStyle = 'rgba(0,0,0,.55)'; x.fillText(txt, cx - 1.5, cy - 1.5);
     x.fillStyle = '#26140a'; x.fillText(txt, cx, cy);
   }
+  function foil(x, txt, cx, cy, size){ /* gold foil lettering */
+    x.font = '700 ' + size + 'px ' + SERIF; spaced(x, 2);
+    x.fillStyle = 'rgba(0,0,0,.6)'; x.fillText(txt, cx - 2, cy + 2);
+    var gf = x.createLinearGradient(0, cy - size * .8, 0, cy + 6); gf.addColorStop(0, '#f6dc8a'); gf.addColorStop(.5, '#d9a93e'); gf.addColorStop(1, '#a8741c'); x.fillStyle = gf; x.fillText(txt, cx, cy); spaced(x, 0);
+  }
+  function leatherBg(x, W, Ht){
+    seedV = 7; var rad = Math.round(Math.min(W, Ht) * 0.043), inset = Math.round(Math.min(W, Ht) * 0.041);
+    x.save(); rrect(x, 0, 0, W, Ht, rad); x.clip();
+    var g = x.createLinearGradient(0, 0, W, Ht); g.addColorStop(0, '#5a3719'); g.addColorStop(.5, '#4a2c14'); g.addColorStop(1, '#38200e'); x.fillStyle = g; x.fillRect(0, 0, W, Ht);
+    var n = Math.round(W * Ht / 141);
+    for(var i = 0; i < n; i++){ var dark = rnd() < .55; x.fillStyle = dark ? 'rgba(15,6,0,' + (.07 + rnd() * .12) + ')' : 'rgba(255,214,160,' + (.03 + rnd() * .06) + ')'; var sz = 1 + rnd() * 2.6; x.fillRect(rnd() * W, rnd() * Ht, sz, sz * (.6 + rnd())); }
+    var v = x.createRadialGradient(W / 2, Ht / 2, Math.min(W, Ht) * .28, W / 2, Ht / 2, Math.max(W, Ht) * .62); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.38)'); x.fillStyle = v; x.fillRect(0, 0, W, Ht);
+    x.restore();
+    x.save(); rrect(x, 0, 0, W, Ht, rad); x.lineWidth = 6; x.strokeStyle = 'rgba(15,6,0,.7)'; x.stroke(); x.restore();
+    x.save(); x.setLineDash([20, 13]); x.lineCap = 'round';
+    rrect(x, inset, inset, W - inset * 2, Ht - inset * 2, 30); x.lineWidth = 6; x.strokeStyle = 'rgba(0,0,0,.45)'; x.translate(2, 3); x.stroke(); x.translate(-2, -3);
+    x.strokeStyle = '#d3ae72'; x.lineWidth = 5; rrect(x, inset, inset, W - inset * 2, Ht - inset * 2, 30); x.stroke(); x.restore();
+  }
+  function parchment(x, px, py, pw, ph, r){
+    x.save(); x.shadowColor = 'rgba(0,0,0,.55)'; x.shadowBlur = 26; x.shadowOffsetY = 10; rrect(x, px, py, pw, ph, r);
+    var pg = x.createLinearGradient(0, py, 0, py + ph); pg.addColorStop(0, '#f1e6c9'); pg.addColorStop(1, '#e4d4ac'); x.fillStyle = pg; x.fill(); x.restore();
+    x.save(); rrect(x, px, py, pw, ph, r); x.clip(); seedV = 11;
+    var n = Math.round(pw * ph / 700); for(var i = 0; i < n; i++){ x.fillStyle = 'rgba(120,86,36,' + (.03 + rnd() * .06) + ')'; x.fillRect(px + rnd() * pw, py + rnd() * ph, 1 + rnd() * 3, 1); }
+    var v = x.createRadialGradient(px + pw / 2, py + ph / 2, Math.min(pw, ph) * .3, px + pw / 2, py + ph / 2, Math.max(pw, ph) * .75); v.addColorStop(0, 'rgba(120,80,20,0)'); v.addColorStop(1, 'rgba(120,80,20,.22)'); x.fillStyle = v; x.fillRect(px, py, pw, ph);
+    x.restore();
+    x.save(); rrect(x, px + 14, py + 14, pw - 28, ph - 28, Math.max(6, r - 6)); x.setLineDash([9, 8]); x.lineWidth = 2.5; x.strokeStyle = 'rgba(126,92,40,.5)'; x.stroke(); x.restore();
+  }
+  function polaroid(x, img, cx, cy, wd, photoH, rot, caption){
+    var hg = photoH + 44 + 84;
+    x.save(); x.translate(cx, cy); x.rotate(rot);
+    x.shadowColor = 'rgba(40,24,6,.5)'; x.shadowBlur = 22; x.shadowOffsetY = 9; x.fillStyle = '#fffaf0'; x.fillRect(-wd / 2, -hg / 2, wd, hg); x.shadowColor = 'transparent';
+    coverFit(x, img, -wd / 2 + 22, -hg / 2 + 22, wd - 44, photoH);
+    x.fillStyle = '#4a3418'; x.textAlign = 'center'; fit(x, caption, wd - 60, 34, 20, 'italic 600', SERIF); x.fillText(caption, 0, hg / 2 - 32);
+    x.restore();
+  }
+  function noteLines(x, note, maxW, maxLines){
+    var lines = wrapLines(x, note, maxW); if(lines.length > maxLines){ lines = lines.slice(0, maxLines); lines[maxLines - 1] = lines[maxLines - 1].replace(/\s*\S*$/, '') + '...'; } return lines;
+  }
+
+  /* cover: a leather-bound book */
   function drawCover(img){
     var W = 1080, Ht = 1440, c = newCanvas(W, Ht), x = c.getContext('2d');
-    /* leather */
-    x.save(); rrect(x, 0, 0, W, Ht, 46); x.clip();
-    var g = x.createLinearGradient(0, 0, W, Ht); g.addColorStop(0, '#5a3719'); g.addColorStop(.5, '#4a2c14'); g.addColorStop(1, '#38200e'); x.fillStyle = g; x.fillRect(0, 0, W, Ht);
-    var seed = 7; function rnd(){ seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
-    for(var i = 0; i < 11000; i++){ var dark = rnd() < .55; x.fillStyle = dark ? 'rgba(15,6,0,' + (.07 + rnd() * .12) + ')' : 'rgba(255,214,160,' + (.03 + rnd() * .06) + ')'; var sz = 1 + rnd() * 2.6; x.fillRect(rnd() * W, rnd() * Ht, sz, sz * (.6 + rnd())); }
-    var v = x.createRadialGradient(W / 2, Ht / 2, 300, W / 2, Ht / 2, 900); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.38)'); x.fillStyle = v; x.fillRect(0, 0, W, Ht);
-    x.restore();
-    x.save(); rrect(x, 0, 0, W, Ht, 46); x.lineWidth = 6; x.strokeStyle = 'rgba(15,6,0,.7)'; x.stroke(); x.restore();
-    /* stitching */
-    x.save(); x.setLineDash([20, 13]); x.lineCap = 'round';
-    rrect(x, 44, 44, W - 88, Ht - 88, 30); x.lineWidth = 6; x.strokeStyle = 'rgba(0,0,0,.45)'; x.translate(2, 3); x.stroke(); x.translate(-2, -3);
-    x.strokeStyle = '#d3ae72'; x.lineWidth = 5; rrect(x, 44, 44, W - 88, Ht - 88, 30); x.stroke(); x.restore();
+    leatherBg(x, W, Ht);
     x.textAlign = 'center'; x.textBaseline = 'alphabetic';
-    /* pressed lettering */
     x.font = '700 30px ' + SANS; spaced(x, 7); pressed(x, String(H.name).toUpperCase(), W / 2, 132); spaced(x, 0);
-    fit(x, title1(), W - 260, 124, 60, '700', SERIF); var f1 = x.font; pressed(x, title1(), W / 2, 270);
+    fit(x, title1(), W - 260, 124, 60, '700', SERIF); pressed(x, title1(), W / 2, 270);
     var t2 = shortName() + ' Adventure'; fit(x, t2, W - 260, 100, 52, '700', SERIF); pressed(x, t2, W / 2, 376);
     x.fillStyle = 'rgba(255,214,160,.35)'; x.fillRect(W / 2 - 52, 408, 104, 6); x.fillStyle = 'rgba(0,0,0,.55)'; x.fillRect(W / 2 - 52, 405, 104, 5);
-    /* parchment panel */
-    var px = 112, py = 470, pw = W - 224, ph = 740;
-    x.save(); x.shadowColor = 'rgba(0,0,0,.55)'; x.shadowBlur = 26; x.shadowOffsetY = 10; rrect(x, px, py, pw, ph, 16);
-    var pg = x.createLinearGradient(0, py, 0, py + ph); pg.addColorStop(0, '#f1e6c9'); pg.addColorStop(1, '#e4d4ac'); x.fillStyle = pg; x.fill(); x.restore();
-    x.save(); rrect(x, px + 14, py + 14, pw - 28, ph - 28, 10); x.setLineDash([9, 8]); x.lineWidth = 2.5; x.strokeStyle = 'rgba(126,92,40,.55)'; x.stroke(); x.restore();
-    /* polaroid on the parchment, a little crooked */
-    x.save(); x.translate(W / 2, py + ph / 2 + 4); x.rotate(-0.025);
-    var wd = 640, hg = 650; x.shadowColor = 'rgba(40,24,6,.5)'; x.shadowBlur = 22; x.shadowOffsetY = 9;
-    x.fillStyle = '#fffaf0'; x.fillRect(-wd / 2, -hg / 2, wd, hg); x.shadowColor = 'transparent';
-    coverFit(x, img, -wd / 2 + 22, -hg / 2 + 22, wd - 44, 500);
-    x.fillStyle = '#4a3418'; x.font = 'italic 600 34px ' + SERIF; x.fillText('On the doorstep of ' + shortName(), 0, hg / 2 - 34);
-    x.restore();
-    /* gold foil web address */
-    x.font = '700 56px ' + SERIF; spaced(x, 2);
-    x.fillStyle = 'rgba(0,0,0,.6)'; x.fillText(SITE, W / 2 - 2, 1308);
-    var gf = x.createLinearGradient(0, 1262, 0, 1312); gf.addColorStop(0, '#f6dc8a'); gf.addColorStop(.5, '#d9a93e'); gf.addColorStop(1, '#a8741c'); x.fillStyle = gf; x.fillText(SITE, W / 2, 1306); spaced(x, 0);
+    parchment(x, 112, 470, W - 224, 740, 16);
+    polaroid(x, img, W / 2, 470 + 370 + 4, 640, 500, -0.025, 'On the doorstep of ' + shortName());
+    x.textAlign = 'center'; foil(x, SITE, W / 2, 1306, 56);
     x.fillStyle = 'rgba(255,214,160,.7)'; x.font = '500 26px ' + SANS; x.fillText('Started ' + fmtDate(book.coverDate || new Date().toISOString()), W / 2, 1366);
     return c;
   }
-
-  /* stop page: one postcard per stop */
-  function drawPostcard(img, title, n, iso){
-    var W = 1500, Ht = 1000, c = newCanvas(W, Ht), x = c.getContext('2d');
-    x.fillStyle = '#fbf3df'; x.fillRect(0, 0, W, Ht);
-    x.strokeStyle = '#d8c39a'; x.lineWidth = 4; x.strokeRect(14, 14, W - 28, Ht - 28);
-    /* photo, with a white border */
-    var px = 50, py = 50, pw = 880, ph = 900;
-    x.save(); x.shadowColor = 'rgba(60,40,0,.35)'; x.shadowBlur = 20; x.shadowOffsetY = 8; x.fillStyle = '#fff'; x.fillRect(px, py, pw, ph); x.restore();
-    coverFit(x, img, px + 16, py + 16, pw - 32, ph - 32);
-    /* divider like the back of a postcard */
-    x.strokeStyle = '#c9b184'; x.lineWidth = 3; x.beginPath(); x.moveTo(980, 70); x.lineTo(980, 930); x.stroke();
-    /* stamp */
-    var sx = 1220, sy = 62, sw = 210, sh = 250;
-    x.fillStyle = '#f2b134'; x.fillRect(sx, sy, sw, sh);
-    x.strokeStyle = '#fbf3df'; x.lineWidth = 8; x.setLineDash([10, 9]); x.strokeRect(sx + 2, sy + 2, sw - 4, sh - 4); x.setLineDash([]);
-    x.strokeStyle = '#7a5300'; x.lineWidth = 3; x.strokeRect(sx + 18, sy + 18, sw - 36, sh - 36);
-    x.fillStyle = '#4a3000'; x.textAlign = 'center';
-    x.font = '700 26px ' + SANS; spaced(x, 3); x.fillText('STOP', sx + sw / 2, sy + 90); spaced(x, 0);
-    x.font = '700 104px ' + SERIF; x.fillText(String(n), sx + sw / 2, sy + 190);
-    x.font = '600 20px ' + SANS; x.fillText(SITE, sx + sw / 2, sy + sh - 30);
-    /* postmark */
-    x.save(); x.translate(1150, 190); x.rotate(-0.2); x.strokeStyle = 'rgba(40,60,140,.6)'; x.fillStyle = 'rgba(40,60,140,.7)'; x.lineWidth = 4;
-    x.beginPath(); x.arc(0, 0, 78, 0, 7); x.stroke(); x.beginPath(); x.arc(0, 0, 64, 0, 7); x.stroke();
-    x.font = '700 21px ' + SANS; x.fillText(CITY.toUpperCase().slice(0, 14), 0, -10); x.font = '600 21px ' + SANS; x.fillText(fmtDate(iso).toUpperCase(), 0, 22); x.restore();
-    /* words */
-    x.textAlign = 'left'; x.fillStyle = '#8a6a1f'; x.font = '700 24px ' + SANS; spaced(x, 3); x.fillText('GREETINGS FROM', 1015, 400); spaced(x, 0);
-    x.fillStyle = '#1b2559'; var ts = 70; x.font = '700 ' + ts + 'px ' + SERIF; var lines = wrapLines(x, title, 430);
-    while((lines.length > 3 || lines.some(function(l){ return x.measureText(l).width > 430; })) && ts > 36){ ts -= 4; x.font = '700 ' + ts + 'px ' + SERIF; lines = wrapLines(x, title, 430); }
-    lines.slice(0, 3).forEach(function(l, i){ x.fillText(l, 1015, 470 + i * (ts + 8)); });
-    var by = 470 + Math.min(3, lines.length) * (ts + 8) + 10;
-    x.strokeStyle = '#c9b184'; x.lineWidth = 2; for(var i = 0; i < 3; i++){ var ly = by + 34 + i * 50; x.beginPath(); x.moveTo(1015, ly); x.lineTo(1440, ly); x.stroke(); }
-    x.fillStyle = '#3a3a3a'; var wish = 'Wish you were here' + (book.name ? ', from ' + book.name : '') + '!'; fit(x, wish, 425, 34, 20, 'italic 600', SERIF); x.fillText(wish, 1015, by + 30);
-    x.fillStyle = '#6b5a2e'; x.font = '600 24px ' + SANS; x.fillText(H.name, 1015, 870);
-    x.fillStyle = '#b9821a'; x.font = '700 32px ' + SERIF; x.fillText(SITE, 1015, 915);
+  function drawBack(){
+    var W = 1080, Ht = 1440, c = newCanvas(W, Ht), x = c.getContext('2d');
+    leatherBg(x, W, Ht); x.textAlign = 'center'; x.textBaseline = 'alphabetic';
+    x.font = '700 124px ' + SERIF; pressed(x, 'The End', W / 2, 600);
+    x.font = '700 30px ' + SANS; spaced(x, 6); pressed(x, 'THANK YOU FOR STAYING AT', W / 2, 700); spaced(x, 0);
+    fit(x, H.name, W - 260, 70, 40, '700', SERIF); pressed(x, H.name, W / 2, 790);
+    foil(x, SITE, W / 2, 1306, 56);
+    x.fillStyle = 'rgba(255,214,160,.7)'; x.font = '500 26px ' + SANS; x.fillText('Come back and start another adventure', W / 2, 1366);
     return c;
   }
 
-  /* ---- pages in book order ---- */
+  /* inside page: one parchment page per stop */
+  function drawPage(img, title, n, iso, note){
+    var W = 1080, Ht = 1440, c = newCanvas(W, Ht), x = c.getContext('2d');
+    x.save(); rrect(x, 0, 0, W, Ht, 22); x.clip();
+    var bg = x.createLinearGradient(0, 0, 0, Ht); bg.addColorStop(0, '#f1e6c9'); bg.addColorStop(1, '#e6d6ae'); x.fillStyle = bg; x.fillRect(0, 0, W, Ht);
+    seedV = 23; for(var i = 0; i < 9000; i++){ x.fillStyle = 'rgba(120,86,36,' + (.03 + rnd() * .06) + ')'; x.fillRect(rnd() * W, rnd() * Ht, 1 + rnd() * 3, 1); }
+    var v = x.createRadialGradient(W / 2, Ht / 2, 380, W / 2, Ht / 2, 940); v.addColorStop(0, 'rgba(120,80,20,0)'); v.addColorStop(1, 'rgba(120,80,20,.26)'); x.fillStyle = v; x.fillRect(0, 0, W, Ht);
+    var sp = x.createLinearGradient(0, 0, 70, 0); sp.addColorStop(0, 'rgba(60,35,8,.28)'); sp.addColorStop(1, 'rgba(60,35,8,0)'); x.fillStyle = sp; x.fillRect(0, 0, 70, Ht); /* book spine shade */
+    x.restore();
+    x.save(); rrect(x, 40, 40, W - 80, Ht - 80, 14); x.setLineDash([10, 9]); x.lineWidth = 2.5; x.strokeStyle = 'rgba(126,92,40,.5)'; x.stroke(); x.restore();
+    x.textAlign = 'center'; x.textBaseline = 'alphabetic';
+    x.fillStyle = '#8a6a1f'; x.font = '700 26px ' + SANS; spaced(x, 6); x.fillText('STOP ' + n, W / 2, 124); spaced(x, 0);
+    x.fillStyle = '#2b1a0a'; var ts = 84; x.font = '700 ' + ts + 'px ' + SERIF; var lines = wrapLines(x, title, W - 200);
+    while((lines.length > 2 || lines.some(function(l){ return x.measureText(l).width > W - 200; })) && ts > 44){ ts -= 4; x.font = '700 ' + ts + 'px ' + SERIF; lines = wrapLines(x, title, W - 200); }
+    lines.slice(0, 2).forEach(function(l, k){ x.fillText(l, W / 2, 218 + k * (ts + 8)); });
+    var ry = 218 + (Math.min(2, lines.length) - 1) * (ts + 8) + 34; x.fillStyle = '#d9a93e'; x.fillRect(W / 2 - 46, ry, 92, 5);
+    polaroid(x, img, W / 2, 790, 800, 660, 0.018, fmtDate(iso));
+    var ny = 1218; x.fillStyle = '#4a3418'; x.font = 'italic 600 38px ' + SERIF;
+    if(note){ noteLines(x, note, W - 220, 3).forEach(function(l, k){ x.fillText(l, W / 2, ny + k * 52); }); if(book.name){ x.font = 'italic 600 32px ' + SERIF; x.fillStyle = '#8a6a1f'; x.fillText('\u2014 ' + book.name, W / 2, ny + 3 * 52 - 6); } }
+    x.fillStyle = '#8a6a1f'; x.font = '600 24px ' + SANS; x.fillText(H.name, W / 2, 1376);
+    x.fillStyle = '#b9821a'; x.font = '700 30px ' + SERIF; x.fillText(SITE, W / 2, 1412);
+    return c;
+  }
+
+  /* postcard: leather frame, parchment card, stamp, note */
+  function drawPostcard(img, title, n, iso, note){
+    var W = 1500, Ht = 1000, c = newCanvas(W, Ht), x = c.getContext('2d');
+    leatherBg(x, W, Ht);
+    parchment(x, 72, 72, W - 144, Ht - 144, 14);
+    polaroid(x, img, 420, 500, 600, 560, -0.03, title);
+    x.strokeStyle = 'rgba(126,92,40,.45)'; x.lineWidth = 3; x.beginPath(); x.moveTo(790, 130); x.lineTo(790, 870); x.stroke();
+    var sx = 1180, sy = 112, sw = 190, sh = 232;
+    x.fillStyle = '#f2b134'; x.fillRect(sx, sy, sw, sh);
+    x.strokeStyle = '#f1e6c9'; x.lineWidth = 8; x.setLineDash([10, 9]); x.strokeRect(sx + 2, sy + 2, sw - 4, sh - 4); x.setLineDash([]);
+    x.strokeStyle = '#7a5300'; x.lineWidth = 3; x.strokeRect(sx + 16, sy + 16, sw - 32, sh - 32);
+    x.fillStyle = '#4a3000'; x.textAlign = 'center';
+    x.font = '700 24px ' + SANS; spaced(x, 3); x.fillText('STOP', sx + sw / 2, sy + 82); spaced(x, 0);
+    x.font = '700 98px ' + SERIF; x.fillText(String(n), sx + sw / 2, sy + 176);
+    x.font = '600 18px ' + SANS; x.fillText(SITE, sx + sw / 2, sy + sh - 28);
+    x.save(); x.translate(1120, 180); x.rotate(-0.2); x.strokeStyle = 'rgba(40,60,140,.6)'; x.fillStyle = 'rgba(40,60,140,.72)'; x.lineWidth = 4;
+    x.beginPath(); x.arc(0, 0, 76, 0, 7); x.stroke(); x.beginPath(); x.arc(0, 0, 62, 0, 7); x.stroke();
+    x.font = '700 20px ' + SANS; x.fillText(CITY.toUpperCase().slice(0, 14), 0, -8); x.font = '600 20px ' + SANS; x.fillText(fmtDate(iso).toUpperCase(), 0, 22); x.restore();
+    x.textAlign = 'left'; x.fillStyle = '#8a6a1f'; x.font = '700 24px ' + SANS; spaced(x, 3); x.fillText('GREETINGS FROM', 830, 400); spaced(x, 0);
+    x.fillStyle = '#2b1a0a'; var ts = 62; x.font = '700 ' + ts + 'px ' + SERIF; var lines = wrapLines(x, title, 540);
+    while((lines.length > 2 || lines.some(function(l){ return x.measureText(l).width > 540; })) && ts > 36){ ts -= 4; x.font = '700 ' + ts + 'px ' + SERIF; lines = wrapLines(x, title, 540); }
+    lines.slice(0, 2).forEach(function(l, k){ x.fillText(l, 830, 468 + k * (ts + 6)); });
+    var base = 640; x.strokeStyle = 'rgba(126,92,40,.4)'; x.lineWidth = 2;
+    for(var k = 0; k < 4; k++){ x.beginPath(); x.moveTo(830, base + k * 52 + 10); x.lineTo(1385, base + k * 52 + 10); x.stroke(); }
+    x.fillStyle = '#3f2a12'; x.font = 'italic 600 34px ' + SERIF;
+    var msg = note || ('Wish you were here' + (book.name ? ', from ' + book.name : '') + '!');
+    noteLines(x, msg, 555, 4).forEach(function(l, k){ x.fillText(l, 830, base + k * 52); });
+    if(note && book.name){ x.fillStyle = '#8a6a1f'; x.font = 'italic 600 28px ' + SERIF; x.textAlign = 'right'; x.fillText('\u2014 ' + book.name, 1385, base + 4 * 52 + 24); x.textAlign = 'left'; }
+    x.fillStyle = '#6b5a2e'; x.font = '600 22px ' + SANS; x.fillText(H.name, 830, 892);
+    x.fillStyle = '#b9821a'; x.font = '700 30px ' + SERIF; x.textAlign = 'right'; x.fillText(SITE, 1385, 892);
+    return c;
+  }
+
+  /* ---- everything in book order: cover, inside pages, then the postcards ---- */
   function pages(){
-    var list = [];
-    return Promise.resolve().then(function(){
-      var p = Promise.resolve();
-      if(book.cover) p = p.then(function(){ return loadImg(book.cover); }).then(function(im){ list.push({ key: 'cover', name: 'cover', canvas: drawCover(im) }); });
-      STOPS.forEach(function(t, i){
-        var s = book.stops[t]; if(!s || !s.photo) return;
-        p = p.then(function(){ return loadImg(s.photo); }).then(function(im){ list.push({ key: 's' + i, name: 'stop-' + (i + 1), canvas: drawPostcard(im, t, i + 1, s.date), stop: t }); });
+    var cover = null, inside = [], cards = [], p = Promise.resolve();
+    if(book.cover) p = p.then(function(){ return loadImg(book.cover); }).then(function(im){ cover = { key: 'cover', kind: 'cover', name: 'cover', canvas: drawCover(im) }; });
+    STOPS.forEach(function(t, i){
+      var s = book.stops[t]; if(!s || !s.photo) return;
+      p = p.then(function(){ return loadImg(s.photo); }).then(function(im){
+        inside.push({ key: 'p' + i, kind: 'page', name: 'page-' + (i + 1), canvas: drawPage(im, t, i + 1, s.date, s.note) });
+        cards.push({ key: 'c' + i, kind: 'postcard', name: 'postcard-' + (i + 1), canvas: drawPostcard(im, t, i + 1, s.date, s.note), stop: t });
       });
-      return p.then(function(){ return list; });
     });
+    return p.then(function(){ return (cover ? [cover] : []).concat(inside, cards); });
   }
   function blobOf(canvas){ return new Promise(function(res){ canvas.toBlob(res, 'image/png'); }); }
   function fileName(pg){ return (H.short || 'hotel').toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-adventure-' + pg.name + '.png'; }
-  function download(pg){ blobOf(pg.canvas).then(function(b){ var u = URL.createObjectURL(b), a = document.createElement('a'); a.href = u; a.download = fileName(pg); document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(u); }, 4000); }); }
-  function shareAll(list){
-    Promise.all(list.map(function(pg){ return blobOf(pg.canvas).then(function(b){ return new File([b], fileName(pg), { type: 'image/png' }); }); })).then(function(files){
-      if(navigator.canShare && navigator.canShare({ files: files }) && navigator.share){
-        navigator.share({ files: files, title: 'My ' + shortName() + ' adventure' }).catch(function(){});
-      } else {
-        list.forEach(function(pg, i){ setTimeout(function(){ download(pg); }, i * 400); });
-        toast('Saving your pages...');
-      }
+  function saveBlob(b, name){ var u = URL.createObjectURL(b), a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(u); }, 4000); }
+  function saveOne(key){ pages().then(function(list){ var pg = list.filter(function(p){ return p.key === key; })[0]; if(pg) blobOf(pg.canvas).then(function(b){ saveBlob(b, fileName(pg)); }); }); }
+  function shareAll(){
+    pages().then(function(list){ return Promise.all(list.map(function(pg){ return blobOf(pg.canvas).then(function(b){ return new File([b], fileName(pg), { type: 'image/png' }); }); })); }).then(function(files){
+      if(navigator.canShare && navigator.canShare({ files: files }) && navigator.share){ navigator.share({ files: files, title: 'My ' + shortName() + ' adventure' }).catch(function(){}); }
+      else { files.forEach(function(f, i){ setTimeout(function(){ saveBlob(f, f.name); }, i * 400); }); toast('Saving your pages...'); }
     });
+  }
+  function sendPostcard(t, i){
+    var s = book.stops[t]; if(!s) return;
+    loadImg(s.photo).then(function(im){ var cv = drawPostcard(im, t, i + 1, s.date, s.note); return blobOf(cv); }).then(function(b){
+      var f = new File([b], (H.short || 'hotel').toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-postcard-' + (i + 1) + '.png', { type: 'image/png' });
+      var data = { files: [f], title: shortName() + ' postcard', text: 'A postcard from ' + t + ' in ' + CITY + '. Start your own adventure at ' + SITE };
+      if(navigator.canShare && navigator.canShare(data) && navigator.share){ navigator.share(data).catch(function(){}); }
+      else { saveBlob(b, f.name); toast('Saved. Attach it to a message to send it.'); }
+    });
+  }
+
+  /* ---- flip-through book ---- */
+  function openBook(list){
+    var cvs = list.filter(function(p){ return p.kind === 'cover' || p.kind === 'page'; }).map(function(p){ return p.canvas; }); cvs.push(drawBack());
+    var N = cvs.length, cur = 0, leaves = [];
+    var ov = el('div', { class: 'bkv' }), stage = el('div', { class: 'stage' }), cnt = el('span', { class: 'cnt' });
+    cvs.forEach(function(cv, i){
+      var cp = newCanvas(cv.width, cv.height); cp.getContext('2d').drawImage(cv, 0, 0);
+      var leaf = el('div', { class: 'leaf' }, [el('div', { class: 'face' }, [cp]), el('div', { class: 'face back' })]); leaf.style.zIndex = N - i; leaves.push(leaf); stage.appendChild(leaf);
+    });
+    function upd(){ cnt.textContent = (cur + 1) + ' of ' + N; prev.disabled = cur === 0; next.disabled = cur === N - 1; prev.style.opacity = cur === 0 ? .35 : 1; next.style.opacity = cur === N - 1 ? .35 : 1; }
+    function go(d){
+      if(d > 0 && cur < N - 1){ var idx = cur, l = leaves[idx]; l.style.zIndex = 500; l.classList.add('turned'); cur++; setTimeout(function(){ l.style.zIndex = idx; }, 950); }
+      else if(d < 0 && cur > 0){ cur--; var idx2 = cur, m = leaves[idx2]; m.style.zIndex = 500; m.classList.remove('turned'); setTimeout(function(){ m.style.zIndex = N - idx2; }, 950); }
+      upd();
+    }
+    var prev = el('button', { class: 'bk', type: 'button', text: '\u2039 Back', onclick: function(){ go(-1); } }), next = el('button', { class: 'bk', type: 'button', text: 'Next \u203A', onclick: function(){ go(1); } });
+    var close = el('button', { class: 'bkx', type: 'button', text: '\u00D7', 'aria-label': 'Close the book' });
+    function shut(){ ov.remove(); document.body.style.overflow = ''; document.removeEventListener('keydown', key); }
+    function key(e){ if(e.key === 'Escape') shut(); else if(e.key === 'ArrowRight') go(1); else if(e.key === 'ArrowLeft') go(-1); }
+    close.onclick = shut; document.addEventListener('keydown', key);
+    var sx0 = 0; stage.addEventListener('touchstart', function(e){ sx0 = e.changedTouches[0].clientX; }, { passive: true });
+    stage.addEventListener('touchend', function(e){ var dx = e.changedTouches[0].clientX - sx0; if(Math.abs(dx) > 40) go(dx < 0 ? 1 : -1); }, { passive: true });
+    stage.addEventListener('click', function(e){ var r = stage.getBoundingClientRect(); go(e.clientX - r.left > r.width / 2 ? 1 : -1); });
+    ov.appendChild(close); ov.appendChild(stage); ov.appendChild(el('div', { class: 'bkbar' }, [prev, cnt, next]));
+    document.body.appendChild(ov); document.body.style.overflow = 'hidden'; upd();
   }
 
   /* ---- screens ---- */
@@ -255,7 +347,7 @@ body #nmBtn{display:none!important}
       root.appendChild(el('div', { class: 'ahead' }, [
         el('div', { class: 'k', text: H.name }),
         el('h1', { text: 'Your ' + shortName() + ' adventure book' }),
-        el('p', { text: 'Collect a photo at each stop. By the end of your stay you will have your own little scrapbook to keep, share or print.' })
+        el('p', { text: 'Collect a photo at each stop. Every photo goes into your book and becomes a postcard you can send to a friend.' })
       ]));
 
       /* name */
@@ -269,6 +361,7 @@ body #nmBtn{display:none!important}
       if(book.cover && byKey.cover){
         cc.appendChild(el('p', { class: 'sub', text: 'Looking good. Your book is started.' }));
         var cv = el('div', { class: 'apage' }); cv.appendChild(byKey.cover.canvas); cc.appendChild(cv);
+        cc.appendChild(el('div', { class: 'abtns' }, [el('button', { class: 'abtn gold', type: 'button', text: 'Open my book', onclick: function(){ openBook(list); } })]));
         var rr = el('div', { class: 'arow' });
         var rl = el('label', { class: 'alink' }, [document.createTextNode('Retake the selfie')]);
         var ri = el('input', { type: 'file', accept: 'image/*', capture: 'user' }); ri.onchange = function(){ var f = ri.files && ri.files[0]; if(f) readPhoto(f).then(setCover).catch(function(){ toast('That photo would not open.'); }); };
@@ -284,8 +377,17 @@ body #nmBtn{display:none!important}
         root.appendChild(el('h2', { class: 'hsec', style: 'font-family:var(--serif);font-size:21px;margin:22px 0 0;color:var(--ink)', text: 'Your stops' }));
         STOPS.forEach(function(t, i){
           var s = book.stops[t], card = el('div', { class: 'acard' }, [el('span', { class: 'astep', text: 'Stop ' + (i + 1) }), el('h2', { text: t })]);
-          if(s && s.photo && byKey['s' + i]){
-            var pv = el('div', { class: 'apage' }); pv.appendChild(byKey['s' + i].canvas); card.appendChild(pv);
+          if(s && s.photo && byKey['c' + i]){
+            card.appendChild(el('p', { class: 'sub', text: 'This photo is in your book, and here it is as a postcard.' }));
+            var holder = el('div', { class: 'apage' }); holder.appendChild(byKey['c' + i].canvas); card.appendChild(holder);
+            var ta = el('textarea', { class: 'anote', rows: '2', maxlength: '140', placeholder: 'Add a note for the postcard (optional)' }); ta.value = s.note || '';
+            ta.oninput = function(){
+              s.note = ta.value.trim(); clearTimeout(ta._t);
+              ta._t = setTimeout(function(){ save(); loadImg(s.photo).then(function(im){ holder.replaceChild(drawPostcard(im, t, i + 1, s.date, s.note), holder.firstChild); }); }, 300);
+            };
+            card.appendChild(ta);
+            card.appendChild(el('div', { class: 'abtns' }, [el('button', { class: 'abtn gold', type: 'button', text: 'Send as a postcard', onclick: function(){ sendPostcard(t, i); } })]));
+            card.appendChild(el('p', { class: 'sub', style: 'margin:8px 0 0;font-size:13px', text: 'Opens your share sheet so you can pick a friend, Messages or email.' }));
             var r2 = el('div', { class: 'arow' });
             var rl2 = el('label', { class: 'alink' }, [document.createTextNode('Retake')]);
             var ri2 = el('input', { type: 'file', accept: 'image/*', capture: 'environment' }); ri2.onchange = function(){ var f = ri2.files && ri2.files[0]; if(f) readPhoto(f).then(function(d){ setStop(t, d); }).catch(function(){ toast('That photo would not open.'); }); };
@@ -302,23 +404,23 @@ body #nmBtn{display:none!important}
 
       /* scrapbook */
       if(list.length){
-        var sc = el('div', { class: 'acard', id: 'scrapCard' }, [el('span', { class: 'astep', text: 'Keep it' }), el('h2', { text: 'Your scrapbook' }), el('p', { class: 'sub', text: list.length + (list.length === 1 ? ' page' : ' pages') + ' so far. Save them to your photos, share them, or print them.' })]);
+        var sc = el('div', { class: 'acard', id: 'scrapCard' }, [el('span', { class: 'astep', text: 'Keep it' }), el('h2', { text: 'Your scrapbook' }), el('p', { class: 'sub', text: list.length + (list.length === 1 ? ' page' : ' pages') + ' so far, including your postcards. Save them to your photos, share them, or print them.' })]);
         var bb = el('div', { class: 'abtns' });
-        bb.appendChild(el('button', { class: 'abtn gold', type: 'button', text: 'Save or share all pages', onclick: function(){ shareAll(list); } }));
+        bb.appendChild(el('button', { class: 'abtn gold', type: 'button', text: 'Open my book', onclick: function(){ openBook(list); } }));
+        bb.appendChild(el('button', { class: 'abtn alt', type: 'button', text: 'Save or share all pages', onclick: shareAll }));
         bb.appendChild(el('button', { class: 'abtn alt', type: 'button', text: 'Print my scrapbook', onclick: function(){ window.print(); } }));
         sc.appendChild(bb);
         var gr = el('div', { class: 'agrid' });
         list.forEach(function(pg){
           var cp = newCanvas(pg.canvas.width, pg.canvas.height); cp.getContext('2d').drawImage(pg.canvas, 0, 0);
-          var w = el('div', { class: 'apage' }); w.appendChild(cp);
-          w.appendChild(el('button', { class: 'alink', type: 'button', text: 'Save this page', onclick: function(){ download(pg); } }));
+          var w = el('div', { class: 'apage' + (pg.kind === 'postcard' ? ' wide' : '') }); w.appendChild(cp);
+          w.appendChild(el('button', { class: 'alink', type: 'button', text: 'Save this page', onclick: function(){ saveOne(pg.key); } }));
           gr.appendChild(w);
         });
         sc.appendChild(gr); root.appendChild(sc);
       }
 
-      var foot = el('p', { class: 'apriv', text: 'Your photos stay on this phone. Nothing is uploaded.' });
-      root.appendChild(foot);
+      root.appendChild(el('p', { class: 'apriv', text: 'Your photos stay on this phone. Nothing is uploaded.' }));
       var again = el('button', { class: 'alink', type: 'button', text: 'Start a new book', style: 'display:block;margin:6px auto 0' });
       again.onclick = function(){ if(confirm('Remove this book and start again? Your photos in the book will be deleted from this phone.')){ book = { name: book.name || '', cover: '', coverDate: '', stops: {} }; save().then(render); } };
       if(book.cover || Object.keys(book.stops).length) root.appendChild(again);
