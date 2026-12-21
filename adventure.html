@@ -317,13 +317,13 @@ body #nmBtn{display:none!important}
       var seq = Promise.resolve();
       seq = seq.then(function(){ return book.cover ? real(book.cover) : null; }).then(function(im){
         if(im) items.push({ kind: 'cover', canvas: drawCover(im), sample: false });
-        else { anySample = true; items.push({ kind: 'cover', canvas: stampSample(drawCover(def)), sample: true }); }
+        else { anySample = true; items.push({ kind: 'cover', canvas: drawCover(def), sample: true }); }
       });
       STOPS.forEach(function(t, i){
         seq = seq.then(function(){ var s = book.stops[t]; return s && s.photo ? real(s.photo) : null; }).then(function(im){
           var s = book.stops[t];
           if(im) items.push({ kind: 'page', canvas: drawPage(im, t, i + 1, s.date, s.note), sample: false });
-          else { anySample = true; items.push({ kind: 'page', canvas: stampSample(drawPage(def, t, i + 1, now, 'Your own photo and note go on this page.')), sample: true }); }
+          else { anySample = true; items.push({ kind: 'page', canvas: drawPage(def, t, i + 1, now, 'Your own photo and note go on this page.'), sample: true }); }
         });
       });
       return seq.then(function(){ return { list: items, anySample: anySample }; });
@@ -413,7 +413,7 @@ body #nmBtn{display:none!important}
 
       /* book preview */
       var pc = el('div', { class: 'acard' }, [el('span', { class: 'astep', text: 'Preview' }), el('h2', { text: 'Your book so far' })]);
-      pc.appendChild(el('p', { class: 'sub', text: pv.anySample ? 'This is how your book will look. Pages marked Sample use a photo of the hotel until you add your own.' : 'Every page now has your own photo.' }));
+      pc.appendChild(el('p', { class: 'sub', text: pv.anySample ? 'This is how your book will look. The hotel photo fills the pages until you add your own.' : 'Every page now has your own photo.' }));
       var pcv = el('div', { class: 'apage' }); var pcc = newCanvas(pv.list[0].canvas.width, pv.list[0].canvas.height); pcc.getContext('2d').drawImage(pv.list[0].canvas, 0, 0); pcv.appendChild(pcc); pc.appendChild(pcv);
       pc.appendChild(el('div', { class: 'abtns' }, [el('button', { class: 'abtn gold', type: 'button', text: 'Flip through the book', onclick: function(){ openBook(pv.list); } })]));
       root.appendChild(pc);
