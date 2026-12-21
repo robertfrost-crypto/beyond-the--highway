@@ -37,6 +37,7 @@
 .bpop b{display:block;font-size:15px;margin-bottom:2px}.bpop span{display:block;color:#555;font-size:13px;margin-bottom:6px}.bpop a{font-weight:800;color:#2a56e0}
 .bnote{color:var(--ink-soft);font-size:13px;margin:12px 0 0;line-height:1.4}
 .bnote a{color:var(--ink-soft);font-weight:700}
+.blinks{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0 6px}.blinks a{display:block;text-align:center;padding:11px 8px;border:1px solid #1e3a8a;border-radius:12px;color:#1e3a8a;font-weight:700;font-size:14px;text-decoration:none;background:#fff}
 </style>
 </head>
 <body class="bth">
@@ -49,7 +50,13 @@
     <p class="bmsg" id="bMsg"></p>
     <div id="bMap"></div>
     <ul id="bList"></ul>
-    <p class="bnote">Distances are as the crow flies. For times and live buses, use the <a href="https://www.rmwb.ca/transit" target="_blank" rel="noopener">Wood Buffalo Transit site</a> or the Transit app. Stop data from Wood Buffalo Transit.</p>
+    <div class="blinks">
+      <a href="https://www.rmwb.ca/programs-and-services/transit/all-routes-and-schedules/" target="_blank" rel="noopener">Routes and schedules</a>
+      <a href="https://www.rmwb.ca/media/mnqlx30e/rmwb-transit-map.pdf" target="_blank" rel="noopener">Transit map (PDF)</a>
+      <a href="https://apps4.rmwb.ca/transit-disruptions/mobile.php" target="_blank" rel="noopener">Service alerts</a>
+      <a href="https://www.rmwb.ca/transit" target="_blank" rel="noopener">Wood Buffalo Transit site</a>
+    </div>
+    <p class="bnote">Distances are as the crow flies. For times and live buses, use the links above or the Transit app. Stop data from Wood Buffalo Transit.</p>
   </div>
   <p style="margin:26px 0 12px;text-align:center;font-size:13px;color:var(--ink-soft)">Powered by <a href="index.html" style="color:var(--ink-soft);font-weight:700">Beyond the Highway</a></p>
 </div>
