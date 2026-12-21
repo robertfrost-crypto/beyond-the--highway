@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script src="community.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Your adventure book</title>
+<meta name="theme-color" content="#d9e6fd">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="bth-blue.css">
+<link rel="stylesheet" href="bth-desktop.css" media="(min-width:1000px)">
+<style>
+.abk{padding-bottom:30px}
+.aback{display:inline-block;margin:8px 0 0;font-size:14px;font-weight:700;color:var(--blue);text-decoration:none}
+.ahead{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:22px 18px;text-align:center;margin-top:10px}
+.ahead .k{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#b9821a}
+.ahead h1{font-family:var(--serif);font-size:clamp(26px,7vw,34px);line-height:1.1;margin:6px 0 0;color:var(--ink)}
+.ahead h1::after{content:"";display:block;width:34px;height:3px;border-radius:3px;margin:10px auto 0;background:var(--gold)}
+.ahead p{margin:10px 0 0;color:var(--ink-soft);font-size:15px;line-height:1.45}
+.acard{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:16px;margin-top:16px}
+.acard h2{font-family:var(--serif);font-size:21px;margin:0 0 4px;color:var(--ink)}
+.acard .sub{margin:0 0 12px;color:var(--ink-soft);font-size:14.5px;line-height:1.4}
+.astep{display:inline-block;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#b9821a;margin-bottom:2px}
+.aname{width:100%;box-sizing:border-box;font:600 17px system-ui,sans-serif;padding:13px 14px;border-radius:12px;border:2px solid var(--line);background:#fff;color:var(--ink)}
+.abtns{display:grid;gap:10px;margin-top:12px}
+.abtn{display:block;text-align:center;padding:15px;border-radius:14px;border:0;font:700 17px system-ui,sans-serif;text-decoration:none;cursor:pointer;color:#fff;background:var(--blue);position:relative;overflow:hidden}
+.abtn.gold{background:linear-gradient(#f7d77a,#f2b134);color:#2a1d00;border:2px solid #d9a02a;box-shadow:0 3px 0 #b9821a}
+.abtn.alt{background:#fff;color:var(--blue);border:2px solid var(--blue)}
+.abtn input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;font-size:0}
+.alink{display:inline-block;margin-top:10px;font-size:14px;font-weight:700;color:var(--blue);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;position:relative}
+.alink input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;font-size:0}
+.apage canvas{display:block;width:100%;height:auto;border-radius:10px;box-shadow:0 6px 16px rgba(14,27,61,.25);background:#fff}
+.arow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.arow .alink{margin-top:0}
+.agrid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:12px}
+.agrid .apage .alink{margin-top:8px}
+.apriv{margin:18px 4px 0;text-align:center;font-size:13px;color:var(--ink-soft);line-height:1.4}
+.amsg{margin:40px 0;text-align:center;color:var(--ink-soft)}
+.atoast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#0e1b3d;color:#fff;padding:11px 18px;border-radius:12px;font:600 14px system-ui,sans-serif;z-index:50;display:none}
+body #nmBtn{display:none!important}
+@media print{
+  body{background:#fff!important}
+  .aback,.ahead,.acard:not(#scrapCard),.apriv,.abtns,.arow,.alink,.atoast,#scrapCard h2,#scrapCard .sub,#scrapCard .astep{display:none!important}
+  #scrapCard{border:0;box-shadow:none;padding:0;margin:0}
+  .agrid{display:block}
+  .agrid .apage{page-break-inside:avoid;margin:0 0 14mm}
+  .apage canvas{box-shadow:none}
+}
+</style>
+</head>
+<body class="bth">
+<div class="wrap abk">
+  <div id="root"><p class="amsg">One moment...</p></div>
+</div>
+<div class="atoast" id="toast"></div>
+<script>
+(function(){
+  var SBU = 'https://ceipylnjdidjqidamkpw.supabase.co', ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNlaXB5bG5qZGlkanFpZGFta3B3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODMyOTQ1MjAsImV4cCI6MjA5ODg3MDUyMH0.TGZYRcjscN3ysRfTT5iHSl2pTOIhvMF6dCd-elm7L7g';
+  var root = document.getElementById('root');
+  var m = /[?&]h=([a-z0-9-]{1,30})/i.exec(location.search), id = m ? m[1].toLowerCase() : '';
+  var demo = /[?&]demo=1/.test(location.search);
+  var CITY = (window.BTHC && BTHC.cfg && BTHC.cfg.name) || 'Fort McMurray';
+  var SITE = 'doorstepquest.com';
+  var H = null, STOPS = [], book = { name: '', cover: '', coverDate: '', stops: {} };
+  var mem = {}; // fallback if the phone will not let us keep files
+
+  function none(){ root.innerHTML = '<p class="amsg">This adventure book is not set up yet.</p>'; }
+  function get(k){ return fetch(SBU + '/rest/v1/bth_content?key=eq.' + k + '&select=data', { headers: { apikey: ANON, Authorization: 'Bearer ' + ANON } }).then(function(r){ return r.ok ? r.json() : []; }).then(function(a){ return a && a[0] ? a[0].data : null; }); }
+  function el(tag, attrs, kids){
+    var e = document.createElement(tag);
+    Object.keys(attrs || {}).forEach(function(k){ if(k === 'text') e.textContent = attrs[k]; else if(k === 'class') e.className = attrs[k]; else if(k.slice(0, 2) === 'on') e[k] = attrs[k]; else e.setAttribute(k, attrs[k]); });
+    (kids || []).forEach(function(c){ if(c) e.appendChild(c); });
+    return e;
+  }
+  function toast(t){ var x = document.getElementById('toast'); x.textContent = t; x.style.display = 'block'; clearTimeout(toast._t); toast._t = setTimeout(function(){ x.style.display = 'none'; }, 2200); }
+
+  /* ---- keeping the book on this phone only (nothing is uploaded) ---- */
+  function openDB(){ return new Promise(function(res, rej){ try{ var r = indexedDB.open('dq-adventure', 1); r.onupgradeneeded = function(){ r.result.createObjectStore('kv'); }; r.onsuccess = function(){ res(r.result); }; r.onerror = function(){ rej(r.error); }; }catch(e){ rej(e); } }); }
+  function dbGet(k){ return openDB().then(function(db){ return new Promise(function(res, rej){ var q = db.transaction('kv').objectStore('kv').get(k); q.onsuccess = function(){ res(q.result); }; q.onerror = function(){ rej(q.error); }; }); }).catch(function(){ return mem[k]; }); }
+  function dbSet(k, v){ mem[k] = v; return openDB().then(function(db){ return new Promise(function(res, rej){ var tx = db.transaction('kv', 'readwrite'); tx.objectStore('kv').put(v, k); tx.oncomplete = res; tx.onerror = function(){ rej(tx.error); }; }); }).catch(function(){}); }
+  function save(){ return dbSet('book:' + id, book); }
+
+  /* ---- photos ---- */
+  function loadImg(src){ return new Promise(function(res, rej){ var im = new Image(); im.onload = function(){ res(im); }; im.onerror = rej; im.src = src; }); }
+  function readPhoto(file){ return new Promise(function(res, rej){
+    var u = URL.createObjectURL(file), im = new Image();
+    im.onload = function(){
+      var s = Math.min(1, 1400 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas');
+      c.width = Math.round(im.naturalWidth * s); c.height = Math.round(im.naturalHeight * s);
+      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(u); res(c.toDataURL('image/jpeg', 0.86));
+    };
+    im.onerror = function(){ URL.revokeObjectURL(u); rej(new Error('photo')); };
+    im.src = u;
+  }); }
+  function samplePhoto(label){
+    var c = document.createElement('canvas'); c.width = 1200; c.height = 1200; var x = c.getContext('2d');
+    var g = x.createLinearGradient(0, 0, 0, 1200); g.addColorStop(0, '#7fb2ff'); g.addColorStop(.62, '#cfe2ff'); g.addColorStop(.62, '#6b8f4e'); g.addColorStop(1, '#3d5a2b');
+    x.fillStyle = g; x.fillRect(0, 0, 1200, 1200);
+    x.fillStyle = '#f2b134'; x.beginPath(); x.arc(880, 300, 110, 0, 7); x.fill();
+    x.fillStyle = '#fff'; x.font = '700 64px Georgia,serif'; x.textAlign = 'center'; x.fillText(label, 600, 700);
+    return c.toDataURL('image/jpeg', 0.86);
+  }
+  function fmtDate(iso){ try{ return new Date(iso).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' }); }catch(e){ return ''; } }
+
+  /* ---- drawing helpers ---- */
+  var SERIF = 'Georgia, "Times New Roman", serif', SANS = '-apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
+  function coverFit(ctx, img, x, y, w, h){ var r = Math.max(w / img.width, h / img.height), sw = w / r, sh = h / r; ctx.drawImage(img, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh, x, y, w, h); }
+  function spaced(ctx, px){ try{ ctx.letterSpacing = px + 'px'; }catch(e){} }
+  function fit(ctx, txt, maxW, start, min, weight, family){ var s = start; ctx.font = weight + ' ' + s + 'px ' + family; while(s > min && ctx.measureText(txt).width > maxW){ s -= 2; ctx.font = weight + ' ' + s + 'px ' + family; } return s; }
+  function wrapLines(ctx, txt, maxW){
+    var words = String(txt).split(/\s+/), lines = [], cur = '';
+    words.forEach(function(w){ var t = cur ? cur + ' ' + w : w; if(ctx.measureText(t).width > maxW && cur){ lines.push(cur); cur = w; } else cur = t; });
+    if(cur) lines.push(cur); return lines;
+  }
+  function newCanvas(w, h){ var c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+  function title1(){ return book.name ? book.name + "'s" : 'My'; }
+  function shortName(){ return (H && (H.short || H.name)) || 'Hotel'; }
+
+  /* cover page: the book cover, with the doorstep selfie */
+  function drawCover(img){
+    var W = 1080, Ht = 1440, c = newCanvas(W, Ht), x = c.getContext('2d');
+    var g = x.createLinearGradient(0, 0, 0, Ht); g.addColorStop(0, '#16307f'); g.addColorStop(1, '#0b1636'); x.fillStyle = g; x.fillRect(0, 0, W, Ht);
+    x.strokeStyle = '#e2b24a'; x.lineWidth = 5; x.strokeRect(34, 34, W - 68, Ht - 68);
+    x.lineWidth = 1.5; x.strokeRect(54, 54, W - 108, Ht - 108);
+    x.textAlign = 'center'; x.textBaseline = 'alphabetic';
+    x.fillStyle = '#e2b24a'; spaced(x, 6); x.font = '700 30px ' + SANS; x.fillText(String(H.name).toUpperCase(), W / 2, 130); spaced(x, 0);
+    x.fillStyle = '#fff';
+    fit(x, title1(), W - 200, 120, 60, '700', SERIF); x.fillText(title1(), W / 2, 270);
+    var t2 = shortName() + ' Adventure'; fit(x, t2, W - 200, 104, 54, '700', SERIF); x.fillText(t2, W / 2, 380);
+    x.fillStyle = '#e2b24a'; x.fillRect(W / 2 - 40, 410, 80, 5);
+    /* polaroid-style photo, a little crooked like a scrapbook */
+    x.save(); x.translate(W / 2, 880); x.rotate(-0.025);
+    var pw = 780, ph = 790; x.shadowColor = 'rgba(0,0,0,.45)'; x.shadowBlur = 28; x.shadowOffsetY = 12;
+    x.fillStyle = '#fffdf6'; x.fillRect(-pw / 2, -ph / 2, pw, ph); x.shadowColor = 'transparent';
+    coverFit(x, img, -pw / 2 + 28, -ph / 2 + 28, pw - 56, 620);
+    x.fillStyle = '#2b2b2b'; x.font = 'italic 600 40px ' + SERIF; x.fillText('On the doorstep of ' + shortName(), 0, ph / 2 - 40);
+    x.restore();
+    x.fillStyle = '#e2b24a'; x.font = '700 54px ' + SERIF; spaced(x, 1); x.fillText(SITE, W / 2, 1330); spaced(x, 0);
+    x.fillStyle = 'rgba(255,255,255,.75)'; x.font = '500 28px ' + SANS; x.fillText('Started ' + fmtDate(book.coverDate || new Date().toISOString()), W / 2, 1378);
+    return c;
+  }
+
+  /* stop page: one postcard per stop */
+  function drawPostcard(img, title, n, iso){
+    var W = 1500, Ht = 1000, c = newCanvas(W, Ht), x = c.getContext('2d');
+    x.fillStyle = '#fbf3df'; x.fillRect(0, 0, W, Ht);
+    x.strokeStyle = '#d8c39a'; x.lineWidth = 4; x.strokeRect(14, 14, W - 28, Ht - 28);
+    /* photo, with a white border */
+    var px = 50, py = 50, pw = 880, ph = 900;
+    x.save(); x.shadowColor = 'rgba(60,40,0,.35)'; x.shadowBlur = 20; x.shadowOffsetY = 8; x.fillStyle = '#fff'; x.fillRect(px, py, pw, ph); x.restore();
+    coverFit(x, img, px + 16, py + 16, pw - 32, ph - 32);
+    /* divider like the back of a postcard */
+    x.strokeStyle = '#c9b184'; x.lineWidth = 3; x.beginPath(); x.moveTo(980, 70); x.lineTo(980, 930); x.stroke();
+    /* stamp */
+    var sx = 1220, sy = 62, sw = 210, sh = 250;
+    x.fillStyle = '#f2b134'; x.fillRect(sx, sy, sw, sh);
+    x.strokeStyle = '#fbf3df'; x.lineWidth = 8; x.setLineDash([10, 9]); x.strokeRect(sx + 2, sy + 2, sw - 4, sh - 4); x.setLineDash([]);
+    x.strokeStyle = '#7a5300'; x.lineWidth = 3; x.strokeRect(sx + 18, sy + 18, sw - 36, sh - 36);
+    x.fillStyle = '#4a3000'; x.textAlign = 'center';
+    x.font = '700 26px ' + SANS; spaced(x, 3); x.fillText('STOP', sx + sw / 2, sy + 90); spaced(x, 0);
+    x.font = '700 104px ' + SERIF; x.fillText(String(n), sx + sw / 2, sy + 190);
+    x.font = '600 20px ' + SANS; x.fillText(SITE, sx + sw / 2, sy + sh - 30);
+    /* postmark */
+    x.save(); x.translate(1150, 190); x.rotate(-0.2); x.strokeStyle = 'rgba(40,60,140,.6)'; x.fillStyle = 'rgba(40,60,140,.7)'; x.lineWidth = 4;
+    x.beginPath(); x.arc(0, 0, 78, 0, 7); x.stroke(); x.beginPath(); x.arc(0, 0, 64, 0, 7); x.stroke();
+    x.font = '700 21px ' + SANS; x.fillText(CITY.toUpperCase().slice(0, 14), 0, -10); x.font = '600 21px ' + SANS; x.fillText(fmtDate(iso).toUpperCase(), 0, 22); x.restore();
+    /* words */
+    x.textAlign = 'left'; x.fillStyle = '#8a6a1f'; x.font = '700 24px ' + SANS; spaced(x, 3); x.fillText('GREETINGS FROM', 1015, 400); spaced(x, 0);
+    x.fillStyle = '#1b2559'; var ts = 70; x.font = '700 ' + ts + 'px ' + SERIF; var lines = wrapLines(x, title, 430);
+    while((lines.length > 3 || lines.some(function(l){ return x.measureText(l).width > 430; })) && ts > 36){ ts -= 4; x.font = '700 ' + ts + 'px ' + SERIF; lines = wrapLines(x, title, 430); }
+    lines.slice(0, 3).forEach(function(l, i){ x.fillText(l, 1015, 470 + i * (ts + 8)); });
+    var by = 470 + Math.min(3, lines.length) * (ts + 8) + 10;
+    x.strokeStyle = '#c9b184'; x.lineWidth = 2; for(var i = 0; i < 3; i++){ var ly = by + 34 + i * 50; x.beginPath(); x.moveTo(1015, ly); x.lineTo(1440, ly); x.stroke(); }
+    x.fillStyle = '#3a3a3a'; var wish = 'Wish you were here' + (book.name ? ', from ' + book.name : '') + '!'; fit(x, wish, 425, 34, 20, 'italic 600', SERIF); x.fillText(wish, 1015, by + 30);
+    x.fillStyle = '#6b5a2e'; x.font = '600 24px ' + SANS; x.fillText(H.name, 1015, 870);
+    x.fillStyle = '#b9821a'; x.font = '700 32px ' + SERIF; x.fillText(SITE, 1015, 915);
+    return c;
+  }
+
+  /* ---- pages in book order ---- */
+  function pages(){
+    var list = [];
+    return Promise.resolve().then(function(){
+      var p = Promise.resolve();
+      if(book.cover) p = p.then(function(){ return loadImg(book.cover); }).then(function(im){ list.push({ key: 'cover', name: 'cover', canvas: drawCover(im) }); });
+      STOPS.forEach(function(t, i){
+        var s = book.stops[t]; if(!s || !s.photo) return;
+        p = p.then(function(){ return loadImg(s.photo); }).then(function(im){ list.push({ key: 's' + i, name: 'stop-' + (i + 1), canvas: drawPostcard(im, t, i + 1, s.date), stop: t }); });
+      });
+      return p.then(function(){ return list; });
+    });
+  }
+  function blobOf(canvas){ return new Promise(function(res){ canvas.toBlob(res, 'image/png'); }); }
+  function fileName(pg){ return (H.short || 'hotel').toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-adventure-' + pg.name + '.png'; }
+  function download(pg){ blobOf(pg.canvas).then(function(b){ var u = URL.createObjectURL(b), a = document.createElement('a'); a.href = u; a.download = fileName(pg); document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(u); }, 4000); }); }
+  function shareAll(list){
+    Promise.all(list.map(function(pg){ return blobOf(pg.canvas).then(function(b){ return new File([b], fileName(pg), { type: 'image/png' }); }); })).then(function(files){
+      if(navigator.canShare && navigator.canShare({ files: files }) && navigator.share){
+        navigator.share({ files: files, title: 'My ' + shortName() + ' adventure' }).catch(function(){});
+      } else {
+        list.forEach(function(pg, i){ setTimeout(function(){ download(pg); }, i * 400); });
+        toast('Saving your pages...');
+      }
+    });
+  }
+
+  /* ---- screens ---- */
+  function photoButtons(onPhoto, opts){
+    opts = opts || {};
+    function pick(label, capture, cls){
+      var inp = el('input', { type: 'file', accept: 'image/*' }); if(capture) inp.setAttribute('capture', capture);
+      inp.onchange = function(){ var f = inp.files && inp.files[0]; if(!f) return; readPhoto(f).then(onPhoto).catch(function(){ toast('That photo would not open. Try another.'); }); };
+      return el('label', { class: 'abtn ' + cls }, [document.createTextNode(label), inp]);
+    }
+    var box = el('div', { class: 'abtns' }, [pick(opts.first || 'Take a selfie', 'user', 'gold'), pick(opts.second || 'Take a photo', 'environment', 'alt')]);
+    var more = el('label', { class: 'alink' }, [document.createTextNode('or choose one from your photos')]);
+    var inp2 = el('input', { type: 'file', accept: 'image/*' }); inp2.onchange = function(){ var f = inp2.files && inp2.files[0]; if(!f) return; readPhoto(f).then(onPhoto).catch(function(){ toast('That photo would not open. Try another.'); }); };
+    more.appendChild(inp2); box.appendChild(more);
+    if(demo){ var d = el('button', { class: 'alink', type: 'button', text: 'Use a sample photo (demo)' }); d.onclick = function(){ onPhoto(samplePhoto(opts.label || 'Sample')); }; box.appendChild(d); }
+    return box;
+  }
+  function setCover(d){ book.cover = d; book.coverDate = new Date().toISOString(); save().then(render); }
+  function setStop(t, d){ book.stops[t] = { photo: d, date: new Date().toISOString() }; save().then(render); }
+  function clearStop(t){ delete book.stops[t]; save().then(render); }
+
+  function render(){
+    pages().then(function(list){
+      var byKey = {}; list.forEach(function(p){ byKey[p.key] = p; });
+      root.innerHTML = '';
+      root.appendChild(el('a', { class: 'aback', href: 'hotel.html?h=' + encodeURIComponent(id), text: '\u2190 Back to ' + H.name }));
+      root.appendChild(el('div', { class: 'ahead' }, [
+        el('div', { class: 'k', text: H.name }),
+        el('h1', { text: 'Your ' + shortName() + ' adventure book' }),
+        el('p', { text: 'Collect a photo at each stop. By the end of your stay you will have your own little scrapbook to keep, share or print.' })
+      ]));
+
+      /* name */
+      var nm = el('input', { class: 'aname', type: 'text', maxlength: '24', placeholder: 'Your first name', autocomplete: 'given-name', value: book.name || '' });
+      nm.oninput = function(){ book.name = nm.value.trim(); clearTimeout(nm._t); nm._t = setTimeout(function(){ save(); }, 300); };
+      nm.onchange = function(){ save().then(render); };
+      root.appendChild(el('div', { class: 'acard' }, [el('span', { class: 'astep', text: 'To start' }), el('h2', { text: 'Whose adventure is this?' }), el('p', { class: 'sub', text: 'Your name goes on the cover. You can leave it blank.' }), nm]));
+
+      /* cover */
+      var cc = el('div', { class: 'acard' }, [el('span', { class: 'astep', text: 'Page one' }), el('h2', { text: 'The cover' })]);
+      if(book.cover && byKey.cover){
+        cc.appendChild(el('p', { class: 'sub', text: 'Looking good. Your book is started.' }));
+        var cv = el('div', { class: 'apage' }); cv.appendChild(byKey.cover.canvas); cc.appendChild(cv);
+        var rr = el('div', { class: 'arow' });
+        var rl = el('label', { class: 'alink' }, [document.createTextNode('Retake the selfie')]);
+        var ri = el('input', { type: 'file', accept: 'image/*', capture: 'user' }); ri.onchange = function(){ var f = ri.files && ri.files[0]; if(f) readPhoto(f).then(setCover).catch(function(){ toast('That photo would not open.'); }); };
+        rl.appendChild(ri); rr.appendChild(rl); cc.appendChild(rr);
+      } else {
+        cc.appendChild(el('p', { class: 'sub', text: 'Step outside the front door of the hotel and take a selfie on the doorstep. That is how your book begins.' }));
+        cc.appendChild(photoButtons(setCover, { first: 'Take a doorstep selfie', second: 'Take a photo of the door', label: shortName() }));
+      }
+      root.appendChild(cc);
+
+      /* stops */
+      if(STOPS.length){
+        root.appendChild(el('h2', { class: 'hsec', style: 'font-family:var(--serif);font-size:21px;margin:22px 0 0;color:var(--ink)', text: 'Your stops' }));
+        STOPS.forEach(function(t, i){
+          var s = book.stops[t], card = el('div', { class: 'acard' }, [el('span', { class: 'astep', text: 'Stop ' + (i + 1) }), el('h2', { text: t })]);
+          if(s && s.photo && byKey['s' + i]){
+            var pv = el('div', { class: 'apage' }); pv.appendChild(byKey['s' + i].canvas); card.appendChild(pv);
+            var r2 = el('div', { class: 'arow' });
+            var rl2 = el('label', { class: 'alink' }, [document.createTextNode('Retake')]);
+            var ri2 = el('input', { type: 'file', accept: 'image/*', capture: 'environment' }); ri2.onchange = function(){ var f = ri2.files && ri2.files[0]; if(f) readPhoto(f).then(function(d){ setStop(t, d); }).catch(function(){ toast('That photo would not open.'); }); };
+            rl2.appendChild(ri2); r2.appendChild(rl2);
+            var rm = el('button', { class: 'alink', type: 'button', text: 'Remove' }); rm.onclick = function(){ clearStop(t); }; r2.appendChild(rm);
+            card.appendChild(r2);
+          } else {
+            card.appendChild(el('p', { class: 'sub', text: 'Take a selfie or a photo when you get there. It is optional, skip any stop you like.' }));
+            card.appendChild(photoButtons(function(d){ setStop(t, d); }, { label: t }));
+          }
+          root.appendChild(card);
+        });
+      }
+
+      /* scrapbook */
+      if(list.length){
+        var sc = el('div', { class: 'acard', id: 'scrapCard' }, [el('span', { class: 'astep', text: 'Keep it' }), el('h2', { text: 'Your scrapbook' }), el('p', { class: 'sub', text: list.length + (list.length === 1 ? ' page' : ' pages') + ' so far. Save them to your photos, share them, or print them.' })]);
+        var bb = el('div', { class: 'abtns' });
+        bb.appendChild(el('button', { class: 'abtn gold', type: 'button', text: 'Save or share all pages', onclick: function(){ shareAll(list); } }));
+        bb.appendChild(el('button', { class: 'abtn alt', type: 'button', text: 'Print my scrapbook', onclick: function(){ window.print(); } }));
+        sc.appendChild(bb);
+        var gr = el('div', { class: 'agrid' });
+        list.forEach(function(pg){
+          var cp = newCanvas(pg.canvas.width, pg.canvas.height); cp.getContext('2d').drawImage(pg.canvas, 0, 0);
+          var w = el('div', { class: 'apage' }); w.appendChild(cp);
+          w.appendChild(el('button', { class: 'alink', type: 'button', text: 'Save this page', onclick: function(){ download(pg); } }));
+          gr.appendChild(w);
+        });
+        sc.appendChild(gr); root.appendChild(sc);
+      }
+
+      var foot = el('p', { class: 'apriv', text: 'Your photos stay on this phone. Nothing is uploaded.' });
+      root.appendChild(foot);
+      var again = el('button', { class: 'alink', type: 'button', text: 'Start a new book', style: 'display:block;margin:6px auto 0' });
+      again.onclick = function(){ if(confirm('Remove this book and start again? Your photos in the book will be deleted from this phone.')){ book = { name: book.name || '', cover: '', coverDate: '', stops: {} }; save().then(render); } };
+      if(book.cover || Object.keys(book.stops).length) root.appendChild(again);
+    });
+  }
+
+  if(!id) return none();
+  Promise.all([get('hotels'), get('places_cards'), dbGet('book:' + id)]).then(function(res){
+    var h = res[0] && res[0][id], cards = Array.isArray(res[1]) ? res[1] : [];
+    if(!h || !h.name) return none();
+    H = h;
+    var c = cards.filter(function(x){ return x && x.id === h.cardId; })[0] || {};
+    STOPS = (Array.isArray(c.picks) ? c.picks : []).map(function(t){ return String(t || '').trim(); }).filter(Boolean);
+    if(res[2] && typeof res[2] === 'object'){ book = res[2]; book.stops = book.stops || {}; }
+    document.title = shortName() + ' adventure book';
+    render();
+  }).catch(none);
+})();
+</script>
+</body>
+</html>
