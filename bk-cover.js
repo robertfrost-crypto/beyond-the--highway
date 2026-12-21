@@ -64,8 +64,8 @@
       if(on){ x.fillStyle = '#d9a93e'; x.fill(); x.lineWidth = 3; x.strokeStyle = '#26140a'; x.stroke(); } else { x.fillStyle = 'rgba(0,0,0,.35)'; x.fill(); x.lineWidth = 3; x.strokeStyle = '#d3ae72'; x.stroke(); }
     }
     var stop = px(done) - 26, k = 0;
-    if(done === 0){ print(x, x0 + 46, y, false, 1, 1.45); }
-    else { for(var cx = x0 + 46; cx <= stop; cx += 64, k++){ var last = cx + 64 > stop; print(x, cx, y + (k % 2 ? 9 : -9), k % 2 === 1, last ? 1 : .6, last ? 1.5 : 1.35); } }
+    if(done === 0){ print(x, x0 + 50, y, false, 1, 1.8); }
+    else { for(var cx = x0 + 50; cx <= stop; cx += 96, k++){ var last = cx + 96 > stop; print(x, cx, y + (k % 2 ? 8 : -8), k % 2 === 1, last ? 1 : .6, last ? 1.8 : 1.6); } }
   }
   function draw(o, img){
     var W = 1080, Ht = 1440, c = newCanvas(W, Ht), x = c.getContext('2d');
