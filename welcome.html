@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script src="community.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Welcome home | Beyond the Highway</title>
+<meta name="theme-color" content="#d9e6fd">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="bth-blue.css">
+<link rel="stylesheet" href="bth-desktop.css" media="(min-width:1000px)">
+<style>
+:root{--acc:#f2b134}
+.rhead{background:var(--card);border:1px solid var(--line);border-top:6px solid var(--acc);border-radius:18px;box-shadow:var(--shadow);padding:22px 18px;text-align:center;margin-top:8px}
+.rhead .rlogo{max-width:210px;max-height:84px;object-fit:contain;margin:0 auto 10px;display:block}
+.rhead .rk{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#8a6a1f}
+.rhead h1{font-family:var(--serif);font-size:clamp(26px,7vw,34px);line-height:1.1;margin:6px 0 0;color:var(--ink)}
+.rhead h1::after{content:"";display:block;width:34px;height:3px;border-radius:3px;margin:10px auto 0;background:var(--acc)}
+.rhead .rsub{margin:10px 0 0;color:var(--ink-soft);font-size:15px}
+.rphoto{width:92px;height:92px;border-radius:50%;object-fit:cover;border:3px solid #fff;box-shadow:0 3px 10px rgba(14,27,61,.25);margin:0 auto 10px;display:block}
+.rabout{margin:12px 0 0;font-size:15px;line-height:1.5;color:var(--ink)}
+.rbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.rbtns a{display:block;text-align:center;padding:13px 8px;border-radius:12px;font:700 16px system-ui,sans-serif;text-decoration:none;background:var(--blue);color:#fff}
+.rbtns a.alt{background:#fff;color:var(--blue);border:2px solid var(--blue);padding:11px 8px}
+.rbtns a.one{grid-column:1/-1}
+.hcard{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:16px;margin-top:16px}
+.hcard h2{font-family:var(--serif);font-size:21px;margin:0 0 4px;color:var(--ink)}
+.hcard .hint{margin:0 0 6px;font-size:14px;color:var(--ink-soft);line-height:1.4}
+.hrow{padding:11px 0;border-top:1px solid var(--line);font-size:15px;line-height:1.45;color:var(--ink)}
+.hrow:first-of-type{border-top:0}
+.hrow b{display:block;font-size:13px;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.04em;margin-bottom:2px}
+.hrow a{color:var(--blue);font-weight:700;text-decoration:none;white-space:nowrap}
+.hrow a.blk{display:inline-block;margin-top:4px;white-space:normal}
+.pick{padding:11px 0;border-top:1px solid var(--line)}
+.pick:first-of-type{border-top:0}
+.pick b{display:block;font:700 16px var(--serif);color:var(--ink)}
+.pick span{font-size:14.5px;color:var(--ink-soft);line-height:1.4}
+.hsec{font-family:var(--serif);font-size:21px;margin:24px 0 0;color:var(--ink)}
+.htiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.htile{position:relative;display:flex;flex-direction:column;justify-content:flex-end;min-height:112px;padding:12px;border-radius:16px;overflow:hidden;background:#2a55e0 center/cover no-repeat;border:1px solid var(--line);box-shadow:var(--shadow);color:#fff;text-decoration:none;font:700 17px system-ui,sans-serif;text-shadow:0 1px 4px rgba(0,0,0,.55)}
+.htile::before{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(8,18,45,.78),rgba(8,18,45,.08) 65%)}
+.htile>*{position:relative}
+.htile small{display:block;font:500 12.5px system-ui,sans-serif;opacity:.95}
+.htile.wide{grid-column:1/-1;min-height:130px}
+.hbtn{display:block;text-align:center;padding:16px;border-radius:14px;border:0;font:700 17px system-ui,sans-serif;text-decoration:none;cursor:pointer;margin-top:14px;background:linear-gradient(#f7d77a,#f2b134);color:#2a1d00;border:2px solid #d9a02a;box-shadow:0 3px 0 #b9821a}
+.hpow{margin:26px 0 12px;text-align:center;font-size:13px;color:var(--ink-soft)}
+.hpow a{color:var(--ink-soft);font-weight:700}
+.hmsg{margin:40px 0;text-align:center;color:var(--ink-soft)}
+.rclose{display:inline-flex;align-items:center;gap:7px;background:#2a1a0c;color:#e8c98a;border:1px solid #d3ae72;border-radius:999px;padding:8px 14px;font:700 13px system-ui,sans-serif;cursor:pointer}
+.rsamp{margin-top:18px;padding:12px 14px;border:2px dashed #d9a02a;border-radius:14px;background:#fff8e6;font-size:14px;line-height:1.45;color:#5a4410}
+.rsamp button{margin-top:8px;font:700 15px system-ui,sans-serif;background:#2a1a0c;color:#e8c98a;border:0;border-radius:10px;padding:10px 16px;cursor:pointer}
+.ed{margin-top:14px;padding:14px;background:#fff;border:1px solid var(--line);border-radius:14px}
+.ed h3{margin:0 0 8px;font:700 17px var(--serif)}
+.ed label{display:block;font-size:13px;font-weight:700;color:var(--ink-soft);margin:10px 0 3px}
+.ed input,.ed textarea{width:100%;box-sizing:border-box;border:1.5px solid var(--line);border-radius:10px;padding:10px;font:16px system-ui,sans-serif}
+.ed .go{margin-top:10px;font:700 15px system-ui,sans-serif;background:var(--blue);color:#fff;border:0;border-radius:10px;padding:10px 16px;cursor:pointer}
+.ed .tiny{font-size:12.5px;color:var(--ink-soft);margin:6px 0 0}
+.ed .del{background:none;border:0;color:#a33;font-weight:700;cursor:pointer;margin-left:8px}
+</style>
+</head>
+<body class="bth">
+<div class="wrap">
+  <div id="rw"><p class="hmsg">One moment...</p></div>
+  <p class="hpow">Powered by <a href="index.html">Beyond the Highway</a></p>
+</div>
+<script>
+(function(){
+  var SBU = 'https://ceipylnjdidjqidamkpw.supabase.co', ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNlaXB5bG5qZGlkanFpZGFta3B3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODMyOTQ1MjAsImV4cCI6MjA5ODg3MDUyMH0.TGZYRcjscN3ysRfTT5iHSl2pTOIhvMF6dCd-elm7L7g';
+  function esc(t){ return String(t == null ? '' : t).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  function digits(t){ return String(t || '').replace(/[^0-9+]/g, ''); }
+  function safeUrl(u){ u = String(u || '').trim(); return /^https?:\/\//i.test(u) ? u : ''; }
+  var m = /[?&]r=([a-z0-9-]{1,40})/i.exec(location.search), id = m ? m[1].toLowerCase() : '', root = document.getElementById('rw');
+  function none(){ root.innerHTML = '<p class="hmsg">This welcome page is not set up yet.<br><a href="index.html">Go to Beyond the Highway</a></p>'; }
+  if(!id) return none();
+  function get(k){ return fetch(SBU + '/rest/v1/bth_content?key=eq.' + k + '&select=data', { headers: { apikey: ANON, Authorization: 'Bearer ' + ANON } }).then(function(r){ return r.ok ? r.json() : []; }).then(function(a){ return a && a[0] ? a[0].data : null; }).catch(function(){ return null; }); }
+
+  /* ---- a made-up agency and agent, for showing the idea on sales calls ---- */
+  function monogram(txt, col){
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="420" height="160" viewBox="0 0 420 160"><rect width="420" height="160" rx="20" fill="' + col + '"/><text x="210" y="102" text-anchor="middle" font-family="Georgia,serif" font-size="78" font-weight="700" fill="#fff">' + txt + '</text></svg>';
+    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  }
+  var SAMPLE = {
+    agencies: { 'northern-lights': { name: 'Northern Lights Realty', logo: monogram('NL Realty', '#1c6b5a'), accent: '#1c6b5a' } },
+    agents: { sample: { agency: 'northern-lights', name: 'Sam Taylor', title: 'Your Realtor', phone: '(780) 555-0142', email: 'sam@example.com', photo: '',
+      about: 'Congratulations on your new home! This page has the things most people ask about in the first few weeks, plus a few favourites of mine.',
+      extra: [{ k: 'Example: furnace filter size', v: 'Add anything a new owner will want to know about this house or this neighbourhood.' }],
+      picks: [{ t: 'Example: my go-to plumber', n: 'Add the name and one line about why you trust them.' }, { t: 'Example: my favourite place for a first dinner', n: 'Add your own picks here. They show on your welcome page.' }] } }
+  };
+
+  /* ---- the "moving in" information is the same for every agent, so it is written once here ---- */
+  var MOVING = [
+    { k: 'In an emergency', h: 'Call <a href="tel:911">911</a> for police, fire or ambulance.' },
+    { k: 'Police, not an emergency', h: 'Wood Buffalo RCMP: <a href="tel:3107267">310-RCMP (7267)</a>, or the complaint line <a href="tel:7807884000">780-788-4000</a>.' },
+    { k: 'Health advice, any time', h: '<a href="tel:811">Health Link 811</a> to speak with a nurse.' },
+    { k: 'Garbage and recycling', h: 'Garbage is picked up weekly by the municipality. Recycling is collected by Circular Materials, on a different day than your garbage. Bins go out by 7:30 a.m.<br><a class="blk" target="_blank" rel="noopener" href="https://www.rmwb.ca/garbage">Find your garbage day</a><br><a class="blk" target="_blank" rel="noopener" href="https://rmwb.ca/recycle">Find your recycling day and what goes where</a>' },
+    { k: 'Water, sewer and garbage billing', h: 'These come from the municipality and are billed every two months. Open your account before you move in.<br><a class="blk" target="_blank" rel="noopener" href="https://www.rmwb.ca/programs-and-services/utilities-and-water/open-or-close-a-utility-account/">Open a utility account</a>' },
+    { k: 'Electricity and natural gas', h: 'Set these up at least two weeks before you take possession, so there is no gap. The Utilities Consumer Advocate can help you compare providers: <a href="tel:3104822">310-4822</a>.<br><a class="blk" target="_blank" rel="noopener" href="https://ucahelps.alberta.ca">ucahelps.alberta.ca</a>' },
+    { k: 'Anything else about the municipality', h: 'Pulse, open 24 hours: <a href="tel:7807437000">780-743-7000</a>, or <a target="_blank" rel="noopener" href="https://www.rmwb.ca/pulse">send a request online</a>.' }
+  ];
+
+  var data = null, editOn = false, A = null, G = null;
+  function mergeLocal(a){
+    var o = {}; try{ o = JSON.parse(localStorage.getItem('rw_edit_' + id) || '{}') || {}; }catch(e){}
+    ['phone','email','about','photo'].forEach(function(k){ if(o[k] != null && o[k] !== '') a[k] = o[k]; });
+    if(o.logo) a._logo = o.logo;
+    if(Array.isArray(o.extra)) a.extra = (a.extra || []).concat(o.extra);
+    if(Array.isArray(o.picks)) a.picks = (a.picks || []).concat(o.picks);
+    return a;
+  }
+  function saveLocal(patch){ var o = {}; try{ o = JSON.parse(localStorage.getItem('rw_edit_' + id) || '{}') || {}; }catch(e){} Object.keys(patch).forEach(function(k){ o[k] = patch[k]; }); try{ localStorage.setItem('rw_edit_' + id, JSON.stringify(o)); }catch(e){} }
+
+  function go(res){
+    var d = res && res.agents && res.agents[id] ? res : (id === 'sample' ? SAMPLE : null);
+    if(!d) return none();
+    var a = JSON.parse(JSON.stringify(d.agents[id])), g = d.agencies[a.agency] || { name: '' };
+    if(id === 'sample') a = mergeLocal(a);
+    A = a; G = g; render();
+  }
+
+  function render(){
+    var a = A, g = G, first = String(a.name || '').split(' ')[0] || 'your agent', gname = g.name || '';
+    var acc = /^#[0-9a-f]{6}$/i.test(g.accent || '') ? g.accent : '#f2b134';
+    document.documentElement.style.setProperty('--acc', acc);
+    document.title = 'Welcome home' + (gname ? ' from ' + gname : '');
+    var logo = a._logo || g.logo || '';
+    try{
+      sessionStorage.removeItem('bth_hotel'); sessionStorage.removeItem('bth_hotel_hide');
+      sessionStorage.setItem('bth_back_url', 'welcome.html?r=' + encodeURIComponent(id) + '&welcome=0');
+      sessionStorage.setItem('bth_hotel_name', (first + "'s welcome page").slice(0, 40));
+    }catch(e){}
+    var ph = String(a.phone || '').trim(), em = String(a.email || '').trim();
+    var btns = '';
+    if(ph) btns += '<a data-track="call" href="tel:' + esc(digits(ph)) + '">Call ' + esc(first) + '</a><a class="alt" data-track="text" href="sms:' + esc(digits(ph)) + '">Text ' + esc(first) + '</a>';
+    if(em) btns += '<a class="alt one" data-track="email" href="mailto:' + esc(em) + '">Email ' + esc(first) + '</a>';
+    var head = '<div class="rhead">' +
+      (logo ? '<img class="rlogo" src="' + esc(logo) + '" alt="' + esc(gname) + '">' : '') +
+      (a.photo ? '<img class="rphoto" src="' + esc(a.photo) + '" alt="' + esc(a.name) + '">' : '') +
+      '<div class="rk">Welcome home' + (gname ? ' from ' + esc(gname) : '') + '</div>' +
+      '<h1>' + esc(a.name) + '</h1>' + (a.title ? '<p class="rsub">' + esc(a.title) + '</p>' : '') +
+      (a.about ? '<p class="rabout">' + esc(a.about) + '</p>' : '') +
+      (btns ? '<div class="rbtns">' + btns + '</div>' : '') + '</div>';
+    var moving = '<div class="hcard"><h2>Moving in</h2><p class="hint">The things most people look for in the first week.</p>' + MOVING.map(function(r){ return '<div class="hrow"><b>' + esc(r.k) + '</b>' + r.h + '</div>'; }).join('') + '</div>';
+    var extras = (a.extra || []).filter(function(r){ return r && r.k && r.v; });
+    var extraHtml = extras.length ? '<div class="hcard"><h2>Good to know from ' + esc(first) + '</h2>' + extras.map(function(r, i){ return '<div class="hrow"><b>' + esc(r.k) + '</b>' + esc(r.v) + '</div>'; }).join('') + '</div>' : '';
+    var picks = (a.picks || []).filter(function(p){ return p && p.t; });
+    var picksHtml = picks.length ? '<div class="hcard"><h2>' + esc(first) + (/s$/i.test(first) ? "'" : "'s") + ' picks</h2><p class="hint">Places and people ' + esc(first) + ' recommends.</p>' + picks.map(function(p){ return '<div class="pick"><b>' + esc(p.t) + '</b>' + (p.n ? '<span>' + esc(p.n) + '</span>' : '') + '</div>'; }).join('') + '</div>' : '';
+    var tiles = '<h2 class="hsec">Start exploring Fort McMurray</h2><div class="htiles">' +
+      '<a class="htile wide" data-track="tile-onnow" style="background-image:url(assets/cards/onnow.webp)" href="onnow.html"><b>On Now</b><small>What is happening this week, with the community calendar</small></a>' +
+      '<a class="htile" data-track="tile-restaurants" style="background-image:url(assets/tiles/restaurants.webp)" href="places.html?cat=Restaurants"><b>Restaurants</b><small>Where to eat</small></a>' +
+      '<a class="htile" data-track="tile-cafes" style="background-image:url(assets/tiles/cafes.webp)" href="places.html?cat=' + encodeURIComponent('Caf\u00e9s') + '"><b>Caf\u00e9s</b><small>Coffee and a bite</small></a>' +
+      '<a class="htile" data-track="tile-gems" style="background-image:url(assets/tiles/hidden-gems.webp)" href="hidden-gems.html"><b>Hidden Gems</b><small>Local stories and spots</small></a>' +
+      '<a class="htile" data-track="tile-things" style="background-image:url(assets/tiles/attractions.webp)" href="places.html"><b>Things to do</b><small>Parks, trails, fun</small></a></div>' +
+      '<a class="hbtn" data-track="see-all" href="index.html">See everything in Beyond the Highway</a>' +
+      '<button type="button" class="hbtn" id="rAsk" style="background:linear-gradient(#f1f6ff,#c9d9ff);color:#000;border:2.5px solid #1c3aa9;box-shadow:0 5px 0 #1c3aa9;margin-top:16px">Ask anything about Fort McMurray</button>';
+    var samp = id === 'sample' ? '<div class="rsamp"><b>This is a sample page</b> for a made-up agency and agent. A real page carries the agency logo and colour, the agent\'s photo and phone, and the agent\'s own additions.<br><button type="button" id="rEdit">Try customizing it</button><div id="rEdPane"></div></div>' : '';
+    var closeBtn = '<div style="text-align:right;margin-top:6px"><button type="button" class="rclose" id="rClose">Close the book</button></div>';
+    root.innerHTML = closeBtn + head + moving + extraHtml + picksHtml + tiles + samp;
+    document.getElementById('rAsk').onclick = function(){ var b = document.getElementById('nmBtn'); if(b) b.click(); };
+    document.getElementById('rClose').onclick = function(){ try{ localStorage.setItem('rw_cover_' + id, String(Date.now())); }catch(e){} window.scrollTo(0, 0); cover(); };
+    if(id === 'sample') document.getElementById('rEdit').onclick = function(){ editPane(); };
+    if(!render._once){ render._once = true; autoCover(); }
+  }
+
+  function cover(){
+    if(!window.BKCover) return;
+    var a = A, g = G, first = String(a.name || '').split(' ')[0];
+    BKCover.show({ name: g.name || a.name, short: 'Fort McMurray', site: 'Fort McMurray, Alberta', photo: a.photo || '', done: 0, total: 0, l1: 'Welcome', l2: 'home', caption: a.photo ? 'With ' + a.name : '', tag: 'Your new home, from ' + (a.name || first) });
+  }
+  function autoCover(){
+    try{
+      var wskip = /[?&]welcome=0/.test(location.search), wf = /[?&]welcome=1/.test(location.search), last = +localStorage.getItem('rw_cover_' + id) || 0;
+      if(!wskip && (wf || !last || Date.now() - last > 30 * 60 * 1000)){ try{ localStorage.setItem('rw_cover_' + id, String(Date.now())); }catch(e){} cover(); }
+    }catch(e){}
+  }
+
+  /* ---- try-it editor for the sample page. It saves on this phone only. A real agent gets a private edit link. ---- */
+  function readImg(file, max){ return new Promise(function(res, rej){
+    var u = URL.createObjectURL(file), im = new Image();
+    im.onload = function(){ var s = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * s); c.height = Math.round(im.naturalHeight * s); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); res(c.toDataURL('image/jpeg', .85)); };
+    im.onerror = function(){ URL.revokeObjectURL(u); rej(); }; im.src = u;
+  }); }
+  function editPane(){
+    var p = document.getElementById('rEdPane');
+    if(p.firstChild){ p.innerHTML = ''; return; }
+    p.innerHTML = '<div class="ed"><h3>Make it yours</h3>' +
+      '<label>Phone</label><input id="eP" type="tel" value="' + esc(A.phone || '') + '">' +
+      '<label>Email</label><input id="eE" type="email" value="' + esc(A.email || '') + '">' +
+      '<label>A short welcome message</label><textarea id="eA" rows="3">' + esc(A.about || '') + '</textarea>' +
+      '<label>Your photo</label><input id="eF" type="file" accept="image/*">' +
+      '<label>Your agency logo</label><input id="eL" type="file" accept="image/*">' +
+      '<button class="go" id="eS1" type="button">Save these</button>' +
+      '<h3 style="margin-top:18px">Add something to know</h3><label>Heading</label><input id="eK" placeholder="For example: garage door code">' +
+      '<label>Details</label><input id="eV" placeholder="What the new owner should know"><button class="go" id="eS2" type="button">Add it</button>' +
+      '<h3 style="margin-top:18px">Add one of your picks</h3><label>Name</label><input id="eT" placeholder="A person or place you recommend">' +
+      '<label>Why</label><input id="eN" placeholder="One line"><button class="go" id="eS3" type="button">Add it</button>' +
+      '<p class="tiny">This sample saves on your phone only. A real welcome page is edited through a private link.</p>' +
+      '<button class="del" id="eR" type="button">Start over</button></div>';
+    var photo = null, logo = null;
+    document.getElementById('eF').onchange = function(){ var f = this.files && this.files[0]; if(f) readImg(f, 500).then(function(d){ photo = d; }); };
+    document.getElementById('eL').onchange = function(){ var f = this.files && this.files[0]; if(f) readImg(f, 600).then(function(d){ logo = d; }); };
+    document.getElementById('eS1').onclick = function(){ var o = { phone: document.getElementById('eP').value.trim(), email: document.getElementById('eE').value.trim(), about: document.getElementById('eA').value.trim() }; if(photo) o.photo = photo; if(logo) o.logo = logo; saveLocal(o); location.href = 'welcome.html?r=' + id + '&welcome=0'; };
+    document.getElementById('eS2').onclick = function(){ var k = document.getElementById('eK').value.trim(), v = document.getElementById('eV').value.trim(); if(!k || !v) return; var o = {}; try{ o = JSON.parse(localStorage.getItem('rw_edit_' + id) || '{}') || {}; }catch(e){} o.extra = (o.extra || []).concat([{ k: k, v: v }]); saveLocal({ extra: o.extra }); location.href = 'welcome.html?r=' + id + '&welcome=0'; };
+    document.getElementById('eS3').onclick = function(){ var t = document.getElementById('eT').value.trim(), n = document.getElementById('eN').value.trim(); if(!t) return; var o = {}; try{ o = JSON.parse(localStorage.getItem('rw_edit_' + id) || '{}') || {}; }catch(e){} o.picks = (o.picks || []).concat([{ t: t, n: n }]); saveLocal({ picks: o.picks }); location.href = 'welcome.html?r=' + id + '&welcome=0'; };
+    document.getElementById('eR').onclick = function(){ try{ localStorage.removeItem('rw_edit_' + id); }catch(e){} location.href = 'welcome.html?r=' + id + '&welcome=0'; };
+  }
+
+  get('realtors').then(go);
+})();
+</script>
+<script src="bk-cover.js"></script>
+<script src="visitor-tracker.js" defer></script>
+<script src="nomad.js" defer></script>
+</body>
+</html>
