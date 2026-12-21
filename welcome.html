@@ -177,7 +177,7 @@
       '<a class="htile" data-track="tile-cafes" style="background-image:url(assets/tiles/cafes.webp)" href="places.html?cat=' + encodeURIComponent('Caf\u00e9s') + '"><b>Caf\u00e9s</b><small>Coffee and a bite</small></a>' +
       '<a class="htile" data-track="tile-gems" style="background-image:url(assets/tiles/hidden-gems.webp)" href="hidden-gems.html"><b>Hidden Gems</b><small>Local stories and spots</small></a>' +
       '<a class="htile" data-track="tile-things" style="background-image:url(assets/tiles/attractions.webp)" href="places.html"><b>Things to do</b><small>Parks, trails, fun</small></a></div>' +
-      '<a class="hbtn" data-track="bus" href="bus.html">\ud83d\ude8f Find a bus stop</a>' +
+      (a.home && a.home.lat && a.home.lng ? '<a class="hbtn" data-track="back" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(a.home.lat + ',' + a.home.lng) + '">\ud83e\udded Take me back home</a>' : '') + '<a class="hbtn" data-track="bus" href="bus.html">\ud83d\ude8f Find a bus stop</a>' +
       '<a class="hbtn" data-track="see-all" href="index.html">See everything in Beyond the Highway</a>' +
       '<button type="button" class="hbtn" id="rAsk" style="background:linear-gradient(#f1f6ff,#c9d9ff);color:#000;border:2.5px solid #1c3aa9;box-shadow:0 5px 0 #1c3aa9;margin-top:16px">Ask anything about Fort McMurray</button>';
     var samp = id === 'sample' ? '<div class="rsamp"><b>This is a sample page</b> for a made-up agency and agent. A real page carries the agency logo and colour, the agent\'s photo and phone, and the agent\'s own additions.<br><button type="button" id="rEdit">Try customizing it</button><div id="rEdPane"></div></div>' : '';
