@@ -126,6 +126,14 @@
   ];
 
   var data = null, editOn = false, A = null, G = null;
+  var km = /[?&]k=([a-z0-9]{20,80})/i.exec(location.search), TOKEN = km ? km[1] : '', REMOTE = false;
+  function persist(patch){
+    if(!(TOKEN && REMOTE)){ saveLocal(patch); return Promise.resolve(true); }
+    return fetch(SBU + '/rest/v1/rpc/realtor_save', { method: 'POST', headers: { apikey: ANON, Authorization: 'Bearer ' + ANON, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_id: id, p_token: TOKEN, p_updates: patch }) })
+      .then(function(r){ return r.json(); }).then(function(ok){ if(ok !== true){ alert('Could not save. Check that you opened your own private link.'); return false; } return true; }).catch(function(){ alert('Could not save right now. Try again.'); return false; });
+  }
+  function base(k){ if(TOKEN && REMOTE) return (A[k] || []).slice(); var o = {}; try{ o = JSON.parse(localStorage.getItem('rw_edit_' + id) || '{}') || {}; }catch(e){} return (o[k] || []).slice(); }
+  function done(ok){ if(ok) location.href = 'welcome.html?r=' + id + '&welcome=0' + (TOKEN ? '&k=' + TOKEN : ''); }
   function mergeLocal(a){
     var o = {}; try{ o = JSON.parse(localStorage.getItem('rw_edit_' + id) || '{}') || {}; }catch(e){}
     ['phone','email','about','photo'].forEach(function(k){ if(o[k] != null && o[k] !== '') a[k] = o[k]; });
@@ -142,7 +150,8 @@
     var d = res && res.agents && res.agents[id] ? res : (id === 'sample' || id === 'naomi' ? SAMPLE : null);
     if(!d) return none();
     var a = JSON.parse(JSON.stringify(d.agents[id])), g = d.agencies[a.agency] || { name: '' };
-    if(id === 'sample' || id === 'naomi') a = mergeLocal(a);
+    REMOTE = d === res;
+    if(!REMOTE && (id === 'sample' || id === 'naomi')) a = mergeLocal(a);
     A = a; G = g; render();
   }
 
@@ -187,7 +196,7 @@
       '<a class="htile" data-track="tile-things" style="background-image:url(assets/tiles/attractions.webp)" href="places.html"><b>Things to do</b><small>Parks, trails, fun</small></a></div>' +
       '<a class="hbtn" data-track="see-all" href="index.html">See everything in Beyond the Highway</a>' +
       '<button type="button" class="hbtn" id="rAsk" style="background:linear-gradient(#f1f6ff,#c9d9ff);color:#000;border:2.5px solid #1c3aa9;box-shadow:0 5px 0 #1c3aa9;margin-top:16px">Ask anything about Fort McMurray</button>';
-    var samp = id === 'sample' ? '<div class="rsamp"><b>This is a sample page</b> for a made-up agency and agent. A real page carries the agency logo and colour, the agent\'s photo and phone, and the agent\'s own additions.<br><button type="button" id="rEdit">Try customizing it</button><div id="rEdPane"></div></div>' : id === 'naomi' ? '<div class="rsamp"><b>Private demo.</b> This is how the agent edits the page. Changes save on this phone only.<br><button type="button" id="rEdit">Agent settings</button><div id="rEdPane"></div></div>' : '';
+    var samp = id === 'sample' ? '<div class="rsamp"><b>This is a sample page</b> for a made-up agency and agent. A real page carries the agency logo and colour, the agent\'s photo and phone, and the agent\'s own additions.<br><button type="button" id="rEdit">Try customizing it</button><div id="rEdPane"></div></div>' : id === 'naomi' ? '<div class="rsamp"><b>Private demo.</b> This is how the agent edits the page. ' + (TOKEN && REMOTE ? 'Changes save to the page.' : 'Changes save on this phone only.') + '<br><button type="button" id="rEdit">Agent settings</button><div id="rEdPane"></div></div>' : '';
     var closeBtn = '<div style="text-align:right;margin-top:6px"><button type="button" class="rclose" id="rClose">Close the book</button></div>';
     var nb = a.home && a.home.lat && a.home.lng ? nbHtml(a.home) : '';
     root.innerHTML = closeBtn + head + moving + nb + sysHtml + extraHtml + picksHtml + tiles + samp;
@@ -233,17 +242,17 @@
       '<label>Details</label><input id="eV" placeholder="What the new owner should know"><button class="go" id="eS2" type="button">Add it</button>' +
       '<h3 style="margin-top:18px">Add one of your picks</h3><label>Name</label><input id="eT" placeholder="A person or place you recommend">' +
       '<label>Why</label><input id="eN" placeholder="One line"><button class="go" id="eS3" type="button">Add it</button>' +
-      '<p class="tiny">This sample saves on your phone only. A real welcome page is edited through a private link.</p>' +
+      '<p class="tiny">' + (TOKEN && REMOTE ? 'Your changes save to your welcome page.' : 'This sample saves on your phone only. A real welcome page is edited through a private link.') + '</p>' +
       '<button class="del" id="eR" type="button">Start over</button></div>';
     var photo = null, logo = null;
     document.getElementById('eF').onchange = function(){ var f = this.files && this.files[0]; if(f) readImg(f, 500).then(function(d){ photo = d; }); };
     document.getElementById('eL').onchange = function(){ var f = this.files && this.files[0]; if(f) readImg(f, 600).then(function(d){ logo = d; }); };
-    document.getElementById('eS1').onclick = function(){ var o = { phone: document.getElementById('eP').value.trim(), email: document.getElementById('eE').value.trim(), about: document.getElementById('eA').value.trim() }; if(photo) o.photo = photo; if(logo) o.logo = logo; saveLocal(o); location.href = 'welcome.html?r=' + id + '&welcome=0'; };
-    document.getElementById('eS2').onclick = function(){ var k = document.getElementById('eK').value.trim(), v = document.getElementById('eV').value.trim(); if(!k || !v) return; var o = {}; try{ o = JSON.parse(localStorage.getItem('rw_edit_' + id) || '{}') || {}; }catch(e){} o.extra = (o.extra || []).concat([{ k: k, v: v }]); saveLocal({ extra: o.extra }); location.href = 'welcome.html?r=' + id + '&welcome=0'; };
-    document.getElementById('eS3').onclick = function(){ var t = document.getElementById('eT').value.trim(), n = document.getElementById('eN').value.trim(); if(!t) return; var o = {}; try{ o = JSON.parse(localStorage.getItem('rw_edit_' + id) || '{}') || {}; }catch(e){} o.picks = (o.picks || []).concat([{ t: t, n: n }]); saveLocal({ picks: o.picks }); location.href = 'welcome.html?r=' + id + '&welcome=0'; };
+    document.getElementById('eS1').onclick = function(){ var o = { phone: document.getElementById('eP').value.trim(), email: document.getElementById('eE').value.trim(), about: document.getElementById('eA').value.trim() }; if(photo) o.photo = photo; if(logo) o.logo = logo; persist(o).then(done); };
+    document.getElementById('eS2').onclick = function(){ var k = document.getElementById('eK').value.trim(), v = document.getElementById('eV').value.trim(); if(!k || !v) return; var ex = base('extra').concat([{ k: k, v: v }]); persist({ extra: ex }).then(done); };
+    document.getElementById('eS3').onclick = function(){ var t = document.getElementById('eT').value.trim(), n = document.getElementById('eN').value.trim(); if(!t) return; var pk = base('picks').concat([{ t: t, n: n }]); persist({ picks: pk }).then(done); };
     var NBT = 'pk.eyJ1IjoiYmV5b25kdGhlaHd5IiwiYSI6ImNtczkwOXh0azBqbmsyeHB4NHNqanA1dG8ifQ.-kQIDXdfDz9OYH-J-nhvIA';
     document.getElementById('eSH').onclick = function(){ var q = document.getElementById('eH').value.trim(), m = document.getElementById('eHm'); if(!q) return; m.textContent = 'Searching';
-      fetch('https://api.mapbox.com/geocoding/v5/mapbox.places/' + encodeURIComponent(q) + '.json?country=ca&limit=1&types=address,poi&bbox=-112.3,56.3,-110.6,57.2&proximity=-111.38,56.73&access_token=' + NBT).then(function(r){ return r.json(); }).then(function(j){ var f = j && j.features && j.features[0]; if(!f){ m.textContent = 'Could not find that address in Fort McMurray.'; return; } saveLocal({ home: { label: f.place_name.replace(/, Canada$/, ''), lat: f.center[1], lng: f.center[0] } }); location.href = 'welcome.html?r=' + id + '&welcome=0'; }).catch(function(){ m.textContent = 'Address search is not available right now.'; }); };
+      fetch('https://api.mapbox.com/geocoding/v5/mapbox.places/' + encodeURIComponent(q) + '.json?country=ca&limit=1&types=address,poi&bbox=-112.3,56.3,-110.6,57.2&proximity=-111.38,56.73&access_token=' + NBT).then(function(r){ return r.json(); }).then(function(j){ var f = j && j.features && j.features[0]; if(!f){ m.textContent = 'Could not find that address in Fort McMurray.'; return; } persist({ home: { label: f.place_name.replace(/, Canada$/, ''), lat: f.center[1], lng: f.center[0] } }).then(done); }).catch(function(){ m.textContent = 'Address search is not available right now.'; }); };
     var sysList = (A.systems || []).slice();
     document.getElementById('eSF').onchange = function(){ var f = this.files && this.files[0], m = document.getElementById('eSm'); if(!f) return; if(sysList.length >= 10){ m.textContent = 'That is the 10 system limit for this page.'; return; } m.textContent = 'Reading the label';
       readImg(f, 1100).then(function(d){ return fetch('/.netlify/functions/home-label-scan', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ image: d }) }); }).then(function(r){ return r.json(); }).then(function(j){
@@ -251,7 +260,7 @@
         if(!j.ok){ m.textContent = j.error || 'Could not read that label. Type the details in instead.'; return; }
         m.textContent = 'Check what it read, then save.'; var set = function(i, v){ document.getElementById(i).value = v || ''; }; set('eSk', j.kind); set('eSb', j.brand); set('eSm2', j.model); set('eSd', j.made); set('eSz', j.size); set('eSu', j.fuel);
       }).catch(function(){ document.getElementById('eSB').style.display = 'block'; m.textContent = 'Could not read that label. Type the details in instead.'; }); };
-    document.getElementById('eSS').onclick = function(){ var v = function(i){ return document.getElementById(i).value.trim(); }; var x = { kind: v('eSk'), brand: v('eSb'), model: v('eSm2'), made: v('eSd'), size: v('eSz'), fuel: v('eSu'), filter: v('eSfl'), service: v('eSs') }; if(!x.brand && !x.model) return; sysList.push(x); saveLocal({ systems: sysList }); location.href = 'welcome.html?r=' + id + '&welcome=0'; };
+    document.getElementById('eSS').onclick = function(){ var v = function(i){ return document.getElementById(i).value.trim(); }; var x = { kind: v('eSk'), brand: v('eSb'), model: v('eSm2'), made: v('eSd'), size: v('eSz'), fuel: v('eSu'), filter: v('eSfl'), service: v('eSs') }; if(!x.brand && !x.model) return; sysList.push(x); persist({ systems: sysList }).then(done); };
     document.getElementById('eR').onclick = function(){ try{ localStorage.removeItem('rw_edit_' + id); }catch(e){} location.href = 'welcome.html?r=' + id + '&welcome=0'; };
   }
 
