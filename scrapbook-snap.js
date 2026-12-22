@@ -8,7 +8,7 @@
   function visible(el){ return !!(el && (el.offsetWidth || el.offsetHeight || el.getClientRects().length)); }
   /* If a place, gem or card is open, its own name is the title. Otherwise the page name. */
   function openName(){
-    var sels = ['.facility-wrap.open .details h3', '.facility-wrap.open h2', '.gem.open h2', '.gemCard .gstory.open', '[role="dialog"] h1', '[role="dialog"] h2', '.modal.open h2', '.mapboxgl-popup-content b', '.mapboxgl-popup-content h3'];
+    var sels = ['details.trail[open] .trail-name', '.openToggle:checked + .facility + .details h3', '.facility-wrap.open .details h3', '.facility-wrap.open h2', '.gem.open h2', '.gemCard .gstory.open', '[role="dialog"] h1', '[role="dialog"] h2', '.modal.open h2', '.mapboxgl-popup-content b', '.mapboxgl-popup-content h3'];
     for(var i = 0; i < sels.length; i++){
       var el = document.querySelector(sels[i]); if(!el || !visible(el)) continue;
       if(el.classList && el.classList.contains('gstory')){ var c = el.closest('.gemCard'); el = c && c.querySelector('h2,h3'); if(!el) continue; }
