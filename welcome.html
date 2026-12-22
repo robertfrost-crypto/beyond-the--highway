@@ -127,6 +127,8 @@
 
   var data = null, editOn = false, A = null, G = null;
   var km = /[?&]k=([a-z0-9]{20,80})/i.exec(location.search), TOKEN = km ? km[1] : '', REMOTE = false;
+  var sm = /[?&]days=(\d{1,3})/.exec(location.search), SIMD = sm ? +sm[1] * 864e5 : 0;
+  function lockInfo(a){ var h = +a.handover || 0; return { at: h, ends: h ? h + 7 * 864e5 : 0, locked: !!h && (Date.now() + SIMD) > h + 7 * 864e5 }; }
   function persist(patch){
     if(!(TOKEN && REMOTE)){ saveLocal(patch); return Promise.resolve(true); }
     return fetch(SBU + '/rest/v1/rpc/realtor_save', { method: 'POST', headers: { apikey: ANON, Authorization: 'Bearer ' + ANON, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_id: id, p_token: TOKEN, p_updates: patch }) })
@@ -138,6 +140,7 @@
     var o = {}; try{ o = JSON.parse(localStorage.getItem('rw_edit_' + id) || '{}') || {}; }catch(e){}
     ['phone','email','about','photo'].forEach(function(k){ if(o[k] != null && o[k] !== '') a[k] = o[k]; });
     if(o.logo) a._logo = o.logo;
+    if(o.handover != null) a.handover = +o.handover || 0;
     if(o.home && o.home.lat && o.home.lng) a.home = o.home;
     if(Array.isArray(o.systems)) a.systems = o.systems;
     if(Array.isArray(o.extra)) a.extra = (a.extra || []).concat(o.extra);
@@ -198,6 +201,8 @@
       '<button type="button" class="hbtn" id="rAsk" style="background:linear-gradient(#f1f6ff,#c9d9ff);color:#000;border:2.5px solid #1c3aa9;box-shadow:0 5px 0 #1c3aa9;margin-top:16px">Ask anything about Fort McMurray</button>';
     var samp = id === 'sample' ? '<div class="rsamp"><b>This is a sample page</b> for a made-up agency and agent. A real page carries the agency logo and colour, the agent\'s photo and phone, and the agent\'s own additions.<br><button type="button" id="rEdit">Try customizing it</button><div id="rEdPane"></div></div>' : id === 'naomi' ? '<div class="rsamp"><b>Private demo.</b> This is how the agent edits the page. ' + (TOKEN && REMOTE ? 'Changes save to the page.' : 'Changes save on this phone only.') + '<br><button type="button" id="rEdit">Agent settings</button><div id="rEdPane"></div></div>' : '';
     var closeBtn = '<div style="text-align:right;margin-top:6px"><button type="button" class="rclose" id="rClose">Close the book</button></div>';
+    var LK = lockInfo(a);
+    if(LK.locked) samp = '<div class="rsamp"><b>This page now belongs to the new owner.</b> ' + esc(first) + ' can no longer edit it.</div>';
     var nb = a.home && a.home.lat && a.home.lng ? nbHtml(a.home) : '';
     root.innerHTML = closeBtn + head + moving + nb + sysHtml + extraHtml + picksHtml + tiles + samp;
     if(nb) nbInit(a.home);
@@ -242,6 +247,9 @@
       '<label>Details</label><input id="eV" placeholder="What the new owner should know"><button class="go" id="eS2" type="button">Add it</button>' +
       '<h3 style="margin-top:18px">Add one of your picks</h3><label>Name</label><input id="eT" placeholder="A person or place you recommend">' +
       '<label>Why</label><input id="eN" placeholder="One line"><button class="go" id="eS3" type="button">Add it</button>' +
+      '<h3 style="margin-top:18px">Hand over to the buyer</h3>' + (function(){ var L = lockInfo(A), fmt = function(t){ return new Date(t).toLocaleDateString('en-CA', { month: 'long', day: 'numeric' }); };
+        return L.at ? '<p class="tiny">Handed over on ' + fmt(L.at) + '. You can keep editing until ' + fmt(L.ends) + ', then the page belongs to the new owner.</p><button class="del" id="eHU" type="button">Undo the handover</button>'
+          : '<p class="tiny">When the home is handed to the buyer, press this. You keep 7 days to fix anything, then the page belongs to the new owner and your edit access ends.</p><button class="go" id="eHO" type="button">Hand over to the buyer</button>'; })() +
       '<p class="tiny">' + (TOKEN && REMOTE ? 'Your changes save to your welcome page.' : 'This sample saves on your phone only. A real welcome page is edited through a private link.') + '</p>' +
       '<button class="del" id="eR" type="button">Start over</button></div>';
     var photo = null, logo = null;
@@ -253,6 +261,8 @@
     var NBT = 'pk.eyJ1IjoiYmV5b25kdGhlaHd5IiwiYSI6ImNtczkwOXh0azBqbmsyeHB4NHNqanA1dG8ifQ.-kQIDXdfDz9OYH-J-nhvIA';
     document.getElementById('eSH').onclick = function(){ var q = document.getElementById('eH').value.trim(), m = document.getElementById('eHm'); if(!q) return; m.textContent = 'Searching';
       fetch('https://api.mapbox.com/geocoding/v5/mapbox.places/' + encodeURIComponent(q) + '.json?country=ca&limit=1&types=address,poi&bbox=-112.3,56.3,-110.6,57.2&proximity=-111.38,56.73&access_token=' + NBT).then(function(r){ return r.json(); }).then(function(j){ var f = j && j.features && j.features[0]; if(!f){ m.textContent = 'Could not find that address in Fort McMurray.'; return; } persist({ home: { label: f.place_name.replace(/, Canada$/, ''), lat: f.center[1], lng: f.center[0] } }).then(done); }).catch(function(){ m.textContent = 'Address search is not available right now.'; }); };
+    if(document.getElementById('eHO')) document.getElementById('eHO').onclick = function(){ if(confirm('Hand this page over to the buyer? You keep 7 days of editing, then it is theirs.')) persist({ handover: Date.now() }).then(done); };
+    if(document.getElementById('eHU')) document.getElementById('eHU').onclick = function(){ persist({ handover: 0 }).then(done); };
     var sysList = (A.systems || []).slice();
     document.getElementById('eSF').onchange = function(){ var f = this.files && this.files[0], m = document.getElementById('eSm'); if(!f) return; if(sysList.length >= 10){ m.textContent = 'That is the 10 system limit for this page.'; return; } m.textContent = 'Reading the label';
       readImg(f, 1100).then(function(d){ return fetch('/.netlify/functions/home-label-scan', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ image: d }) }); }).then(function(r){ return r.json(); }).then(function(j){
