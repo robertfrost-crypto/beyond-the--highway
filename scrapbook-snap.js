@@ -4,6 +4,18 @@
 (function(){
   if (window.__bthSnap) return; window.__bthSnap = 1;
   var tag = document.currentScript, fixed = tag && tag.getAttribute('data-snap-title');
+  function headText(el){ var t = ''; for(var n = el.firstChild; n; n = n.nextSibling){ if(n.nodeType === 3) t += n.textContent; else if(n.nodeType === 1 && /^(B|STRONG|I|EM|SPAN)$/.test(n.tagName) && !n.className) t += n.textContent; else break; } t = t.replace(/\s+/g, ' ').trim(); return t || el.textContent.replace(/\s+/g, ' ').trim(); }
+  function visible(el){ return !!(el && (el.offsetWidth || el.offsetHeight || el.getClientRects().length)); }
+  /* If a place, gem or card is open, its own name is the title. Otherwise the page name. */
+  function openName(){
+    var sels = ['.facility-wrap.open .details h3', '.facility-wrap.open h2', '.gem.open h2', '.gemCard .gstory.open', '[role="dialog"] h1', '[role="dialog"] h2', '.modal.open h2', '.mapboxgl-popup-content b', '.mapboxgl-popup-content h3'];
+    for(var i = 0; i < sels.length; i++){
+      var el = document.querySelector(sels[i]); if(!el || !visible(el)) continue;
+      if(el.classList && el.classList.contains('gstory')){ var c = el.closest('.gemCard'); el = c && c.querySelector('h2,h3'); if(!el) continue; }
+      var t = headText(el); if(t && t.length < 90) return t;
+    }
+    return '';
+  }
   function pageTitle(){ if(fixed) return fixed; var t = (document.title || 'My adventure').split(/\s[|\u2014\u2013-]\s/)[0].trim() || 'My adventure'; if(/\/(event|tournament)\.html/.test(location.pathname)){ var h = document.querySelector('h1'); if(h && h.textContent.trim() && h.textContent.trim().length < 70) t = h.textContent.trim(); } return t; }
   var css = document.createElement('style');
   css.textContent = '.bth-snap{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);right:12px;z-index:2147481000;display:flex;gap:8px}' +
@@ -18,14 +30,15 @@
   box.innerHTML = '<button type="button" id="bthSnapCam" aria-label="Add a photo of this moment to your scrapbook" title="Add this moment to your scrapbook">' + svgCam + '</button><a href="stories.html#scrapbook" aria-label="Open my scrapbook" title="My scrapbook">' + svgBook + '</a>';
   var inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.setAttribute('capture', 'environment'); inp.style.display = 'none';
   box.appendChild(inp);
-  box.firstChild.addEventListener('click', function(){ inp.click(); });
+  var snapTitle = '', snapHead = '';
+  box.firstChild.addEventListener('click', function(){ var o = openName(), p = pageTitle(); snapTitle = o || p; snapHead = o ? p : ''; inp.click(); });
   function toast(msg, link){ var t = document.createElement('div'); t.className = 'bth-snap-toast'; t.textContent = msg; if(link){ var a = document.createElement('a'); a.href = 'stories.html#scrapbook'; a.textContent = 'View'; t.appendChild(a); } document.body.appendChild(t); setTimeout(function(){ t.remove(); }, 4500); }
   function shrink(file){ return new Promise(function(res, rej){ var r = new FileReader(); r.onload = function(){ var im = new Image(); im.onload = function(){ var m = 800, w = im.width, h = im.height; if(w > h){ if(w > m){ h = Math.round(h * m / w); w = m; } } else if(h > m){ w = Math.round(w * m / h); h = m; } var c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(im, 0, 0, w, h); res(c.toDataURL('image/jpeg', .78)); }; im.onerror = rej; im.src = r.result; }; r.onerror = rej; r.readAsDataURL(file); }); }
   function openDB(){ return new Promise(function(res, rej){ var q = indexedDB.open('mac-stories-db', 1); q.onupgradeneeded = function(e){ var d = e.target.result; if(!d.objectStoreNames.contains('kv')) d.createObjectStore('kv'); }; q.onsuccess = function(){ res(q.result); }; q.onerror = function(){ rej(q.error); }; }); }
   function add(entry){ return openDB().then(function(db){ return new Promise(function(res, rej){ var tx = db.transaction('kv', 'readwrite'), st = tx.objectStore('kv'), g = st.get('scrapbook'); g.onsuccess = function(){ var arr = g.result || []; arr.push(entry); st.put(arr, 'scrapbook'); }; tx.oncomplete = function(){ db.close(); res(); }; tx.onerror = function(){ rej(tx.error); }; tx.onabort = function(){ rej(tx.error); }; }); }); }
   inp.addEventListener('change', function(){
     var f = inp.files && inp.files[0]; if(!f) return;
-    shrink(f).then(function(photo){ return add({ id: Math.random().toString(36).slice(2, 10), storyId: null, storyTitle: pageTitle(), storyHeading: '', photo: photo, date: new Date().toISOString(), notes: '', matched: false }); })
+    shrink(f).then(function(photo){ return add({ id: Math.random().toString(36).slice(2, 10), storyId: null, storyTitle: snapTitle, storyHeading: snapHead, photo: photo, date: new Date().toISOString(), notes: '', matched: false }); })
       .then(function(){ toast('Added to your scrapbook', true); })
       .catch(function(){ toast('Could not save that photo. Storage may be full.'); })
       .then(function(){ inp.value = ''; });
