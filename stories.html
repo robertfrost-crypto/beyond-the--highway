@@ -1,5 +1,6 @@
 <!DOCTYPE html><html lang="en"><head>
 <script src="community.js"></script>
+<script src="bk-cover.js"></script>
 <script src="admin-pin.js"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
@@ -725,6 +726,30 @@
     background: transparent; color: #6b5237;
     border: 1px solid rgba(110, 80, 50, 0.4); box-shadow: none;
   }
+
+    /* ---- Scrapbook pages match the Merit adventure book: plain parchment pages, then a leather back cover ---- */
+  .journal-page { background: linear-gradient(180deg, #f1e6c9 0%, #e6d6ae 100%); border-radius: 14px; padding: 0; margin: 0 0 22px; box-shadow: 0 8px 20px rgba(0,0,0,.35); overflow: hidden; }
+  .journal-page::before { background: linear-gradient(90deg, rgba(60,35,8,.26), rgba(60,35,8,0) 22px), radial-gradient(ellipse at center, rgba(120,80,20,0) 55%, rgba(120,80,20,.2) 100%); border-radius: 14px; }
+  .journal-page::after { inset: 12px; border: 2px dashed rgba(126,92,40,.5); border-radius: 10px; }
+  .journal-paper { background: transparent; box-shadow: none; border-radius: 0; padding: 34px 28px 26px; text-align: center; }
+  .journal-paper::before { display: none; }
+  .journal-stamp { position: static; display: block; transform: none; border: 0; background: none; padding: 0; margin: 0 0 8px; font-family: system-ui, sans-serif; font-size: .7rem; letter-spacing: .26em; text-transform: uppercase; color: #8a6a1f; }
+  .journal-stamp.matched { color: #8a6a1f; }
+  .journal-title { font-family: Georgia, 'Times New Roman', serif; font-size: 1.7rem; line-height: 1.15; color: #2b1a0a; padding-right: 0; margin: 0 0 8px; }
+  .journal-title::after { content: ''; display: block; width: 46px; height: 3px; background: #d9a93e; margin: 12px auto 0; }
+  .journal-subtitle { font-family: Georgia, serif; color: #6b5237; margin: 10px 0 14px; }
+  .journal-photo-frame { background: #fffaf0; padding: 10px 10px 34px; margin: 16px 6px 14px; transform: rotate(1deg); box-shadow: 0 8px 16px rgba(40,24,6,.4); }
+  .journal-date { font-family: Georgia, serif; color: #4a3418; font-size: .95rem; font-style: italic; font-weight: 600; margin: -26px 0 14px; position: relative; z-index: 3; }
+  .journal-notes { background: transparent; border-left: 0; text-align: center; font-family: Georgia, serif; color: #4a3418; font-size: 1.05rem; padding: 6px 4px; }
+  .journal-brand { margin-top: 14px; font-family: Georgia, serif; font-weight: 700; color: #b9821a; font-size: .95rem; }
+  .journal-back { position: relative; border-radius: 14px; padding: 64px 24px 48px; margin: 0 0 24px; text-align: center; color: #26140a;
+    background: radial-gradient(ellipse at center, rgba(0,0,0,0) 45%, rgba(0,0,0,.38) 100%), linear-gradient(135deg, #5a3719, #4a2c14 50%, #38200e); box-shadow: 0 10px 24px rgba(0,0,0,.5); }
+  .journal-back::after { content: ''; position: absolute; inset: 12px; border: 3px dashed #d3ae72; border-radius: 12px; pointer-events: none; }
+  .jb-end { font-family: Georgia, serif; font-weight: 700; font-size: 3rem; text-shadow: 1px 1px 0 rgba(255,214,160,.3), -1px -1px 0 rgba(0,0,0,.55); margin-bottom: 14px; }
+  .jb-sub { font-family: system-ui, sans-serif; font-weight: 700; font-size: .7rem; letter-spacing: .26em; text-shadow: 1px 1px 0 rgba(255,214,160,.3); }
+  .jb-name { font-family: Georgia, serif; font-weight: 700; font-size: 1.5rem; margin: 8px 0 38px; text-shadow: 1px 1px 0 rgba(255,214,160,.3); }
+  .jb-site { font-family: Georgia, serif; font-weight: 700; font-size: 1.3rem; letter-spacing: .06em; background: linear-gradient(#f6dc8a, #d9a93e 55%, #a8741c); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .jb-line { font-family: system-ui, sans-serif; font-size: .85rem; color: rgba(255,214,160,.75); margin-top: 8px; }
 
   .scrapbook-empty {
     text-align: center; padding: 48px 24px;
@@ -2828,13 +2853,34 @@ function renderScrapbook() {
       ` : entries.map(entry => renderJournalPage(entry)).join('')}
 
       ${entries.length > 0 ? `
-        <div class="divider"></div>
-        <div style="text-align:center; color:var(--ink-muted); font-size:0.85rem; padding: 14px 0 0;">
-          <em>More features coming soon — share as a postcard, download a PDF souvenir.</em>
+        <div class="journal-back">
+          <div class="jb-end">The End</div>
+          <div class="jb-sub">THANK YOU FOR EXPLORING</div>
+          <div class="jb-name">Wood Buffalo</div>
+          <div class="jb-site">beyond-the-hwy-fmwb.com</div>
+          <div class="jb-line">Come back and start another adventure</div>
         </div>
       ` : ''}
     </div>
   `;
+  scrapbookCover(entries.length);
+}
+
+/* The scrapbook opens like a leather book, same cover as the BTH welcome book. Shows once per 30 minutes; ?cover=1 forces it. */
+function scrapbookCover(n) {
+  try {
+    if (!window.BKCover) return;
+    const force = /[?&]cover=1/.test(location.search);
+    let last = 0; try { last = +localStorage.getItem('bth_scrap_cover') || 0; } catch (e) {}
+    if (!force && Date.now() - last < 30 * 60 * 1000) return;
+    try { localStorage.setItem('bth_scrap_cover', String(Date.now())); } catch (e) {}
+    BKCover.show({
+      name: 'Beyond the Highway', l1: 'My', l2: 'Scrapbook', site: 'Wood Buffalo, Alberta',
+      caption: 'Your photos and the stories you have heard',
+      photo: 'assets/cards/cover-lake-sunset.webp',
+      tag: n > 0 ? (n + (n === 1 ? ' keepsake page so far' : ' keepsake pages so far')) : 'Your first page is waiting'
+    });
+  } catch (e) {}
 }
 
 function renderJournalPage(entry) {
@@ -2869,6 +2915,7 @@ function renderJournalPage(entry) {
         </div>` : `<div style="text-align:center;color:var(--ink-soft);font-size:0.9rem;margin:8px 0 12px;">You found this one. Add a selfie or photo when you are next there.</div>`}
         <div class="journal-date">${formatScrapbookDate(entry.date)}</div>
         ${notesBlock}
+        <div class="journal-brand">beyond-the-hwy-fmwb.com</div>
       </div>
     </div>
   `;
