@@ -738,8 +738,8 @@
   .journal-title { font-family: Georgia, 'Times New Roman', serif; font-size: 1.7rem; line-height: 1.15; color: #2b1a0a; padding-right: 0; margin: 0 0 8px; }
   .journal-title::after { content: ''; display: block; width: 46px; height: 3px; background: #d9a93e; margin: 12px auto 0; }
   .journal-subtitle { font-family: Georgia, serif; color: #6b5237; margin: 10px 0 14px; }
-  .journal-photo-frame { background: #fffaf0; padding: 10px 10px 34px; margin: 16px 6px 14px; transform: rotate(1deg); box-shadow: 0 8px 16px rgba(40,24,6,.4); }
-  .journal-date { font-family: Georgia, serif; color: #4a3418; font-size: .95rem; font-style: italic; font-weight: 600; margin: -26px 0 14px; position: relative; z-index: 3; }
+  .journal-photo-frame { background: #fffaf0; padding: 10px 10px 56px; margin: 16px 6px 14px; transform: rotate(1deg); box-shadow: 0 8px 16px rgba(40,24,6,.4); }
+  .journal-date { font-family: Georgia, serif; color: #4a3418; font-size: .95rem; font-style: italic; font-weight: 600; margin: -44px 0 26px; line-height: 1.2; font-size: .9rem; position: relative; z-index: 3; }
   .journal-notes { background: transparent; border-left: 0; text-align: center; font-family: Georgia, serif; color: #4a3418; font-size: 1.05rem; padding: 6px 4px; }
   .journal-brand { margin-top: 14px; font-family: Georgia, serif; font-weight: 700; color: #b9821a; font-size: .95rem; }
   .journal-back { position: relative; border-radius: 14px; padding: 64px 24px 48px; margin: 0 0 24px; text-align: center; color: #26140a;
@@ -1079,7 +1079,7 @@ h1,h2,h3,.display,.brand-name,.story-card-body h3,.hero-tagline{font-family:var(
 
 <div id="app">
   <a href="index.html" data-pin-back style="display:inline-flex;align-items:center;gap:7px;margin:14px 16px 2px;padding:9px 14px;border:1px solid var(--hairline);border-radius:12px;background:var(--night-3);color:var(--aurora);text-decoration:none;font-size:14px;font-weight:600;font-family:'Outfit',system-ui,sans-serif">&larr;&nbsp;Beyond the Highway</a>
-    <div class="topbar"><span class="ver">v104 &middot; Dec 21</span>
+    <div class="topbar"><span class="ver">v105 &middot; Dec 22</span>
       <div class="brand" onclick="nav('home')" style="cursor:pointer;">
         <div class="brand-mark"></div>
         <div class="brand-name">Mac <em>Stories</em></div>
@@ -2298,7 +2298,7 @@ function topbar(extra = '') {
   const inScrapbook = state.view === 'scrapbook';
   const count = scrapbookCount();
   return `
-    <div class="topbar"><span class="ver">v104 &middot; Dec 21</span>
+    <div class="topbar"><span class="ver">v105 &middot; Dec 22</span>
       <div class="brand" onclick="nav('home')" style="cursor:pointer;">
         <div class="brand-mark"></div>
         <div class="brand-name">Mac <em>Stories</em></div>
