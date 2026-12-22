@@ -286,6 +286,7 @@
   function dist(a, b, c, d){ var R = 6371000, r = Math.PI / 180, x = (c - a) * r, y = (d - b) * r, q = Math.sin(x / 2) * Math.sin(x / 2) + Math.cos(a * r) * Math.cos(c * r) * Math.sin(y / 2) * Math.sin(y / 2); return 2 * R * Math.atan2(Math.sqrt(q), Math.sqrt(1 - q)); }
   function nbHtml(h){ return '<div class="hcard nbcard"><h2>Around this home</h2><p class="hint">' + esc(h.label || 'Your new neighbourhood') + '. Everything we have listed nearby.</p>' +
     '<div class="nbtop nbseg"><button type="button" data-r="500">500 m</button><button type="button" data-r="1000">1 km</button><button type="button" data-r="1500" class="on">1.5 km</button></div>' +
+    '<a class="nball" id="nbBack" data-track="take-me-back" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;margin-bottom:8px" href="https://www.google.com/maps/dir/?api=1&destination=' + h.lat + ',' + h.lng + '">Take me back to this home</a>' +
     '<button type="button" class="nball" id="nbAll">Show everything on the map</button><div id="nbMap"></div><div id="nbList"><p class="hint">Loading what is nearby</p></div>' +
     '<p class="nbnote">Distances are as the crow flies. Listings come from Beyond the Highway.</p></div>'; }
   function nbInit(h){
