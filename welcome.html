@@ -67,8 +67,8 @@
 .nbcat summary::-webkit-details-marker{display:none}
 .nbcat .nbshow{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 11px;font-size:12px;font-weight:700;color:var(--blue);cursor:pointer}
 .nbcat ul{margin:8px 0 0;padding:0;list-style:none}
-.nbcat li{display:flex;justify-content:space-between;gap:10px;font-size:14px;padding:4px 0;color:var(--ink)}
-.nbcat li small{color:var(--ink-soft);white-space:nowrap}
+.nbcat li{cursor:pointer;border-radius:8px;display:flex;justify-content:space-between;gap:10px;font-size:14px;padding:4px 0;color:var(--ink)}
+.nbcat li:active{background:#eef3ff}.nbcat li small{color:var(--ink-soft);white-space:nowrap}
 .nbnote{font-size:12px;color:var(--ink-soft);margin:6px 0 0}
 
 .rhead{text-align:left}
@@ -236,6 +236,7 @@
 
 
   /* ---- "Around this home": places from our own database near the home's pin ---- */
+  var NB_ICONS = {'Schools':'\uD83C\uDFEB','Parks and playgrounds':'\uD83C\uDF33','Places to eat':'\uD83C\uDF7D\uFE0F','Caf\u00e9s':'\u2615','Groceries and pharmacies':'\uD83D\uDED2','Gas and banks':'\u26FD','Health':'\uD83C\uDFE5','Trails, museums and family fun':'\uD83E\uDD7E'};
   var NB_GROUPS = [
     ['Schools', ['Schools'], '#1c3aa9'], ['Parks and playgrounds', ['Parks & Playgrounds', 'Spray Parks', 'Skate Parks', 'Outdoor Rinks'], '#2e8b57'],
     ['Places to eat', ['Restaurants', 'Fast Food', 'Pizza & Donair', 'Fine Dining'], '#c2570c'], ['Cafés', ['Caf\u00e9s'], '#8a5a2b'],
@@ -251,9 +252,9 @@
   function nbInit(h){
     var items = [], R = 1000, map = null, markers = [], mapOpen = false;
     function load(cb){ if(window.mapboxgl) return cb(); var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://api.mapbox.com/mapbox-gl-js/v3.7.0/mapbox-gl.css'; document.head.appendChild(l); var sc = document.createElement('script'); sc.src = 'https://api.mapbox.com/mapbox-gl-js/v3.7.0/mapbox-gl.js'; sc.onload = cb; document.head.appendChild(sc); }
-    function near(){ var out = []; NB_GROUPS.forEach(function(g){ var rows = items.filter(function(i){ return g[1].indexOf(i.category) > -1 && i.lat && i.lng; }).map(function(i){ return { t: i.title, lat: +i.lat, lng: +i.lng, d: dist(h.lat, h.lng, +i.lat, +i.lng), c: g[2] }; }).filter(function(r){ return r.d <= R; }).sort(function(a, b){ return a.d - b.d; }); if(rows.length) out.push({ name: g[0], rows: rows, c: g[2] }); }); return out; }
+    function near(){ var out = []; NB_GROUPS.forEach(function(g){ var rows = items.filter(function(i){ return g[1].indexOf(i.category) > -1 && i.lat && i.lng; }).map(function(i){ return { t: i.title, lat: +i.lat, lng: +i.lng, d: dist(h.lat, h.lng, +i.lat, +i.lng), c: g[2], ic: NB_ICONS[g[0]] || '\uD83D\uDCCD' }; }).filter(function(r){ return r.d <= R; }).sort(function(a, b){ return a.d - b.d; }); if(rows.length) out.push({ name: g[0], rows: rows, c: g[2] }); }); return out; }
     function fmt(m){ return m < 950 ? Math.round(m / 10) * 10 + ' m' : (m / 1000).toFixed(1) + ' km'; }
-    function show(groups){
+    function show(groups, focus){
       var mapEl = document.getElementById('nbMap'); mapEl.style.display = 'block'; mapOpen = true;
       load(function(){
         if(mapboxgl.supported && !mapboxgl.supported()){ mapEl.style.height = 'auto'; mapEl.innerHTML = '<p class="hint" style="padding:12px">The map could not open on this device. The list below still shows what is nearby.</p>'; return; }
@@ -261,17 +262,18 @@
         if(!map){ map = new mapboxgl.Map({ container: 'nbMap', style: 'mapbox://styles/mapbox/streets-v12', center: [h.lng, h.lat], zoom: 14.5 }); map.addControl(new mapboxgl.NavigationControl({ showCompass: false }), 'top-right'); }
         markers.forEach(function(m){ m.remove(); }); markers = [];
         var b = new mapboxgl.LngLatBounds([h.lng, h.lat], [h.lng, h.lat]);
-        var he = document.createElement('div'); he.style.cssText = 'width:22px;height:22px;border-radius:50%;background:#111;border:3px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.5)'; markers.push(new mapboxgl.Marker(he).setLngLat([h.lng, h.lat]).setPopup(new mapboxgl.Popup({ offset: 14 }).setText('This home')).addTo(map));
-        groups.forEach(function(g){ g.rows.forEach(function(r){ var e = document.createElement('div'); e.style.cssText = 'width:16px;height:16px;border-radius:50%;background:' + r.c + ';border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.45)'; markers.push(new mapboxgl.Marker(e).setLngLat([r.lng, r.lat]).setPopup(new mapboxgl.Popup({ offset: 10 }).setText(r.t + ' (' + fmt(r.d) + ')')).addTo(map)); b.extend([r.lng, r.lat]); }); });
-        map.resize(); map.fitBounds(b, { padding: 40, maxZoom: 16, duration: 600 });
+        var he = document.createElement('div'); he.textContent = '\uD83C\uDFE0'; he.style.cssText = 'width:36px;height:36px;border-radius:50%;background:#111;border:3px solid #fff;box-shadow:0 2px 7px rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;font-size:19px;line-height:1;z-index:5'; markers.push(new mapboxgl.Marker(he).setLngLat([h.lng, h.lat]).setPopup(new mapboxgl.Popup({ offset: 14 }).setText('This home')).addTo(map));
+        groups.forEach(function(g){ g.rows.forEach(function(r){ var e = document.createElement('div'); e.textContent = r.ic; e.style.cssText = 'width:30px;height:30px;border-radius:50%;background:#fff;border:3px solid ' + r.c + ';box-shadow:0 2px 6px rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;font-size:15px;line-height:1;cursor:pointer'; r.mk = new mapboxgl.Marker(e).setLngLat([r.lng, r.lat]).setPopup(new mapboxgl.Popup({ offset: 18 }).setText(r.t + ' (' + fmt(r.d) + ')')).addTo(map); markers.push(r.mk); b.extend([r.lng, r.lat]); }); });
+        map.resize(); if(focus && focus.mk){ map.flyTo({ center: [focus.lng, focus.lat], zoom: 16.5, duration: 700 }); setTimeout(function(){ focus.mk.togglePopup(); }, 750); } else { map.fitBounds(b, { padding: 40, maxZoom: 16, duration: 600 }); }
         mapEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
       });
     }
     function render(){
       var groups = near(), box = document.getElementById('nbList');
       if(!groups.length){ box.innerHTML = '<p class="hint">Nothing listed within this distance yet.</p>'; return; }
-      box.innerHTML = groups.map(function(g, gi){ return '<details class="nbcat"><summary><span>' + esc(g.name) + ' (' + g.rows.length + ')</span><button type="button" class="nbshow" data-g="' + gi + '">Show on map</button></summary><ul>' + g.rows.map(function(r){ return '<li><span>' + esc(r.t) + '</span><small>' + fmt(r.d) + '</small></li>'; }).join('') + '</ul></details>'; }).join('');
+      box.innerHTML = groups.map(function(g, gi){ return '<details class="nbcat"><summary><span>' + esc(g.name) + ' (' + g.rows.length + ')</span><button type="button" class="nbshow" data-g="' + gi + '">Show on map</button></summary><ul>' + g.rows.map(function(r, ri){ return '<li class="nbrow" data-g="' + gi + '" data-i="' + ri + '"><span>' + esc(r.t) + '</span><small>' + fmt(r.d) + ' &middot; map</small></li>'; }).join('') + '</ul></details>'; }).join('');
       box.querySelectorAll('.nbshow').forEach(function(bt){ bt.onclick = function(ev){ ev.preventDefault(); ev.stopPropagation(); show([groups[+bt.getAttribute('data-g')]]); }; });
+      box.querySelectorAll('.nbrow').forEach(function(li){ li.onclick = function(){ var g = groups[+li.getAttribute('data-g')]; show([g], g.rows[+li.getAttribute('data-i')]); }; });
       document.getElementById('nbAll').onclick = function(){ show(groups); };
     }
     document.querySelectorAll('.nbseg button').forEach(function(bt){ bt.onclick = function(){ document.querySelectorAll('.nbseg button').forEach(function(x){ x.classList.remove('on'); }); bt.classList.add('on'); R = +bt.getAttribute('data-r'); render(); }; });
