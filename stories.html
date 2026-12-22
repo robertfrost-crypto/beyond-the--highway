@@ -751,7 +751,38 @@
   .jb-site { font-family: Georgia, serif; font-weight: 700; font-size: 1.3rem; letter-spacing: .06em; background: linear-gradient(#f6dc8a, #d9a93e 55%, #a8741c); -webkit-background-clip: text; background-clip: text; color: transparent; }
   .jb-line { font-family: system-ui, sans-serif; font-size: .85rem; color: rgba(255,214,160,.75); margin-top: 8px; }
 
-  .scrapbook-empty {
+  /* ---- Scrapbook as a full screen book: cover, pages, The End, flipping ---- */
+  .sbk { position: fixed; inset: 0; z-index: 900; background: radial-gradient(ellipse at center, #2a1a0e 0%, #0e0804 80%); display: flex; flex-direction: column; align-items: center; }
+  .sbk-x { position: absolute; top: 14px; right: 16px; z-index: 5; width: 40px; height: 40px; border-radius: 50%; border: 0; background: rgba(255,214,160,.14); color: #f1e6c9; font-size: 1.3rem; }
+  .sbk-stage { flex: 1; width: 100%; max-width: 560px; padding: 60px 14px 8px; box-sizing: border-box; perspective: 1400px; min-height: 0; }
+  .sbk-page { height: 100%; overflow-y: auto; border-radius: 14px; transform-origin: left center; -webkit-overflow-scrolling: touch; }
+  .sbk-page > .journal-page, .sbk-page > .journal-back, .sbk-page > .sb-cover { margin: 0; min-height: 100%; box-sizing: border-box; }
+  .sbk-page > .journal-back { display: flex; flex-direction: column; justify-content: center; }
+  .sbk-page.out-next { animation: sbOutN .28s ease-in forwards; }
+  .sbk-page.out-back { transform-origin: right center; animation: sbOutB .28s ease-in forwards; }
+  .sbk-page.in-next { animation: sbInN .3s ease-out; }
+  .sbk-page.in-back { transform-origin: right center; animation: sbInB .3s ease-out; }
+  @keyframes sbOutN { to { transform: rotateY(-95deg); opacity: .3; } }
+  @keyframes sbOutB { to { transform: rotateY(95deg); opacity: .3; } }
+  @keyframes sbInN { from { transform: rotateY(80deg); opacity: .3; } to { transform: none; opacity: 1; } }
+  @keyframes sbInB { from { transform: rotateY(-80deg); opacity: .3; } to { transform: none; opacity: 1; } }
+  .sbk-nav { width: 100%; max-width: 560px; display: flex; align-items: center; justify-content: space-between; padding: 10px 14px calc(14px + env(safe-area-inset-bottom)); box-sizing: border-box; }
+  .sbk-btn { background: linear-gradient(180deg, #d4b076, #a8793c); color: #2b1a0a; border: 0; border-radius: 14px; padding: 14px 22px; font-weight: 700; font-size: 1.05rem; min-width: 110px; }
+  .sbk-btn:disabled { opacity: .35; }
+  .sbk-count { color: #f1e6c9; font-weight: 600; }
+  .sb-cover { border-radius: 14px; padding: 46px 24px 34px; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: space-between; position: relative;
+    background: radial-gradient(ellipse at center, rgba(0,0,0,0) 45%, rgba(0,0,0,.4) 100%), linear-gradient(135deg, #5a3719, #4a2c14 50%, #38200e); color: #26140a; }
+  .sb-cover::after { content: ''; position: absolute; inset: 12px; border: 3px dashed #d3ae72; border-radius: 12px; pointer-events: none; }
+  .sb-cover-top { font-family: system-ui, sans-serif; font-weight: 700; font-size: .72rem; letter-spacing: .3em; text-shadow: 1px 1px 0 rgba(255,214,160,.3); }
+  .sb-cover-title { font-family: Georgia, serif; font-weight: 700; font-size: 2.8rem; line-height: 1.05; text-shadow: 1px 1px 0 rgba(255,214,160,.3), -1px -1px 0 rgba(0,0,0,.5); margin: 10px 0 18px; }
+  .sb-cover-photo { background: linear-gradient(180deg, #f1e6c9, #e4d4ac); padding: 18px; border-radius: 10px; width: 100%; box-sizing: border-box; box-shadow: 0 8px 18px rgba(0,0,0,.5); }
+  .sb-polaroid { background: #fffaf0; padding: 10px 10px 8px; transform: rotate(-1.5deg); box-shadow: 0 6px 14px rgba(40,24,6,.45); }
+  .sb-polaroid img { display: block; width: 100%; height: auto; }
+  .sb-cap { font-family: Georgia, serif; font-style: italic; font-weight: 600; color: #4a3418; font-size: .9rem; padding: 10px 4px 4px; }
+  .sb-cover-site { font-family: Georgia, serif; font-weight: 700; font-size: 1.5rem; margin-top: 20px; background: linear-gradient(#f6dc8a, #d9a93e 55%, #a8741c); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .sb-cover-tag { font-family: system-ui, sans-serif; font-size: .9rem; color: rgba(255,214,160,.75); margin-top: 6px; }
+
+    .scrapbook-empty {
     text-align: center; padding: 48px 24px;
     background: linear-gradient(180deg, rgba(184, 137, 90, 0.06), transparent);
     border: 1px dashed rgba(184, 137, 90, 0.25);
@@ -1045,7 +1076,7 @@ h1,h2,h3,.display,.brand-name,.story-card-body h3,.hero-tagline{font-family:var(
 
 <div id="app">
   <a href="index.html" data-pin-back style="display:inline-flex;align-items:center;gap:7px;margin:14px 16px 2px;padding:9px 14px;border:1px solid var(--hairline);border-radius:12px;background:var(--night-3);color:var(--aurora);text-decoration:none;font-size:14px;font-weight:600;font-family:'Outfit',system-ui,sans-serif">&larr;&nbsp;Beyond the Highway</a>
-    <div class="topbar"><span class="ver">v102 &middot; Dec 21</span>
+    <div class="topbar"><span class="ver">v103 &middot; Dec 21</span>
       <div class="brand" onclick="nav('home')" style="cursor:pointer;">
         <div class="brand-mark"></div>
         <div class="brand-name">Mac <em>Stories</em></div>
@@ -2264,7 +2295,7 @@ function topbar(extra = '') {
   const inScrapbook = state.view === 'scrapbook';
   const count = scrapbookCount();
   return `
-    <div class="topbar"><span class="ver">v102 &middot; Dec 21</span>
+    <div class="topbar"><span class="ver">v103 &middot; Dec 21</span>
       <div class="brand" onclick="nav('home')" style="cursor:pointer;">
         <div class="brand-mark"></div>
         <div class="brand-name">Mac <em>Stories</em></div>
@@ -2829,44 +2860,67 @@ async function saveCurrentPhotoToScrapbook() {
 // ---------- SCRAPBOOK VIEW ----------
 function renderScrapbook() {
   const entries = loadScrapbook().sort((a, b) => new Date(b.date) - new Date(a.date));
-  const matchedCount = entries.filter(e => e.matched).length;
-
-  app.innerHTML = topbar() + `
-    <div class="page">
-      <button class="back-btn" onclick="nav('home')">← Stories</button>
-
-      <div class="scrapbook-cover">
-        <h1>My Scrapbook</h1>
-        <div class="tagline">A keepsake of the places you've visited and the stories you've heard.</div>
-        ${entries.length > 0 ? `
-          <div class="stats">${entries.length} ${entries.length === 1 ? 'entry' : 'entries'}${matchedCount > 0 ? ` · ${matchedCount} lined up` : ''}</div>
-        ` : ''}
+  const cover = `
+    <div class="sb-cover">
+      <div class="sb-cover-top">BEYOND THE HIGHWAY</div>
+      <div class="sb-cover-title">My<br>Scrapbook</div>
+      <div class="sb-cover-photo"><div class="sb-polaroid"><img src="assets/cards/cover-lake-sunset.webp" alt=""><div class="sb-cap">Your photos and the stories you have heard</div></div></div>
+      <div class="sb-cover-site">Wood Buffalo, Alberta</div>
+      <div class="sb-cover-tag">${entries.length > 0 ? entries.length + (entries.length === 1 ? ' keepsake page' : ' keepsake pages') : 'Your first page is waiting'}</div>
+    </div>`;
+  const sample = `
+    <div class="journal-page sample">
+      <div class="journal-paper">
+        <div class="journal-stamp">Sample page</div>
+        <div class="journal-title">Your first stop</div>
+        <div class="journal-photo-frame"><img src="assets/cards/cover-lake-sunset.webp" alt="Sample scrapbook photo"></div>
+        <div class="journal-date">${formatScrapbookDate(new Date().toISOString())}</div>
+        <div class="journal-notes">When you line up a story or add a photo, it will appear here as a keepsake page like this one.</div>
+        <button class="btn" style="max-width:240px; margin: 14px auto 0;" onclick="nav('home')">Find a story to visit →</button>
+        <div class="journal-brand">beyond-the-hwy-fmwb.com</div>
       </div>
-
-      ${entries.length === 0 ? `
-        <div class="journal-page sample">
-          <div class="journal-paper">
-            <div class="journal-stamp">Sample page</div>
-            <div class="journal-title">Your first stop</div>
-            <div class="journal-photo-frame"><img src="assets/cards/cover-lake-sunset.webp" alt="Sample scrapbook photo"></div>
-            <div class="journal-date">${formatScrapbookDate(new Date().toISOString())}</div>
-            <div class="journal-notes">When you line up a story or add a photo, it will appear here as a keepsake page like this one.</div>
-            <button class="btn" style="max-width:240px; margin: 14px auto 0;" onclick="nav('home')">Find a story to visit →</button>
-            <div class="journal-brand">beyond-the-hwy-fmwb.com</div>
-          </div>
-        </div>
-      ` : entries.map(entry => renderJournalPage(entry)).join('')}
-
-      <div class="journal-back">
-        <div class="jb-end">The End</div>
-        <div class="jb-sub">THANK YOU FOR EXPLORING</div>
-        <div class="jb-name">Wood Buffalo</div>
-        <div class="jb-site">beyond-the-hwy-fmwb.com</div>
-        <div class="jb-line">Come back and start another adventure</div>
+    </div>`;
+  const end = `
+    <div class="journal-back">
+      <div class="jb-end">The End</div>
+      <div class="jb-sub">THANK YOU FOR EXPLORING</div>
+      <div class="jb-name">Wood Buffalo</div>
+      <div class="jb-site">beyond-the-hwy-fmwb.com</div>
+      <div class="jb-line">Come back and start another adventure</div>
+    </div>`;
+  const pages = [cover].concat(entries.length ? entries.map(e => renderJournalPage(e)) : [sample], [end]);
+  if (state.sbIdx == null || state.sbIdx >= pages.length) state.sbIdx = 0;
+  const i = state.sbIdx;
+  app.innerHTML = `
+    <div class="sbk">
+      <button class="sbk-x" aria-label="Close scrapbook" onclick="state.sbIdx=0;nav('home')">✕</button>
+      <div class="sbk-stage"><div class="sbk-page" id="sbkPage">${pages[i]}</div></div>
+      <div class="sbk-nav">
+        <button class="sbk-btn" ${i === 0 ? 'disabled' : ''} onclick="sbFlip(-1)">‹ Back</button>
+        <span class="sbk-count">${i + 1} of ${pages.length}</span>
+        <button class="sbk-btn" ${i === pages.length - 1 ? 'disabled' : ''} onclick="sbFlip(1)">Next ›</button>
       </div>
     </div>
   `;
-  scrapbookCover(entries.length);
+  const pg = document.getElementById('sbkPage');
+  if (pg && state.sbFlipDir) { pg.classList.add(state.sbFlipDir > 0 ? 'in-next' : 'in-back'); state.sbFlipDir = 0; }
+  let sx = null;
+  const st = document.querySelector('.sbk-stage');
+  if (st) {
+    st.addEventListener('touchstart', e => { sx = e.touches[0].clientX; }, { passive: true });
+    st.addEventListener('touchend', e => { if (sx == null) return; const dx = e.changedTouches[0].clientX - sx; sx = null; if (Math.abs(dx) > 70) sbFlip(dx < 0 ? 1 : -1, pages.length); }, { passive: true });
+  }
+}
+
+function sbFlip(d, total) {
+  const pg = document.getElementById('sbkPage');
+  const n = document.querySelectorAll('.sbk-count').length ? parseInt((document.querySelector('.sbk-count').textContent.split(' of ')[1]), 10) : 1;
+  const next = (state.sbIdx || 0) + d;
+  if (next < 0 || next >= n) return;
+  const go = () => { state.sbIdx = next; state.sbFlipDir = d; renderScrapbook(); };
+  if (!pg) return go();
+  pg.classList.add(d > 0 ? 'out-next' : 'out-back');
+  setTimeout(go, 280);
 }
 
 /* The scrapbook opens like a leather book, same cover as the BTH welcome book. Shows once per 30 minutes; ?cover=1 forces it. */
