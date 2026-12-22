@@ -2844,23 +2844,26 @@ function renderScrapbook() {
       </div>
 
       ${entries.length === 0 ? `
-        <div class="scrapbook-empty">
-          <div class="icon">📖</div>
-          <h2>Your journal is empty</h2>
-          <p>When you line up a story or add a photo, it'll appear here as a keepsake page.</p>
-          <button class="btn" style="max-width:240px; margin: 18px auto 0;" onclick="nav('home')">Find a story to visit →</button>
+        <div class="journal-page sample">
+          <div class="journal-paper">
+            <div class="journal-stamp">Sample page</div>
+            <div class="journal-title">Your first stop</div>
+            <div class="journal-photo-frame"><img src="assets/cards/cover-lake-sunset.webp" alt="Sample scrapbook photo"></div>
+            <div class="journal-date">${formatScrapbookDate(new Date().toISOString())}</div>
+            <div class="journal-notes">When you line up a story or add a photo, it will appear here as a keepsake page like this one.</div>
+            <button class="btn" style="max-width:240px; margin: 14px auto 0;" onclick="nav('home')">Find a story to visit →</button>
+            <div class="journal-brand">beyond-the-hwy-fmwb.com</div>
+          </div>
         </div>
       ` : entries.map(entry => renderJournalPage(entry)).join('')}
 
-      ${entries.length > 0 ? `
-        <div class="journal-back">
-          <div class="jb-end">The End</div>
-          <div class="jb-sub">THANK YOU FOR EXPLORING</div>
-          <div class="jb-name">Wood Buffalo</div>
-          <div class="jb-site">beyond-the-hwy-fmwb.com</div>
-          <div class="jb-line">Come back and start another adventure</div>
-        </div>
-      ` : ''}
+      <div class="journal-back">
+        <div class="jb-end">The End</div>
+        <div class="jb-sub">THANK YOU FOR EXPLORING</div>
+        <div class="jb-name">Wood Buffalo</div>
+        <div class="jb-site">beyond-the-hwy-fmwb.com</div>
+        <div class="jb-line">Come back and start another adventure</div>
+      </div>
     </div>
   `;
   scrapbookCover(entries.length);
