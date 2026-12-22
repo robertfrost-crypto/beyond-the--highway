@@ -1,0 +1,32 @@
+/* A slim "Add this moment to your scrapbook" line at the bottom of a page.
+   Opens the camera, shrinks the photo and saves it into the same scrapbook that stories.html reads.
+   Page name comes from data-snap-title on the script tag, else the page title before the first "|". */
+(function(){
+  if (window.__bthSnap) return; window.__bthSnap = 1;
+  var tag = document.currentScript, title = (tag && tag.getAttribute('data-snap-title')) || (document.title || 'My adventure').split('|')[0].trim();
+  var css = document.createElement('style');
+  css.textContent = '.bth-snap{max-width:560px;margin:26px auto 90px;padding:0 16px;text-align:center;font-family:Georgia,serif}' +
+    '.bth-snap button{display:inline-flex;align-items:center;gap:8px;background:transparent;border:1px solid #c9a24a;color:#7a5a12;border-radius:999px;padding:9px 16px;font:italic 600 .95rem Georgia,serif;cursor:pointer}' +
+    '.bth-snap small{display:block;margin-top:6px;color:#8a7a55;font:.75rem system-ui,sans-serif}' +
+    '.bth-snap-toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:#2b1a0a;color:#f1e6c9;padding:10px 16px;border-radius:12px;font:600 .9rem system-ui,sans-serif;z-index:2147482000;box-shadow:0 6px 18px rgba(0,0,0,.4)}' +
+    '.bth-snap-toast a{color:#f6dc8a;margin-left:8px}';
+  document.head.appendChild(css);
+  var box = document.createElement('div'); box.className = 'bth-snap';
+  box.innerHTML = '<button type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>Add this moment to your scrapbook</button><small>Photos stay on this phone.</small>';
+  var inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.setAttribute('capture', 'environment'); inp.style.display = 'none';
+  box.appendChild(inp);
+  box.firstChild.addEventListener('click', function(){ inp.click(); });
+  function toast(msg, link){ var t = document.createElement('div'); t.className = 'bth-snap-toast'; t.textContent = msg; if(link){ var a = document.createElement('a'); a.href = 'stories.html#scrapbook'; a.textContent = 'View'; t.appendChild(a); } document.body.appendChild(t); setTimeout(function(){ t.remove(); }, 4500); }
+  function shrink(file){ return new Promise(function(res, rej){ var r = new FileReader(); r.onload = function(){ var im = new Image(); im.onload = function(){ var m = 800, w = im.width, h = im.height; if(w > h){ if(w > m){ h = Math.round(h * m / w); w = m; } } else if(h > m){ w = Math.round(w * m / h); h = m; } var c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(im, 0, 0, w, h); res(c.toDataURL('image/jpeg', .78)); }; im.onerror = rej; im.src = r.result; }; r.onerror = rej; r.readAsDataURL(file); }); }
+  function openDB(){ return new Promise(function(res, rej){ var q = indexedDB.open('mac-stories-db', 1); q.onupgradeneeded = function(e){ var d = e.target.result; if(!d.objectStoreNames.contains('kv')) d.createObjectStore('kv'); }; q.onsuccess = function(){ res(q.result); }; q.onerror = function(){ rej(q.error); }; }); }
+  function add(entry){ return openDB().then(function(db){ return new Promise(function(res, rej){ var tx = db.transaction('kv', 'readwrite'), st = tx.objectStore('kv'), g = st.get('scrapbook'); g.onsuccess = function(){ var arr = g.result || []; arr.push(entry); st.put(arr, 'scrapbook'); }; tx.oncomplete = function(){ db.close(); res(); }; tx.onerror = function(){ rej(tx.error); }; tx.onabort = function(){ rej(tx.error); }; }); }); }
+  inp.addEventListener('change', function(){
+    var f = inp.files && inp.files[0]; if(!f) return;
+    shrink(f).then(function(photo){ return add({ id: Math.random().toString(36).slice(2, 10), storyId: null, storyTitle: title, storyHeading: '', photo: photo, date: new Date().toISOString(), notes: '', matched: false }); })
+      .then(function(){ toast('Added to your scrapbook', true); })
+      .catch(function(){ toast('Could not save that photo. Storage may be full.'); })
+      .then(function(){ inp.value = ''; });
+  });
+  function mount(){ document.body.appendChild(box); }
+  if(document.body) mount(); else document.addEventListener('DOMContentLoaded', mount);
+})();
