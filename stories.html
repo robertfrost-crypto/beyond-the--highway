@@ -785,6 +785,24 @@
   .sb-cover-site { font-family: Georgia, serif; font-weight: 700; font-size: 1.5rem; margin-top: 20px; background: linear-gradient(#f6dc8a, #d9a93e 55%, #a8741c); -webkit-background-clip: text; background-clip: text; color: transparent; }
   .sb-cover-tag { font-family: system-ui, sans-serif; font-size: .9rem; color: rgba(255,214,160,.75); margin-top: 6px; }
 
+    .lbtn { display: block; margin: 16px auto 0; min-width: 230px; padding: 15px 26px; border: 0; border-radius: 14px; position: relative; cursor: pointer;
+    font-family: Georgia, serif; font-weight: 700; font-size: 1.1rem; color: #3a2108; text-shadow: 0 1px 0 rgba(255,236,190,.65), 0 -1px 0 rgba(60,30,5,.25);
+    background: linear-gradient(180deg, #d9b277 0%, #c0904f 55%, #a9763b 100%);
+    box-shadow: inset 0 1px 0 rgba(255,236,190,.6), inset 0 -2px 4px rgba(70,38,8,.35), 0 4px 10px rgba(40,22,5,.4); }
+  .lbtn::after { content: ''; position: absolute; inset: 5px; border: 2px dashed rgba(70,38,8,.55); border-radius: 10px; pointer-events: none; }
+  .lbtn:active { transform: translateY(1px); }
+  .adv-sheet { position: absolute; inset: 0; z-index: 8; display: none; align-items: flex-end; justify-content: center; background: rgba(8,4,1,.62); }
+  .adv-sheet.show { display: flex; }
+  .adv-panel { width: 100%; max-width: 560px; box-sizing: border-box; padding: 22px 18px calc(22px + env(safe-area-inset-bottom)); border-radius: 22px 22px 0 0; position: relative;
+    background: radial-gradient(ellipse at center, rgba(0,0,0,0) 50%, rgba(0,0,0,.3) 100%), linear-gradient(135deg, #7a5129, #5f3c1d 55%, #4a2d14); box-shadow: 0 -8px 24px rgba(0,0,0,.5); }
+  .adv-panel::after { content: ''; position: absolute; inset: 8px; border: 2.5px dashed #d3ae72; border-radius: 16px; pointer-events: none; }
+  .adv-title { text-align: center; font-family: Georgia, serif; font-weight: 700; font-size: 1.35rem; color: #f1e6c9; margin-bottom: 14px; text-shadow: 0 2px 0 rgba(0,0,0,.4); }
+  .adv-row { display: flex; align-items: center; gap: 12px; padding: 14px 16px; margin: 8px 12px; border-radius: 12px; text-decoration: none; font-family: Georgia, serif; font-weight: 700; font-size: 1.05rem; color: #3a2108;
+    background: linear-gradient(180deg, #e3c48f, #c9a066); box-shadow: inset 0 1px 0 rgba(255,236,190,.6), 0 2px 5px rgba(0,0,0,.35); position: relative; z-index: 1; }
+  .adv-row span { font-size: 1.4rem; width: 30px; text-align: center; }
+  .adv-all { display: block; text-align: center; margin: 12px 0 2px; color: #f6dc8a; font-family: Georgia, serif; font-style: italic; text-decoration: underline; position: relative; z-index: 1; }
+  .adv-close { display: block; margin: 12px auto 0; background: none; border: 0; color: rgba(241,230,201,.75); font-size: .95rem; position: relative; z-index: 1; }
+
     .scrapbook-empty {
     text-align: center; padding: 48px 24px;
     background: linear-gradient(180deg, rgba(184, 137, 90, 0.06), transparent);
@@ -1079,7 +1097,7 @@ h1,h2,h3,.display,.brand-name,.story-card-body h3,.hero-tagline{font-family:var(
 
 <div id="app">
   <a href="index.html" data-pin-back style="display:inline-flex;align-items:center;gap:7px;margin:14px 16px 2px;padding:9px 14px;border:1px solid var(--hairline);border-radius:12px;background:var(--night-3);color:var(--aurora);text-decoration:none;font-size:14px;font-weight:600;font-family:'Outfit',system-ui,sans-serif">&larr;&nbsp;Beyond the Highway</a>
-    <div class="topbar"><span class="ver">v105 &middot; Dec 22</span>
+    <div class="topbar"><span class="ver">v109 &middot; Dec 22</span>
       <div class="brand" onclick="nav('home')" style="cursor:pointer;">
         <div class="brand-mark"></div>
         <div class="brand-name">Mac <em>Stories</em></div>
@@ -2298,7 +2316,7 @@ function topbar(extra = '') {
   const inScrapbook = state.view === 'scrapbook';
   const count = scrapbookCount();
   return `
-    <div class="topbar"><span class="ver">v105 &middot; Dec 22</span>
+    <div class="topbar"><span class="ver">v109 &middot; Dec 22</span>
       <div class="brand" onclick="nav('home')" style="cursor:pointer;">
         <div class="brand-mark"></div>
         <div class="brand-name">Mac <em>Stories</em></div>
@@ -2879,7 +2897,7 @@ function renderScrapbook() {
         <div class="journal-photo-frame"><img src="assets/cards/cover-lake-sunset.webp" alt="Sample scrapbook photo"></div>
         <div class="journal-date">${formatScrapbookDate(new Date().toISOString())}</div>
         <div class="journal-notes">When you line up a story or add a photo, it will appear here as a keepsake page like this one.</div>
-        <button class="btn" style="max-width:240px; margin: 14px auto 0;" onclick="nav('home')">Find a story to visit →</button>
+        <button class="lbtn" type="button" onclick="document.getElementById('advSheet').classList.add('show')">Find an adventure</button>
         <div class="journal-brand">beyond-the-hwy-fmwb.com</div>
       </div>
     </div>`;
@@ -2898,6 +2916,18 @@ function renderScrapbook() {
     <div class="sbk">
       <button class="sbk-x" aria-label="Close scrapbook" onclick="state.sbIdx=0;nav('home')">✕</button>
       <div class="sbk-stage"><div class="sbk-page" id="sbkPage">${pages[i]}</div></div>
+      <div class="adv-sheet" id="advSheet" onclick="if(event.target===this)this.classList.remove('show')">
+        <div class="adv-panel">
+          <div class="adv-title">Find an adventure</div>
+          <a class="adv-row" href="hidden-gems.html"><span>💎</span>Hidden Gems</a>
+          <a class="adv-row" href="events.html"><span>🎟</span>Events</a>
+          <a class="adv-row" href="trails.html"><span>🥾</span>Trails</a>
+          <a class="adv-row" href="places.html"><span>📍</span>Places to eat and visit</a>
+          <a class="adv-row" href="stories.html"><span>📖</span>Stories</a>
+          <a class="adv-all" href="index.html">See everything</a>
+          <button class="adv-close" type="button" onclick="document.getElementById('advSheet').classList.remove('show')">Close</button>
+        </div>
+      </div>
       <button class="sbk-arrow left" aria-label="Previous page" ${i === 0 ? 'hidden' : ''} onclick="sbFlip(-1)">‹</button>
       <button class="sbk-arrow right" aria-label="Next page" ${i === pages.length - 1 ? 'hidden' : ''} onclick="sbFlip(1)">›</button>
       <div class="sbk-nav"><span class="sbk-count">${i + 1} of ${pages.length}</span></div>
