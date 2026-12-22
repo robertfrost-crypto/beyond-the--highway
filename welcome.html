@@ -68,7 +68,7 @@
 .nbcat .nbshow{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 11px;font-size:12px;font-weight:700;color:var(--blue);cursor:pointer}
 .nbcat ul{margin:8px 0 0;padding:0;list-style:none}
 .nbcat li{cursor:pointer;border-radius:8px;display:flex;justify-content:space-between;gap:10px;font-size:14px;padding:4px 0;color:var(--ink)}
-.nbcat li:active{background:#eef3ff}.nbcat li small{color:var(--ink-soft);white-space:nowrap}
+.nbcat li:active{background:#eef3ff}.nbcat li.hl{background:#fff3cf;box-shadow:inset 3px 0 0 #f2b134}.nbcat li small{color:var(--ink-soft);white-space:nowrap}
 .nbnote{font-size:12px;color:var(--ink-soft);margin:6px 0 0}
 
 .rhead{text-align:left}
@@ -275,7 +275,7 @@
     function near(){ var out = []; NB_GROUPS.forEach(function(g){ var rows = items.filter(function(i){ return g[1].indexOf(i.category) > -1 && i.lat && i.lng; }).map(function(i){ return { t: i.title, lat: +i.lat, lng: +i.lng, d: dist(h.lat, h.lng, +i.lat, +i.lng), c: g[2], ic: NB_ICONS[g[0]] || '\uD83D\uDCCD' }; }).filter(function(r){ return r.d <= R; }).sort(function(a, b){ return a.d - b.d; }); if(rows.length) out.push({ name: g[0], rows: rows, c: g[2] }); }); return out; }
     function popBox(r){ var d = document.createElement('div'); d.style.cssText = 'font:600 14px system-ui,sans-serif;color:#101a3a;padding:2px 2px 0'; var t = document.createElement('div'); t.textContent = r.t + ' (' + fmt(r.d) + ')'; d.appendChild(t); var a = document.createElement('a'); a.href = 'https://www.google.com/maps/dir/?api=1&origin=' + h.lat + ',' + h.lng + '&destination=' + r.lat + ',' + r.lng; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Directions'; a.style.cssText = 'display:inline-block;margin-top:8px;padding:7px 14px;border-radius:999px;background:#2a55e0;color:#fff;text-decoration:none;font-weight:800;font-size:13px'; d.appendChild(a); return d; }
     function fmt(m){ return m < 950 ? Math.round(m / 10) * 10 + ' m' : (m / 1000).toFixed(1) + ' km'; }
-    function show(groups, focus){
+    function show(groups, focus, noScroll){
       var mapEl = document.getElementById('nbMap'); mapEl.style.display = 'block'; mapOpen = true;
       load(function(){
         if(mapboxgl.supported && !mapboxgl.supported()){ mapEl.style.height = 'auto'; mapEl.innerHTML = '<p class="hint" style="padding:12px">The map could not open on this device. The list below still shows what is nearby.</p>'; return; }
@@ -284,17 +284,29 @@
         markers.forEach(function(m){ m.remove(); }); markers = [];
         var b = new mapboxgl.LngLatBounds([h.lng, h.lat], [h.lng, h.lat]);
         var he = document.createElement('div'); he.textContent = '\uD83C\uDFE0'; he.style.cssText = 'width:36px;height:36px;border-radius:50%;background:#111;border:3px solid #fff;box-shadow:0 2px 7px rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;font-size:19px;line-height:1;z-index:5'; markers.push(new mapboxgl.Marker(he).setLngLat([h.lng, h.lat]).setPopup(new mapboxgl.Popup({ offset: 14 }).setText('This home')).addTo(map));
-        groups.forEach(function(g){ g.rows.forEach(function(r){ var e = document.createElement('div'); e.textContent = r.ic; e.style.cssText = 'width:30px;height:30px;border-radius:50%;background:#fff;border:3px solid ' + r.c + ';box-shadow:0 2px 6px rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;font-size:15px;line-height:1;cursor:pointer'; r.mk = new mapboxgl.Marker(e).setLngLat([r.lng, r.lat]).setPopup(new mapboxgl.Popup({ offset: 18, maxWidth: '240px' }).setDOMContent(popBox(r))).addTo(map); markers.push(r.mk); b.extend([r.lng, r.lat]); }); });
+        groups.forEach(function(g){ g.rows.forEach(function(r){ var e = document.createElement('div'); e.textContent = r.ic; e.style.cssText = 'width:30px;height:30px;border-radius:50%;background:#fff;border:3px solid ' + r.c + ';box-shadow:0 2px 6px rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;font-size:15px;line-height:1;cursor:pointer'; e._r = r; e.addEventListener('click', function(){ selectRow(r, true); }); r.mk = new mapboxgl.Marker(e).setLngLat([r.lng, r.lat]).setPopup(new mapboxgl.Popup({ offset: 18, maxWidth: '240px' }).setDOMContent(popBox(r))).addTo(map); markers.push(r.mk); b.extend([r.lng, r.lat]); }); });
         map.resize(); if(focus && focus.mk){ map.flyTo({ center: [focus.lng, focus.lat], zoom: 16.5, duration: 700 }); setTimeout(function(){ focus.mk.togglePopup(); }, 750); } else { map.fitBounds(b, { padding: 40, maxZoom: 16, duration: 600 }); }
-        mapEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        if(!noScroll) mapEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        if(focus) hiPin(focus);
       });
+    }
+    var curGroups = [], quiet = false;
+    function hiPin(r){ markers.forEach(function(m){ var el = m.getElement(); if(!el._r) return; var on = el._r === r; el.style.width = el.style.height = on ? '40px' : '30px'; el.style.fontSize = on ? '20px' : '15px'; el.style.zIndex = on ? '9' : ''; el.style.boxShadow = on ? '0 0 0 4px rgba(246,200,70,.95),0 2px 8px rgba(0,0,0,.5)' : '0 2px 6px rgba(0,0,0,.45)'; }); }
+    function selectRow(r, fromMap){
+      var box = document.getElementById('nbList'), det = box.querySelector('details[data-g="' + r.gi + '"]'); if(!det) return;
+      quiet = true; det.open = true; setTimeout(function(){ quiet = false; }, 50);
+      box.querySelectorAll('.nbrow.hl').forEach(function(x){ x.classList.remove('hl'); });
+      var li = det.querySelector('.nbrow[data-i="' + r.ri + '"]'); if(li){ li.classList.add('hl'); if(fromMap) li.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
+      hiPin(r);
     }
     function render(){
       var groups = near(), box = document.getElementById('nbList');
       if(!groups.length){ box.innerHTML = '<p class="hint">Nothing listed within this distance yet.</p>'; return; }
-      box.innerHTML = groups.map(function(g, gi){ return '<details class="nbcat"><summary><span>' + esc(g.name) + ' (' + g.rows.length + ')</span><button type="button" class="nbshow" data-g="' + gi + '">Show on map</button></summary><ul>' + g.rows.map(function(r, ri){ return '<li class="nbrow" data-g="' + gi + '" data-i="' + ri + '"><span>' + esc(r.t) + '</span><small>' + fmt(r.d) + ' &middot; map</small></li>'; }).join('') + '</ul></details>'; }).join('');
+      groups.forEach(function(g, gi){ g.rows.forEach(function(r, ri){ r.gi = gi; r.ri = ri; }); }); curGroups = groups;
+      box.innerHTML = groups.map(function(g, gi){ return '<details class="nbcat" data-g="' + gi + '"><summary><span>' + esc(g.name) + ' (' + g.rows.length + ')</span><button type="button" class="nbshow" data-g="' + gi + '">Show on map</button></summary><ul>' + g.rows.map(function(r, ri){ return '<li class="nbrow" data-g="' + gi + '" data-i="' + ri + '"><span>' + esc(r.t) + '</span><small>' + fmt(r.d) + ' &middot; map</small></li>'; }).join('') + '</ul></details>'; }).join('');
       box.querySelectorAll('.nbshow').forEach(function(bt){ bt.onclick = function(ev){ ev.preventDefault(); ev.stopPropagation(); show([groups[+bt.getAttribute('data-g')]]); }; });
-      box.querySelectorAll('.nbrow').forEach(function(li){ li.onclick = function(){ var g = groups[+li.getAttribute('data-g')]; show([g], g.rows[+li.getAttribute('data-i')]); }; });
+      box.querySelectorAll('.nbrow').forEach(function(li){ li.onclick = function(){ var g = groups[+li.getAttribute('data-g')], r = g.rows[+li.getAttribute('data-i')]; box.querySelectorAll('.nbrow.hl').forEach(function(x){ x.classList.remove('hl'); }); li.classList.add('hl'); show([g], r); }; });
+      box.querySelectorAll('details.nbcat').forEach(function(d){ d.addEventListener('toggle', function(){ if(d.open && !quiet){ show([groups[+d.getAttribute('data-g')]], null, true); } }); });
       document.getElementById('nbAll').onclick = function(){ show(groups); };
     }
     document.querySelectorAll('.nbseg button').forEach(function(bt){ bt.onclick = function(){ document.querySelectorAll('.nbseg button').forEach(function(x){ x.classList.remove('on'); }); bt.classList.add('on'); R = +bt.getAttribute('data-r'); render(); }; });
