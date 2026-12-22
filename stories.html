@@ -797,9 +797,13 @@
     background: radial-gradient(ellipse at center, rgba(0,0,0,0) 50%, rgba(0,0,0,.3) 100%), linear-gradient(135deg, #7a5129, #5f3c1d 55%, #4a2d14); box-shadow: 0 -8px 24px rgba(0,0,0,.5); }
   .adv-panel::after { content: ''; position: absolute; inset: 8px; border: 2.5px dashed #d3ae72; border-radius: 16px; pointer-events: none; }
   .adv-title { text-align: center; font-family: Georgia, serif; font-weight: 700; font-size: 1.35rem; color: #f1e6c9; margin-bottom: 14px; text-shadow: 0 2px 0 rgba(0,0,0,.4); }
-  .adv-row { display: flex; align-items: center; gap: 12px; padding: 14px 16px; margin: 8px 12px; border-radius: 12px; text-decoration: none; font-family: Georgia, serif; font-weight: 700; font-size: 1.05rem; color: #3a2108;
-    background: linear-gradient(180deg, #e3c48f, #c9a066); box-shadow: inset 0 1px 0 rgba(255,236,190,.6), 0 2px 5px rgba(0,0,0,.35); position: relative; z-index: 1; }
-  .adv-row span { font-size: 1.4rem; width: 30px; text-align: center; }
+  .adv-row { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 16px 18px; margin: 10px 12px; border-radius: 14px; text-decoration: none; font-family: Georgia, serif; font-weight: 700; font-size: 1.1rem; color: #3a2108; position: relative; z-index: 1;
+    text-shadow: 0 1px 0 rgba(255,236,190,.65), 0 -1px 0 rgba(60,30,5,.25);
+    background: linear-gradient(180deg, #d9b277 0%, #c0904f 55%, #a9763b 100%);
+    box-shadow: inset 0 1px 0 rgba(255,236,190,.6), inset 0 -2px 4px rgba(70,38,8,.35), 0 4px 10px rgba(20,10,2,.5); }
+  .adv-row::after { content: ''; position: absolute; inset: 5px; border: 2px dashed rgba(70,38,8,.55); border-radius: 10px; pointer-events: none; }
+  .adv-row:active { transform: translateY(1px); }
+  .adv-row span { font-size: 1.4rem; width: 30px; text-align: center; text-shadow: none; }
   .adv-all { display: block; text-align: center; margin: 12px 0 2px; color: #f6dc8a; font-family: Georgia, serif; font-style: italic; text-decoration: underline; position: relative; z-index: 1; }
   .adv-close { display: block; margin: 12px auto 0; background: none; border: 0; color: rgba(241,230,201,.75); font-size: .95rem; position: relative; z-index: 1; }
 
