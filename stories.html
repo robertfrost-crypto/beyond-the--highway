@@ -766,7 +766,10 @@
   @keyframes sbOutB { to { transform: rotateY(95deg); opacity: .3; } }
   @keyframes sbInN { from { transform: rotateY(80deg); opacity: .3; } to { transform: none; opacity: 1; } }
   @keyframes sbInB { from { transform: rotateY(-80deg); opacity: .3; } to { transform: none; opacity: 1; } }
-  .sbk-nav { width: 100%; max-width: 560px; display: flex; align-items: center; justify-content: space-between; padding: 10px 14px calc(14px + env(safe-area-inset-bottom)); box-sizing: border-box; }
+  .sbk-nav { width: 100%; max-width: 560px; display: flex; align-items: center; justify-content: center; padding: 10px 14px calc(14px + env(safe-area-inset-bottom)); box-sizing: border-box; }
+  .sbk-arrow { position: absolute; top: 50%; transform: translateY(-50%); z-index: 4; width: 38px; height: 38px; border-radius: 50%; border: 0; background: rgba(241,230,201,.88); color: #4a2c14; font-size: 1.8rem; line-height: 1; padding: 0 0 4px; box-shadow: 0 2px 8px rgba(0,0,0,.5); }
+  .sbk-arrow.left { left: 4px; } .sbk-arrow.right { right: 4px; }
+  .sbk-arrow[hidden] { display: none; }
   .sbk-btn { background: linear-gradient(180deg, #d4b076, #a8793c); color: #2b1a0a; border: 0; border-radius: 14px; padding: 14px 22px; font-weight: 700; font-size: 1.05rem; min-width: 110px; }
   .sbk-btn:disabled { opacity: .35; }
   .sbk-count { color: #f1e6c9; font-weight: 600; }
@@ -1076,7 +1079,7 @@ h1,h2,h3,.display,.brand-name,.story-card-body h3,.hero-tagline{font-family:var(
 
 <div id="app">
   <a href="index.html" data-pin-back style="display:inline-flex;align-items:center;gap:7px;margin:14px 16px 2px;padding:9px 14px;border:1px solid var(--hairline);border-radius:12px;background:var(--night-3);color:var(--aurora);text-decoration:none;font-size:14px;font-weight:600;font-family:'Outfit',system-ui,sans-serif">&larr;&nbsp;Beyond the Highway</a>
-    <div class="topbar"><span class="ver">v103 &middot; Dec 21</span>
+    <div class="topbar"><span class="ver">v104 &middot; Dec 21</span>
       <div class="brand" onclick="nav('home')" style="cursor:pointer;">
         <div class="brand-mark"></div>
         <div class="brand-name">Mac <em>Stories</em></div>
@@ -2295,7 +2298,7 @@ function topbar(extra = '') {
   const inScrapbook = state.view === 'scrapbook';
   const count = scrapbookCount();
   return `
-    <div class="topbar"><span class="ver">v103 &middot; Dec 21</span>
+    <div class="topbar"><span class="ver">v104 &middot; Dec 21</span>
       <div class="brand" onclick="nav('home')" style="cursor:pointer;">
         <div class="brand-mark"></div>
         <div class="brand-name">Mac <em>Stories</em></div>
@@ -2895,11 +2898,9 @@ function renderScrapbook() {
     <div class="sbk">
       <button class="sbk-x" aria-label="Close scrapbook" onclick="state.sbIdx=0;nav('home')">✕</button>
       <div class="sbk-stage"><div class="sbk-page" id="sbkPage">${pages[i]}</div></div>
-      <div class="sbk-nav">
-        <button class="sbk-btn" ${i === 0 ? 'disabled' : ''} onclick="sbFlip(-1)">‹ Back</button>
-        <span class="sbk-count">${i + 1} of ${pages.length}</span>
-        <button class="sbk-btn" ${i === pages.length - 1 ? 'disabled' : ''} onclick="sbFlip(1)">Next ›</button>
-      </div>
+      <button class="sbk-arrow left" aria-label="Previous page" ${i === 0 ? 'hidden' : ''} onclick="sbFlip(-1)">‹</button>
+      <button class="sbk-arrow right" aria-label="Next page" ${i === pages.length - 1 ? 'hidden' : ''} onclick="sbFlip(1)">›</button>
+      <div class="sbk-nav"><span class="sbk-count">${i + 1} of ${pages.length}</span></div>
     </div>
   `;
   const pg = document.getElementById('sbkPage');
