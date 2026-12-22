@@ -1,5 +1,6 @@
 <!DOCTYPE html><html lang="en"><head>
 <script src="community.js"></script>
+<script src="bk-cover.js"></script>
 <script src="admin-pin.js"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
@@ -2835,6 +2836,24 @@ function renderScrapbook() {
       ` : ''}
     </div>
   `;
+  scrapbookCover(entries.length);
+}
+
+/* The scrapbook opens like a leather book, same cover as the BTH welcome book. Shows once per 30 minutes; ?cover=1 forces it. */
+function scrapbookCover(n) {
+  try {
+    if (!window.BKCover) return;
+    const force = /[?&]cover=1/.test(location.search);
+    let last = 0; try { last = +localStorage.getItem('bth_scrap_cover') || 0; } catch (e) {}
+    if (!force && Date.now() - last < 30 * 60 * 1000) return;
+    try { localStorage.setItem('bth_scrap_cover', String(Date.now())); } catch (e) {}
+    BKCover.show({
+      name: 'Beyond the Highway', l1: 'My', l2: 'Scrapbook', site: 'Wood Buffalo, Alberta',
+      caption: 'Your photos and the stories you have heard',
+      photo: 'assets/cards/cover-lake-sunset.webp',
+      tag: n > 0 ? (n + (n === 1 ? ' keepsake page so far' : ' keepsake pages so far')) : 'Your first page is waiting'
+    });
+  } catch (e) {}
 }
 
 function renderJournalPage(entry) {
