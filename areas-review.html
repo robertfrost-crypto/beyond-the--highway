@@ -13,8 +13,9 @@ button{border:1.5px solid #101a3a;background:#fff;border-radius:10px;padding:9px
 .lab{background:#101a3a;color:#fff;border-radius:999px;padding:3px 9px;font-size:12px;font-weight:700;white-space:nowrap}
 .dot{width:16px;height:16px;border-radius:50%;background:#f2b134;border:3px solid #101a3a;box-shadow:0 2px 5px rgba(0,0,0,.4)}
 </style></head><body>
-<div id="top"><b>Review the area centres.</b> Press and hold a gold dot, then drag it to the middle of that area. The circle shows how far around it we would search. Use the radius buttons, then press Copy and paste it to Claude.
-<div style="margin-top:8px"><button data-r="1500">1.5 km</button> <button data-r="2000" style="background:#101a3a;color:#fff">2 km</button> <button data-r="3000">3 km</button> <button id="cp" style="float:right">Copy</button></div></div>
+<div id="top"><b>Review the area centres.</b> Press and hold a gold dot and drag it to the middle of that area. Tap a dot or a name in the list to pick an area, then slide the bar to make its circle bigger or smaller. Each area has its own size. Press Copy when done and paste it to Claude.
+<div style="margin-top:10px"><b id="sel">Pick an area</b> <span id="rv" style="float:right;font-weight:700"></span><input id="sl" type="range" min="500" max="5000" step="100" value="2000" style="width:100%;margin:8px 0 4px" disabled>
+<button id="cp" style="width:100%">Copy</button></div></div>
 <div id="map"></div><div id="list"></div>
 <script src="https://api.mapbox.com/mapbox-gl-js/v3.7.0/mapbox-gl.js"></script>
 <script>
@@ -25,20 +26,22 @@ button{border:1.5px solid #101a3a;background:#fff;border-radius:10px;padding:9px
     ['Thickwood',56.7342,-111.4276],['Timberlea',56.7480,-111.4480],['Abasand',56.7122,-111.3802],['Parsons Creek',56.7761,-111.4473],
     ['Stoneycreek',56.7613,-111.4374],['Eagle Ridge',56.7040,-111.3990],['Prairie Creek',56.7120,-111.3330],['Saline Creek',56.6900,-111.4400],
     ['Dickinsfield',56.7395,-111.3850],['Draper',56.6450,-111.3050]];
-  var R=2000, map=new mapboxgl.Map({container:'map',style:'mapbox://styles/mapbox/streets-v12',center:[-111.39,56.72],zoom:11.4}), mk=[];
+  var cur=null, map=new mapboxgl.Map({container:'map',style:'mapbox://styles/mapbox/streets-v12',center:[-111.39,56.72],zoom:11.4}), mk=[];
   function circle(c,r){var pts=[],k;for(k=0;k<=64;k++){var a=k/64*2*Math.PI;pts.push([c[0]+(r/111320/Math.cos(c[1]*Math.PI/180))*Math.cos(a),c[1]+(r/110540)*Math.sin(a)]);}return pts;}
-  function draw(){var f=mk.map(function(m){var p=m.getLngLat();return{type:'Feature',geometry:{type:'Polygon',coordinates:[circle([p.lng,p.lat],R)]},properties:{}};});map.getSource('c').setData({type:'FeatureCollection',features:f});
-    document.getElementById('list').innerHTML=mk.map(function(m){var p=m.getLngLat();return '<div class="row"><span>'+m._n+'</span><small>'+p.lat.toFixed(4)+', '+p.lng.toFixed(4)+'</small></div>';}).join('');}
+  function pick(m){cur=m;mk.forEach(function(x){x.getElement().firstChild.style.background=x===m?'#c0392b':'#101a3a';});document.getElementById('sel').textContent=m._n;document.getElementById('sl').disabled=false;document.getElementById('sl').value=m._r;document.getElementById('rv').textContent=(m._r/1000).toFixed(1)+' km';draw();}
+  function draw(){var f=mk.map(function(m){var p=m.getLngLat();return{type:'Feature',geometry:{type:'Polygon',coordinates:[circle([p.lng,p.lat],m._r)]},properties:{}};});map.getSource('c').setData({type:'FeatureCollection',features:f});
+    document.getElementById('list').innerHTML=mk.map(function(m){var p=m.getLngLat();return '<div class="row" data-n="'+m._n+'" style="'+(m===cur?'font-weight:800':'')+'"><span>'+m._n+'</span><small>'+(m._r/1000).toFixed(1)+' km &middot; '+p.lat.toFixed(4)+', '+p.lng.toFixed(4)+'</small></div>';}).join('');
+    document.querySelectorAll('.row').forEach(function(r){r.onclick=function(){mk.forEach(function(m){if(m._n===r.getAttribute('data-n')){pick(m);m.togglePopup&&0;map.flyTo({center:m.getLngLat(),zoom:Math.max(map.getZoom(),12.2)});}});};});}
   map.on('load',function(){
     map.addSource('c',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
     map.addLayer({id:'cf',type:'fill',source:'c',paint:{'fill-color':'#f2b134','fill-opacity':.16}});
     map.addLayer({id:'cl',type:'line',source:'c',paint:{'line-color':'#c28a14','line-width':1.5}});
     A.forEach(function(a){var w=document.createElement('div');w.style.cssText='display:flex;flex-direction:column;align-items:center';w.innerHTML='<div class="lab">'+a[0]+'</div><div class="dot"></div>';
-      var m=new mapboxgl.Marker({element:w,draggable:true,anchor:'bottom'}).setLngLat([a[2],a[1]]).addTo(map);m._n=a[0];m.on('drag',draw);m.on('dragend',draw);mk.push(m);});
+      var m=new mapboxgl.Marker({element:w,draggable:true,anchor:'bottom'}).setLngLat([a[2],a[1]]).addTo(map);m._n=a[0];m._r=2000;w.addEventListener('click',function(){pick(m);});m.on('drag',draw);m.on('dragend',draw);mk.push(m);});
     draw();
   });
-  document.querySelectorAll('[data-r]').forEach(function(b){b.onclick=function(){R=+b.getAttribute('data-r');document.querySelectorAll('[data-r]').forEach(function(x){x.style.background='#fff';x.style.color='#101a3a';});b.style.background='#101a3a';b.style.color='#fff';draw();};});
-  document.getElementById('cp').onclick=function(){var t='Radius '+R+' m\n'+mk.map(function(m){var p=m.getLngLat();return m._n+': '+p.lat.toFixed(5)+', '+p.lng.toFixed(5);}).join('\n');
+  document.getElementById('sl').oninput=function(){if(!cur)return;cur._r=+this.value;document.getElementById('rv').textContent=(cur._r/1000).toFixed(1)+' km';draw();};
+  document.getElementById('cp').onclick=function(){var t=mk.map(function(m){var p=m.getLngLat();return m._n+': '+p.lat.toFixed(5)+', '+p.lng.toFixed(5)+', radius '+m._r+' m';}).join('\n');
     (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){document.getElementById('cp').textContent='Copied';}).catch(function(){prompt('Copy this',t);});};
 })();
 </script></body></html>
