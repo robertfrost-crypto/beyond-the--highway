@@ -39,10 +39,10 @@
 <div class="wrap">
   <a class="back" href="index.html">&larr; Beyond the Highway</a>
   <div class="hhead"><h1>Planning to move to Fort McMurray?</h1><p>Type an address, or pick an area. We show the schools, parks, groceries, restaurants and more around it.</p></div>
-  <div class="hcard"><h2>Where are you looking?</h2>
-    <form class="mvform" id="mvForm"><input id="mvQ" placeholder="An address, or an area like Thickwood" autocomplete="street-address" enterkeyhint="search"><button type="submit">Search</button></form>
+  <div class="hcard"><h2>Do you know the street address?</h2>
+    <form class="mvform" id="mvForm"><input id="mvQ" placeholder="Street address, like 100 Main Street" autocomplete="street-address" enterkeyhint="search"><button type="submit">Search</button></form>
     <p class="mvmsg" id="mvMsg"></p>
-    <p class="hint" style="margin-top:8px">Or pick an area</p>
+    <p class="hint" style="margin-top:8px">No address yet? Pick an area of town instead.</p>
     <div class="chips" id="mvAreas"></div>
   </div>
   <div id="mvOut"></div>
@@ -89,7 +89,7 @@
     fetch('https://api.mapbox.com/geocoding/v5/mapbox.places/' + encodeURIComponent(t) + '.json?country=ca&limit=1&types=address,poi&bbox=-111.6,56.6,-111.2,56.85&proximity=-111.38,56.73&access_token=' + NBT)
       .then(function(r){ return r.json(); }).then(function(j){
         var f = j && j.features && j.features[0];
-        if(!f){ msg.style.color = '#b3261e'; msg.textContent = 'We could not find that in Fort McMurray. Try the street name and number, or pick an area below.'; return; }
+        if(!f){ msg.style.color = '#b3261e'; msg.textContent = 'We could not find that address in Fort McMurray. Try the street number and name, or pick an area below.'; return; }
         msg.textContent = ''; mark('');
         var label = f.place_name.replace(/, Canada$/, '').replace(/, Alberta( T\d[A-Z] \d[A-Z]\d)?/, '');
         showAt({ lat: f.center[1], lng: f.center[0], label: label }, 'Around this address', 1500);
