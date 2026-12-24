@@ -51,14 +51,14 @@
   var NBT = 'pk.eyJ1IjoiYmV5b25kdGhlaHd5IiwiYSI6ImNtczkwOXh0azBqbmsyeHB4NHNqanA1dG8ifQ.-kQIDXdfDz9OYH-J-nhvIA';
   /* Centre and search distance for each area. Set by Bob on the review page. "in" means the area sits inside a bigger one. */
   var AREAS = [
-    { n: 'Downtown', lat: 56.7292, lng: -111.3791, r: 2000 }, { n: 'Waterways', lat: 56.7225, lng: -111.3600, r: 2000 },
-    { n: 'Beacon Hill', lat: 56.6948, lng: -111.3590, r: 2000 }, { n: 'Gregoire', lat: 56.6830, lng: -111.3490, r: 2000 },
+    { n: 'Downtown', lat: 56.7292, lng: -111.3791, r: 2000 }, { n: 'Waterways', lat: 56.6994, lng: -111.3382, r: 2000 },
+    { n: 'Beacon Hill', lat: 56.6948, lng: -111.3590, r: 2000 }, { n: 'Gregoire', lat: 56.6700, lng: -111.3396, r: 2000 },
     { n: 'Thickwood', lat: 56.7342, lng: -111.4276, r: 2000 }, { n: 'Timberlea', lat: 56.7480, lng: -111.4480, r: 2000 },
     { n: 'Stoneycreek', lat: 56.7466, lng: -111.4477, r: 1200, inside: 'Timberlea' },
     { n: 'Abasand', lat: 56.7122, lng: -111.3802, r: 2000 }, { n: 'Parsons Creek', lat: 56.7761, lng: -111.4473, r: 2000 },
     { n: 'Eagle Ridge', lat: 56.7040, lng: -111.3990, r: 2000 }, { n: 'Prairie Creek', lat: 56.7120, lng: -111.3330, r: 2000 },
-    { n: 'Taiga Nova', lat: 56.7707, lng: -111.4222, r: 900 }, { n: 'Dickinsfield', lat: 56.7395, lng: -111.3850, r: 2000 },
-    { n: 'Draper', lat: 56.6450, lng: -111.3050, r: 2000 }
+    { n: 'Taiga Nova', lat: 56.7707, lng: -111.4222, r: 900 }, { n: 'Dickinsfield', lat: 56.7347, lng: -111.4707, r: 2000 },
+    { n: 'Draper', lat: 56.6733, lng: -111.2477, r: 2000 }
   ];
   function get(k){ return fetch(SBU + '/rest/v1/bth_content?key=eq.' + k + '&select=data', { headers: { apikey: ANON, Authorization: 'Bearer ' + ANON } }).then(function(r){ return r.ok ? r.json() : []; }).then(function(a){ return a && a[0] ? a[0].data : null; }).catch(function(){ return null; }); }
   var out = document.getElementById('mvOut'), msg = document.getElementById('mvMsg'), q = document.getElementById('mvQ'), chips = document.getElementById('mvAreas');
