@@ -1,6 +1,6 @@
 // Beyond the Highway — service worker
 // Bump CACHE whenever you redeploy new content so installed users get the update prompt.
-const CACHE = 'bth-v113';
+const CACHE = 'bth-v114';
 
 // Cached for offline. Spoke pages are added here as they're built.
 const ASSETS = [
@@ -49,7 +49,7 @@ self.addEventListener('fetch', e => {
   if (url.origin !== location.origin) return;                 // other sites (Supabase, fonts, Mailchimp images): leave alone
 
   const isPage = e.request.mode === 'navigate' || url.pathname.endsWith('.html') || url.pathname.endsWith('/');
-  if (isPage || url.pathname.endsWith('push-signup.js') || url.pathname.endsWith('tag-presets.js') || url.pathname.endsWith('nomad.js') || url.pathname.endsWith('community.js')) {
+  if (isPage || url.pathname.endsWith('push-signup.js') || url.pathname.endsWith('tag-presets.js') || url.pathname.endsWith('nomad.js') || url.pathname.endsWith('community.js') || url.pathname.endsWith('nearby.js')) {
     e.respondWith(
       fetch(e.request).then(res => {
         if (res.ok) {
