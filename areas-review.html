@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Area centres, review</title>
+<link rel="stylesheet" href="https://api.mapbox.com/mapbox-gl-js/v3.7.0/mapbox-gl.css">
+<style>
+body{margin:0;font-family:system-ui,sans-serif;color:#101a3a;background:#f4f6fb}
+#top{padding:10px 12px;background:#fff;border-bottom:1px solid #dde2ee;font-size:14px;line-height:1.35}
+#map{height:62vh}
+#list{padding:8px 12px}
+.row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #e3e7f1;font-size:15px}
+.row small{color:#667}
+button{border:1.5px solid #101a3a;background:#fff;border-radius:10px;padding:9px 12px;font-weight:700;font-size:15px}
+.lab{background:#101a3a;color:#fff;border-radius:999px;padding:3px 9px;font-size:12px;font-weight:700;white-space:nowrap}
+.dot{width:16px;height:16px;border-radius:50%;background:#f2b134;border:3px solid #101a3a;box-shadow:0 2px 5px rgba(0,0,0,.4)}
+</style></head><body>
+<div id="top"><b>Review the area centres.</b> Press and hold a gold dot, then drag it to the middle of that area. The circle shows how far around it we would search. Use the radius buttons, then press Copy and paste it to Claude.
+<div style="margin-top:8px"><button data-r="1500">1.5 km</button> <button data-r="2000" style="background:#101a3a;color:#fff">2 km</button> <button data-r="3000">3 km</button> <button id="cp" style="float:right">Copy</button></div></div>
+<div id="map"></div><div id="list"></div>
+<script src="https://api.mapbox.com/mapbox-gl-js/v3.7.0/mapbox-gl.js"></script>
+<script>
+(function(){
+  mapboxgl.accessToken='pk.eyJ1IjoiYmV5b25kdGhlaHd5IiwiYSI6ImNtczkwOXh0azBqbmsyeHB4NHNqanA1dG8ifQ.-kQIDXdfDz9OYH-J-nhvIA';
+  /* First guesses only. Streets and nearby shops told me roughly where these are. Bob moves them. */
+  var A=[['Downtown',56.7292,-111.3791],['Waterways',56.7225,-111.3600],['Beacon Hill',56.6948,-111.3590],['Gregoire',56.6830,-111.3490],
+    ['Thickwood',56.7342,-111.4276],['Timberlea',56.7480,-111.4480],['Abasand',56.7122,-111.3802],['Parsons Creek',56.7761,-111.4473],
+    ['Stoneycreek',56.7613,-111.4374],['Eagle Ridge',56.7040,-111.3990],['Prairie Creek',56.7120,-111.3330],['Saline Creek',56.6900,-111.4400],
+    ['Dickinsfield',56.7395,-111.3850],['Draper',56.6450,-111.3050]];
+  var R=2000, map=new mapboxgl.Map({container:'map',style:'mapbox://styles/mapbox/streets-v12',center:[-111.39,56.72],zoom:11.4}), mk=[];
+  function circle(c,r){var pts=[],k;for(k=0;k<=64;k++){var a=k/64*2*Math.PI;pts.push([c[0]+(r/111320/Math.cos(c[1]*Math.PI/180))*Math.cos(a),c[1]+(r/110540)*Math.sin(a)]);}return pts;}
+  function draw(){var f=mk.map(function(m){var p=m.getLngLat();return{type:'Feature',geometry:{type:'Polygon',coordinates:[circle([p.lng,p.lat],R)]},properties:{}};});map.getSource('c').setData({type:'FeatureCollection',features:f});
+    document.getElementById('list').innerHTML=mk.map(function(m){var p=m.getLngLat();return '<div class="row"><span>'+m._n+'</span><small>'+p.lat.toFixed(4)+', '+p.lng.toFixed(4)+'</small></div>';}).join('');}
+  map.on('load',function(){
+    map.addSource('c',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+    map.addLayer({id:'cf',type:'fill',source:'c',paint:{'fill-color':'#f2b134','fill-opacity':.16}});
+    map.addLayer({id:'cl',type:'line',source:'c',paint:{'line-color':'#c28a14','line-width':1.5}});
+    A.forEach(function(a){var w=document.createElement('div');w.style.cssText='display:flex;flex-direction:column;align-items:center';w.innerHTML='<div class="lab">'+a[0]+'</div><div class="dot"></div>';
+      var m=new mapboxgl.Marker({element:w,draggable:true,anchor:'bottom'}).setLngLat([a[2],a[1]]).addTo(map);m._n=a[0];m.on('drag',draw);m.on('dragend',draw);mk.push(m);});
+    draw();
+  });
+  document.querySelectorAll('[data-r]').forEach(function(b){b.onclick=function(){R=+b.getAttribute('data-r');document.querySelectorAll('[data-r]').forEach(function(x){x.style.background='#fff';x.style.color='#101a3a';});b.style.background='#101a3a';b.style.color='#fff';draw();};});
+  document.getElementById('cp').onclick=function(){var t='Radius '+R+' m\n'+mk.map(function(m){var p=m.getLngLat();return m._n+': '+p.lat.toFixed(5)+', '+p.lng.toFixed(5);}).join('\n');
+    (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){document.getElementById('cp').textContent='Copied';}).catch(function(){prompt('Copy this',t);});};
+})();
+</script></body></html>
