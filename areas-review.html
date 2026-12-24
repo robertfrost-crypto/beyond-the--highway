@@ -5,7 +5,7 @@
 <style>
 body{margin:0;font-family:system-ui,sans-serif;color:#101a3a;background:#f4f6fb}
 #top{padding:10px 12px;background:#fff;border-bottom:1px solid #dde2ee;font-size:14px;line-height:1.35}
-#map{height:62vh}
+#map{height:58vh}
 #list{padding:8px 12px}
 .row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #e3e7f1;font-size:15px}
 .row small{color:#667}
@@ -13,7 +13,7 @@ button{border:1.5px solid #101a3a;background:#fff;border-radius:10px;padding:9px
 .lab{background:#101a3a;color:#fff;border-radius:999px;padding:3px 9px;font-size:12px;font-weight:700;white-space:nowrap}
 .dot{width:16px;height:16px;border-radius:50%;background:#f2b134;border:3px solid #101a3a;box-shadow:0 2px 5px rgba(0,0,0,.4)}
 </style></head><body>
-<div id="top"><b>Review the area centres.</b> Press and hold a gold dot and drag it to the middle of that area. Tap a dot or a name in the list to pick an area, then slide the bar to make its circle bigger or smaller. Each area has its own size. Press Copy when done and paste it to Claude.
+<div id="top"><b>Place each area's centre.</b> 1. Tap an area name in the list (or its dot) so it turns red. 2. Then tap the map where its centre should be, and the dot jumps there. You can also press and hold a dot and drag it. 3. Slide the bar for that area's circle size. Press Copy at the end and paste it to Claude.
 <div style="margin-top:10px"><b id="sel">Pick an area</b> <span id="rv" style="float:right;font-weight:700"></span><input id="sl" type="range" min="500" max="5000" step="100" value="2000" style="width:100%;margin:8px 0 4px" disabled>
 <button id="cp" style="width:100%">Copy</button></div></div>
 <div id="map"></div><div id="list"></div>
@@ -24,7 +24,7 @@ button{border:1.5px solid #101a3a;background:#fff;border-radius:10px;padding:9px
   /* First guesses only. Streets and nearby shops told me roughly where these are. Bob moves them. */
   var A=[['Downtown',56.7292,-111.3791],['Waterways',56.7225,-111.3600],['Beacon Hill',56.6948,-111.3590],['Gregoire',56.6830,-111.3490],
     ['Thickwood',56.7342,-111.4276],['Timberlea',56.7480,-111.4480],['Abasand',56.7122,-111.3802],['Parsons Creek',56.7761,-111.4473],
-    ['Stoneycreek',56.7613,-111.4374],['Eagle Ridge',56.7040,-111.3990],['Prairie Creek',56.7120,-111.3330],['Taiga Nova',56.7900,-111.4500],
+    ['Stoneycreek',56.7466,-111.4477],['Eagle Ridge',56.7040,-111.3990],['Prairie Creek',56.7120,-111.3330],['Taiga Nova',56.7707,-111.4222],
     ['Dickinsfield',56.7395,-111.3850],['Draper',56.6450,-111.3050]];
   var cur=null, map=new mapboxgl.Map({container:'map',style:'mapbox://styles/mapbox/streets-v12',center:[-111.39,56.72],zoom:11.4}), mk=[];
   function circle(c,r){var pts=[],k;for(k=0;k<=64;k++){var a=k/64*2*Math.PI;pts.push([c[0]+(r/111320/Math.cos(c[1]*Math.PI/180))*Math.cos(a),c[1]+(r/110540)*Math.sin(a)]);}return pts;}
@@ -37,9 +37,10 @@ button{border:1.5px solid #101a3a;background:#fff;border-radius:10px;padding:9px
     map.addLayer({id:'cf',type:'fill',source:'c',paint:{'fill-color':'#f2b134','fill-opacity':.16}});
     map.addLayer({id:'cl',type:'line',source:'c',paint:{'line-color':'#c28a14','line-width':1.5}});
     A.forEach(function(a){var w=document.createElement('div');w.style.cssText='display:flex;flex-direction:column;align-items:center';w.innerHTML='<div class="lab">'+a[0]+'</div><div class="dot"></div>';
-      var m=new mapboxgl.Marker({element:w,draggable:true,anchor:'bottom'}).setLngLat([a[2],a[1]]).addTo(map);m._n=a[0];m._r=2000;w.addEventListener('click',function(){pick(m);});m.on('drag',draw);m.on('dragend',draw);mk.push(m);});
+      var m=new mapboxgl.Marker({element:w,draggable:true,anchor:'bottom'}).setLngLat([a[2],a[1]]).addTo(map);m._n=a[0];m._r=(a[0]==='Stoneycreek'?1200:a[0]==='Taiga Nova'?900:2000);w.addEventListener('click',function(){pick(m);});m.on('drag',draw);m.on('dragend',draw);mk.push(m);});
     draw();
   });
+  map.on('click',function(e){ if(!cur) return; cur.setLngLat(e.lngLat); draw(); });
   document.getElementById('sl').oninput=function(){if(!cur)return;cur._r=+this.value;document.getElementById('rv').textContent=(cur._r/1000).toFixed(1)+' km';draw();};
   document.getElementById('cp').onclick=function(){var t=mk.map(function(m){var p=m.getLngLat();return m._n+': '+p.lat.toFixed(5)+', '+p.lng.toFixed(5)+', radius '+m._r+' m';}).join('\n');
     (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){document.getElementById('cp').textContent='Copied';}).catch(function(){prompt('Copy this',t);});};
