@@ -12,12 +12,12 @@
   function dist(a, b, c, d){ var R = 6371000, r = Math.PI / 180, x = (c - a) * r, y = (d - b) * r, q = Math.sin(x / 2) * Math.sin(x / 2) + Math.cos(a * r) * Math.cos(c * r) * Math.sin(y / 2) * Math.sin(y / 2); return 2 * R * Math.atan2(Math.sqrt(q), Math.sqrt(1 - q)); }
   function esc(t){ return String(t == null ? '' : t).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
   function html(h, o){ o = o || {}; return '<div class="hcard nbcard"><h2>' + esc(o.title || 'Around this home') + '</h2><p class="hint">' + esc(h.label || o.fallback || 'Your new neighbourhood') + '. Everything we have listed nearby.</p>' +
-    '<div class="nbtop nbseg"><button type="button" data-r="500">500 m</button><button type="button" data-r="1000" class="on">1 km</button></div>' +
+    '<div class="nbtop nbseg">' + (o.radii || [500, 1000]).map(function(r){ return '<button type="button" data-r="' + r + '"' + (r === (o.radius || 1000) ? ' class="on"' : '') + '>' + (r < 1000 ? r + ' m' : (r / 1000) + ' km') + '</button>'; }).join('') + '</div>' +
     '<button type="button" class="nball" id="nbAll">' + esc(o.allLabel || 'Show everything on the map') + '</button><div id="nbMap"></div><div id="nbList"><p class="hint">Loading what is nearby</p></div>' +
     '<p class="nbnote">Distances are as the crow flies. Listings come from Beyond the Highway.</p></div>'; }
   function init(h, o){
     o = o || {};
-    var items = [], R = 1000, map = null, markers = [], mapOpen = false;
+    var items = [], R = o.radius || 1000, map = null, markers = [], mapOpen = false;
     function load(cb){ if(window.mapboxgl) return cb(); var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://api.mapbox.com/mapbox-gl-js/v3.7.0/mapbox-gl.css'; document.head.appendChild(l); var sc = document.createElement('script'); sc.src = 'https://api.mapbox.com/mapbox-gl-js/v3.7.0/mapbox-gl.js'; sc.onload = cb; document.head.appendChild(sc); }
     function near(){ var out = []; NB_GROUPS.forEach(function(g){ var rows = items.filter(function(i){ return g[1].indexOf(i.category) > -1 && i.lat && i.lng; }).map(function(i){ return { t: i.title, cat: i.category, ic: NB_ICON[i.category] || '\ud83d\udccd', lat: +i.lat, lng: +i.lng, d: dist(h.lat, h.lng, +i.lat, +i.lng), c: g[2] }; }).filter(function(r){ return r.d <= R; }).sort(function(a, b){ return a.d - b.d; }); if(rows.length) out.push({ name: g[0], rows: rows, c: g[2] }); }); return out; }
     function fmt(m){ return m < 950 ? Math.round(m / 10) * 10 + ' m' : (m / 1000).toFixed(1) + ' km'; }

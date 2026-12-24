@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script src="community.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Planning to move to Fort McMurray | Beyond the Highway</title>
+<meta name="description" content="Type any Fort McMurray address or pick an area and see the schools, parks, groceries, restaurants and more around it.">
+<meta name="theme-color" content="#d9e6fd">
+<link rel="stylesheet" href="bth-blue.css">
+<link rel="stylesheet" href="bth-desktop.css" media="(min-width:1000px)">
+<style>
+.hhead{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:24px 18px;text-align:center;margin-top:8px}
+.hhead h1{font-family:var(--serif);font-size:clamp(24px,6.5vw,32px);line-height:1.12;margin:0;color:var(--ink)}
+.hhead h1::after{content:"";display:block;width:34px;height:3px;border-radius:3px;margin:10px auto 0;background:var(--gold)}
+.hhead p{margin:10px 0 0;color:var(--ink-soft);font-size:15px}
+.hcard{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:16px;margin-top:16px}
+.hcard h2{font-family:var(--serif);font-size:21px;margin:0 0 6px;color:var(--ink)}
+.hint{margin:0 0 6px;color:var(--ink-soft);font-size:14px}
+.mvform{display:flex;gap:8px;margin:10px 0 2px}
+.mvform input{flex:1;min-width:0;padding:12px;border:1px solid var(--line);border-radius:12px;font-size:16px;background:#fff}
+.mvform button{padding:0 18px;border:0;border-radius:12px;background:var(--ink);color:#fff;font-weight:800;font-size:15px;cursor:pointer}
+.mvmsg{font-size:13px;color:#b3261e;margin:6px 0 0;min-height:1em}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 14px;font-size:14px;font-weight:700;color:var(--ink);cursor:pointer}
+.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.sub{margin:8px 0 0 16px;padding-left:12px;border-left:3px solid var(--gold)}
+.sub small{display:block;font-size:12px;color:var(--ink-soft);margin-bottom:6px}
+.hpow{margin:26px 0 12px;text-align:center;font-size:13px;color:var(--ink-soft)}
+.hpow a{color:var(--ink-soft);font-weight:700}
+.back{display:inline-block;margin:6px 0;color:var(--ink-soft);font-weight:700;font-size:14px;text-decoration:none}
+</style>
+</head>
+<body class="bth">
+<div class="wrap">
+  <a class="back" href="index.html">&larr; Beyond the Highway</a>
+  <div class="hhead"><h1>Planning to move to Fort McMurray?</h1><p>Type an address, or pick an area. We show the schools, parks, groceries, restaurants and more around it.</p></div>
+  <div class="hcard"><h2>Where are you looking?</h2>
+    <form class="mvform" id="mvForm"><input id="mvQ" placeholder="An address, or an area like Thickwood" autocomplete="street-address" enterkeyhint="search"><button type="submit">Search</button></form>
+    <p class="mvmsg" id="mvMsg"></p>
+    <p class="hint" style="margin-top:8px">Or pick an area</p>
+    <div class="chips" id="mvAreas"></div>
+  </div>
+  <div id="mvOut"></div>
+  <p class="hpow">Powered by <a href="index.html">Beyond the Highway</a></p>
+</div>
+<script src="nearby.js"></script>
+<script>
+(function(){
+  var SBU = 'https://ceipylnjdidjqidamkpw.supabase.co', ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNlaXB5bG5qZGlkanFpZGFta3B3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODMyOTQ1MjAsImV4cCI6MjA5ODg3MDUyMH0.TGZYRcjscN3ysRfTT5iHSl2pTOIhvMF6dCd-elm7L7g';
+  var NBT = 'pk.eyJ1IjoiYmV5b25kdGhlaHd5IiwiYSI6ImNtczkwOXh0azBqbmsyeHB4NHNqanA1dG8ifQ.-kQIDXdfDz9OYH-J-nhvIA';
+  /* Centre and search distance for each area. Set by Bob on the review page. "in" means the area sits inside a bigger one. */
+  var AREAS = [
+    { n: 'Downtown', lat: 56.7292, lng: -111.3791, r: 2000 }, { n: 'Waterways', lat: 56.7225, lng: -111.3600, r: 2000 },
+    { n: 'Beacon Hill', lat: 56.6948, lng: -111.3590, r: 2000 }, { n: 'Gregoire', lat: 56.6830, lng: -111.3490, r: 2000 },
+    { n: 'Thickwood', lat: 56.7342, lng: -111.4276, r: 2000 }, { n: 'Timberlea', lat: 56.7480, lng: -111.4480, r: 2000 },
+    { n: 'Stoneycreek', lat: 56.7466, lng: -111.4477, r: 1200, inside: 'Timberlea' },
+    { n: 'Abasand', lat: 56.7122, lng: -111.3802, r: 2000 }, { n: 'Parsons Creek', lat: 56.7761, lng: -111.4473, r: 2000 },
+    { n: 'Eagle Ridge', lat: 56.7040, lng: -111.3990, r: 2000 }, { n: 'Prairie Creek', lat: 56.7120, lng: -111.3330, r: 2000 },
+    { n: 'Taiga Nova', lat: 56.7707, lng: -111.4222, r: 900 }, { n: 'Dickinsfield', lat: 56.7395, lng: -111.3850, r: 2000 },
+    { n: 'Draper', lat: 56.6450, lng: -111.3050, r: 2000 }
+  ];
+  function get(k){ return fetch(SBU + '/rest/v1/bth_content?key=eq.' + k + '&select=data', { headers: { apikey: ANON, Authorization: 'Bearer ' + ANON } }).then(function(r){ return r.ok ? r.json() : []; }).then(function(a){ return a && a[0] ? a[0].data : null; }).catch(function(){ return null; }); }
+  var out = document.getElementById('mvOut'), msg = document.getElementById('mvMsg'), q = document.getElementById('mvQ'), chips = document.getElementById('mvAreas');
+  function uniq(a){ return a.filter(function(x, i){ return a.indexOf(x) === i; }).sort(function(x, y){ return x - y; }); }
+  function showAt(h, title, r){
+    var radii = uniq([500, 1000, 1500, 3000, r]);
+    out.innerHTML = BTHNearby.html({ lat: h.lat, lng: h.lng, label: h.label }, { title: title, radii: radii, radius: r, allLabel: 'Show everything on the map' });
+    BTHNearby.init({ lat: h.lat, lng: h.lng, label: h.label }, { get: get, radius: r, radii: radii, homeIcon: '\uD83D\uDCCD', homeText: h.label });
+    setTimeout(function(){ out.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60);
+  }
+  function mark(name){ chips.querySelectorAll('.chip').forEach(function(c){ c.classList.toggle('on', c.getAttribute('data-n') === name); }); }
+  function pickArea(a){ msg.textContent = ''; q.value = ''; mark(a.n); showAt({ lat: a.lat, lng: a.lng, label: a.n + ', Fort McMurray' }, 'Around ' + a.n, a.r); }
+  function chip(a){ var b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.setAttribute('data-n', a.n); b.textContent = a.n; b.onclick = function(){ pickArea(a); }; return b; }
+  AREAS.filter(function(a){ return !a.inside; }).forEach(function(a){
+    chips.appendChild(chip(a));
+    var kids = AREAS.filter(function(k){ return k.inside === a.n; });
+    if(kids.length){ var sub = document.createElement('div'); sub.className = 'sub'; sub.style.flexBasis = '100%'; sub.innerHTML = '<small>Inside ' + a.n + '</small>'; var row = document.createElement('div'); row.className = 'chips'; row.style.marginTop = '0'; kids.forEach(function(k){ row.appendChild(chip(k)); }); sub.appendChild(row); chips.appendChild(sub); }
+  });
+  document.getElementById('mvForm').onsubmit = function(e){
+    e.preventDefault(); var t = q.value.trim(); if(!t) return; msg.textContent = '';
+    var low = t.toLowerCase().replace(/[^a-z ]/g, '').trim(), hit = AREAS.filter(function(a){ return a.n.toLowerCase() === low; })[0];
+    if(hit) return pickArea(hit);
+    msg.style.color = '#556'; msg.textContent = 'Searching';
+    fetch('https://api.mapbox.com/geocoding/v5/mapbox.places/' + encodeURIComponent(t) + '.json?country=ca&limit=1&types=address,poi&bbox=-111.6,56.6,-111.2,56.85&proximity=-111.38,56.73&access_token=' + NBT)
+      .then(function(r){ return r.json(); }).then(function(j){
+        var f = j && j.features && j.features[0];
+        if(!f){ msg.style.color = '#b3261e'; msg.textContent = 'We could not find that in Fort McMurray. Try the street name and number, or pick an area below.'; return; }
+        msg.textContent = ''; mark('');
+        var label = f.place_name.replace(/, Canada$/, '').replace(/, Alberta( T\d[A-Z] \d[A-Z]\d)?/, '');
+        showAt({ lat: f.center[1], lng: f.center[0], label: label }, 'Around this address', 1500);
+      }).catch(function(){ msg.style.color = '#b3261e'; msg.textContent = 'Address search is not available right now.'; });
+  };
+})();
+</script>
+<script src="visitor-tracker.js" defer></script>
+<script src="nomad.js" defer></script>
+</body>
+</html>
