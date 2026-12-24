@@ -24,7 +24,7 @@ button{border:1.5px solid #101a3a;background:#fff;border-radius:10px;padding:9px
   /* First guesses only. Streets and nearby shops told me roughly where these are. Bob moves them. */
   var A=[['Downtown',56.7292,-111.3791],['Waterways',56.7225,-111.3600],['Beacon Hill',56.6948,-111.3590],['Gregoire',56.6830,-111.3490],
     ['Thickwood',56.7342,-111.4276],['Timberlea',56.7480,-111.4480],['Abasand',56.7122,-111.3802],['Parsons Creek',56.7761,-111.4473],
-    ['Stoneycreek',56.7613,-111.4374],['Eagle Ridge',56.7040,-111.3990],['Prairie Creek',56.7120,-111.3330],['Saline Creek',56.6900,-111.4400],
+    ['Stoneycreek',56.7613,-111.4374],['Eagle Ridge',56.7040,-111.3990],['Prairie Creek',56.7120,-111.3330],['Taiga Nova',56.7900,-111.4500],
     ['Dickinsfield',56.7395,-111.3850],['Draper',56.6450,-111.3050]];
   var cur=null, map=new mapboxgl.Map({container:'map',style:'mapbox://styles/mapbox/streets-v12',center:[-111.39,56.72],zoom:11.4}), mk=[];
   function circle(c,r){var pts=[],k;for(k=0;k<=64;k++){var a=k/64*2*Math.PI;pts.push([c[0]+(r/111320/Math.cos(c[1]*Math.PI/180))*Math.cos(a),c[1]+(r/110540)*Math.sin(a)]);}return pts;}
