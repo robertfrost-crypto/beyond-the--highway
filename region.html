@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script src="community.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Fort McMurray Wood Buffalo | Welcome book</title>
+<meta name="theme-color" content="#d9e6fd">
+<link rel="stylesheet" href="bth-blue.css">
+<link rel="stylesheet" href="bth-desktop.css" media="(min-width:1000px)">
+<style>
+.pg{background:radial-gradient(ellipse at 20% 10%,#fff8e3,#f6e7bd 70%,#efd9a0);border:1.5px solid #d9b45a;border-radius:18px;padding:26px 18px 22px;margin-top:8px;text-align:center;box-shadow:inset 0 0 40px 4px rgba(190,140,40,.35),inset 0 0 8px rgba(190,140,40,.5),0 10px 18px -8px rgba(16,26,58,.35)}
+.pg h1{font:700 clamp(25px,7vw,34px)/1.12 Georgia,serif;margin:0;color:#3a2610}
+.pg .l2{font:italic 600 19px/1.3 Georgia,serif;color:#6b4a1c;margin:10px 0 0}
+.pg .rule{width:46px;height:3px;border-radius:3px;background:#c99a2e;margin:14px auto}
+.pg .ask{font:700 21px Georgia,serif;color:#3a2610;margin:4px 0 0}
+.pg h2{font:700 18px Georgia,serif;color:#3a2610;margin:22px 0 4px}
+.pg .sm{font-size:12.5px;color:#7a5c2c;margin:0 0 8px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;text-align:center}
+.st{background:rgba(255,253,245,.7);border:1px solid #e0c277;border-radius:14px;padding:12px 8px}
+.st b{display:block;font:700 26px Georgia,serif;color:#2b1a0a;line-height:1.1}
+.st span{display:block;font-size:13.5px;color:#5a431f;margin-top:4px;line-height:1.25}
+.st.w{grid-column:1/3}
+.src{font-size:12px;color:#7a5c2c;margin:14px 0 0;line-height:1.4}
+.lk{display:block;margin-top:14px;padding:14px;border-radius:14px;background:linear-gradient(#fffdf5,#f3e1ad);border:1.5px solid #d9b45a;color:#2b1a0a;font:700 16px Georgia,serif;text-decoration:none;box-shadow:0 3px 0 #b88a22}
+.lk small{display:block;font:400 13px system-ui,sans-serif;color:#5a431f;margin-top:2px}
+.rc{background:none;border:0;color:#6b4a1c;font-weight:700;font-size:14px;padding:6px 0;cursor:pointer;text-decoration:underline}
+</style>
+</head>
+<body class="bth">
+<div class="wrap">
+  <div style="text-align:right"><button type="button" class="rc" id="rClose">Close the book</button></div>
+  <div class="pg">
+    <h1>Fort McMurray<br>Wood Buffalo</h1>
+    <p class="l2">You round the corner on Highway 63,<br>and there it is.<br>Fort McMurray,<br>nestled among the rivers.</p>
+    <div class="rule"></div>
+    <p class="ask">Will you join us?</p>
+
+    <h2>Good to know</h2>
+    <p class="sm">All figures are approximate.</p>
+    <div class="grid">
+      <div class="st w"><b>About 108,000</b><span>people call the region home</span></div>
+      <div class="st"><b>43%</b><span>of us are between 20 and 44</span></div>
+      <div class="st"><b>Nearly 70%</b><span>of households are families</span></div>
+      <div class="st"><b>1 in 4</b><span>have lived here over 20 years</span></div>
+      <div class="st"><b>18,000+</b><span>pets, counted for the first time</span></div>
+      <div class="st"><b>30</b><span>schools</span></div>
+      <div class="st"><b>24+</b><span>parks and playgrounds</span></div>
+      <div class="st"><b>8</b><span>spray parks</span></div>
+      <div class="st"><b>11</b><span>outdoor rinks</span></div>
+      <div class="st"><b>8</b><span>provincial parks</span></div>
+      <div class="st"><b>15</b><span>lakes</span></div>
+      <div class="st w"><b>100+</b><span>places to eat, from fast food to fine dining</span></div>
+    </div>
+    <p class="src">Population and household figures: Municipal Census 2025, Regional Municipality of Wood Buffalo. Schools, parks, rinks, lakes and places to eat: counted on the Beyond the Highway map, so there may be more.</p>
+
+    <a class="lk" href="moving.html">Planning to move here?<small>See what is around any address or area</small></a>
+    <a class="lk" href="index.html">Explore Fort McMurray<small>Places to eat, things to do, what is on now</small></a>
+  </div>
+</div>
+<script src="bk-cover.js"></script>
+<script>
+(function(){
+  function cover(){
+    if(!window.BKCover) return;
+    BKCover.show({ name: 'Welcome to', short: 'Fort McMurray', site: 'Fort McMurray, Alberta', photo: 'assets/region/valley.webp', done: 0, total: 0, l1: 'Fort McMurray', l2: 'Wood Buffalo', caption: 'Opportunity lives here.', tag: 'A place for anyone, and everyone' });
+  }
+  document.getElementById('rClose').onclick = function(){ window.scrollTo(0, 0); cover(); };
+  if(!/[?&]welcome=0/.test(location.search)) cover();
+})();
+</script>
+</body>
+</html>
