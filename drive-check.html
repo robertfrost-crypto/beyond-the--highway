@@ -24,7 +24,7 @@ button{font:bold 14px Georgia,serif;color:#101a3a;background:#fff;border:1.5px s
 </style></head><body>
 <div id="map"></div>
 <div id="bar"><div id="count">Loading your listings...</div>
-<div class="row"><button data-f="tour" class="on">Visitor places</button><button data-f="nocontact">No contact info</button><button data-f="all">All</button></div>
+<div class="row"><button data-f="all" class="on">All unconfirmed</button><button data-f="nocontact">No contact info</button></div>
 <div class="row" style="margin-top:6px"><button id="near">Nearest to me</button><button id="hide">Hide checked</button><button id="send">Send results</button></div></div>
 <div id="list"></div>
 <script>
@@ -32,7 +32,7 @@ mapboxgl.accessToken='pk.eyJ1IjoiYmV5b25kdGhlaHd5IiwiYSI6ImNtczkwOXh0azBqbmsyeHB
 var SB='https://ceipylnjdidjqidamkpw.supabase.co',KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNlaXB5bG5qZGlkanFpZGFta3B3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODMyOTQ1MjAsImV4cCI6MjA5ODg3MDUyMH0.TGZYRcjscN3ysRfTT5iHSl2pTOIhvMF6dCd-elm7L7g',STORE='bth_drive_check';
 function $(i){return document.getElementById(i)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
-var all=[],shown=[],marks={},res={},filter='tour',hide=false,me=null,sel=null,saveOk=true;
+var all=[],shown=[],marks={},res={},filter='all',hide=false,me=null,sel=null,saveOk=true;
 try{res=JSON.parse(localStorage.getItem(STORE))||{}}catch(e){}
 function keep(){try{localStorage.setItem(STORE,JSON.stringify(res))}catch(e){saveOk=false}}
 function id(i){return i.title+'|'+i.lat+'|'+i.lng}
