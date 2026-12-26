@@ -114,6 +114,32 @@ const TOOL_EVENTS = {
   input_schema: { type: 'object', properties: { keyword: { type: 'string', description: 'Optional, e.g. "christmas", "kids", "market", "Anzac".' }, days: { type: 'number', description: 'How many days ahead to look. Default 14, at most 90.' } } }
 };
 
+const TOOL_GEMS = {
+  name: 'hidden_gems',
+  description: 'The Beyond the Highway Hidden Gems listings: lookouts, trails, local history stories and small businesses most people miss. Use it for ANY question about a hidden gem, secret or quiet spot, something off the beaten path, or something most people miss. Nearest first when the visitor shared their location.',
+  input_schema: { type: 'object', properties: { keyword: { type: 'string', description: 'Optional, e.g. "view", "history", "Abasand", "walk". Leave empty for any hidden gem.' } } }
+};
+
+async function runGems(input, ctx) {
+  const [cg, items, cards] = await Promise.all([feedLib.getKey('community_gems'), feedLib.getKey('places_items'), feedLib.getKey('places_cards')]);
+  const card = {}; (Array.isArray(cards) ? cards : []).forEach(c => { if (c && c.id) card[c.id] = c; });
+  const at = (x) => Number.isFinite(+x.lat) && Number.isFinite(+x.lng) && +x.lat && +x.lng;
+  let gems = ((cg && cg.items) || []).filter(g => g && g.id && g.title && at(g)).map(g => ({ name: feedLib.clean(g.title, 80), summary: feedLib.clean(g.place || '', 200), story: feedLib.clean(g.story || '', 500), note: feedLib.clean(g.note || '', 160), lat: +g.lat, lng: +g.lng, page: 'hidden-gems.html', gemId: String(g.id), categories: ['Hidden Gems'] }));
+  // Businesses ticked Hidden Gem join the page once other gems are live, the same as hidden-gems.html does.
+  if (gems.length) (Array.isArray(items) ? items : []).filter(i => i && i.hiddenGem && i.title && at(i)).forEach(i => {
+    const c = card[i.cardId] || {};
+    gems.push({ name: feedLib.clean(i.title, 80), summary: feedLib.clean(c.tagline || i.summary || '', 200), story: feedLib.clean(c.gemStory || '', 500), note: '', lat: +i.lat, lng: +i.lng, page: 'places.html', categories: ['Hidden Gems'] });
+  });
+  const total = gems.length;
+  const words = String(input.keyword || '').toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length > 2 && !/^(hidden|gem|gems|near|nearest|the)$/.test(w));
+  if (words.length) { const hit = gems.filter(g => words.some(w => (g.name + ' ' + g.summary + ' ' + g.story).toLowerCase().indexOf(w) > -1)); if (hit.length) gems = hit; }
+  if (ctx.lat !== null) { gems.forEach(g => { g.distanceKm = Math.round(feedLib.km(ctx.lat, ctx.lng, g.lat, g.lng) * 10) / 10; }); gems.sort((a, b) => a.distanceKm - b.distanceKm); }
+  gems = gems.slice(0, 4);
+  gems.forEach(g => ctx.seen.set(g.name, g));
+  if (total) { ctx.categories['Hidden Gems'] = total; ctx.categoryPages['Hidden Gems'] = 'hidden-gems.html'; }
+  return { count: total, note: ctx.lat === null ? 'The visitor has not shared their location, so these are not sorted by distance.' : 'Sorted nearest first.', gems: gems.map(g => ({ name: g.name, about: g.summary, story: g.story, caution: g.note || undefined, distanceKm: g.distanceKm })) };
+}
+
 const TOOL_SUBMIT = {
   name: 'submit_to_bob',
   description: 'Send a visitor\'s own words to Bob (the owner of Beyond the Highway) to read. Use it only after the visitor has told you a hidden gem story or what would make their visit better, and has agreed to send it. The text sent is the visitor\'s own message, exactly as they wrote or said it. You never write the text yourself.',
@@ -260,6 +286,7 @@ function system(now, hasLocation, extra) {
     '- For "close to me", "nearby" or "nearest" requests, results are sorted nearest first. The first result is the nearest. The next two may be featured listings (Top Pick, Spotlight or Featured) that are a little farther away: keep them in that order, give each distance, and say they are featured listings. Show up to 4 places.',
     '- Results are ranked best first. Put Local Favourites first, then Top Picks and Spotlights, then the rest. Say "Local Favourite" for flagged places. For a Top Pick or Spotlight, say it is a featured listing on Beyond the Highway. Never claim a place is the best or the cheapest unless the data says so.',
     '- If nothing in the directory fits, say so in a sentence and offer to search something related. Never send people to Google, Google Maps or other websites to search, and never suggest businesses that are not in the results.',
+    '- HIDDEN GEMS: when a visitor asks about a hidden gem, secret spot or something most people miss, call hidden_gems first, not search_places. Name it exactly as listed, give the distance if there is one, say in one sentence why it is worth it, and always pass on any caution. Never say there is no hidden gem listing without calling hidden_gems, and never offer a Local Favourite as if it were a hidden gem.',
     '- LOCAL SHORTCUTS: EVP means East Village Pub & Eatery. OJ\'s, OJs or OJ means Original Joe\'s. Treat these as the full business names, search for them that way, and never ask the visitor what they mean. Visitors also use other short forms for local places, so if a short name looks like initials of a business, try the likely full name before asking.',
     '- EXACT WORDS FIRST: always search the visitor\'s exact words first, even when they look like a business name, a short phrase or a typo (for example Trav Triv, Tim Hortens). Only if that finds nothing, try close spellings or related ideas. Never swap their words for a different meaning (like trivia) before searching what they actually typed. If a result\'s name matches what they typed, lead with that business.',
     '- CLOSE NAME MATCH: if the visitor typed a business name and the results hold a business whose name is close but not the same (a spelling slip, run-together words), do not say it is not listed. Ask one short question, for example: Did you mean **The Black Onyx Boutique**? Name up to two close matches. Do not give details about it until they say yes, unless they already asked for something specific.',
@@ -553,7 +580,7 @@ async function callClaude(messages, now, hasLocation, extra) {
   const r = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: { 'x-api-key': API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-    body: JSON.stringify({ model: MODEL, max_tokens: 700, system: system(now, hasLocation, extra), tools: [TOOL, TOOL_ON_NOW, TOOL_NEWS, TOOL_GAMES, TOOL_EVENTS, TOOL_WEATHER, TOOL_SUBMIT, TOOL_PREVIEW], messages })
+    body: JSON.stringify({ model: MODEL, max_tokens: 700, system: system(now, hasLocation, extra), tools: [TOOL, TOOL_ON_NOW, TOOL_NEWS, TOOL_GAMES, TOOL_EVENTS, TOOL_WEATHER, TOOL_GEMS, TOOL_SUBMIT, TOOL_PREVIEW], messages })
   });
   if (!r.ok) throw new Error('claude ' + r.status);
   return r.json();
@@ -655,7 +682,7 @@ const __bthHandler = async function (event) {
       for (const b of resp.content) {
         if (b.type !== 'tool_use') continue;
         let out;
-        try { out = b.name === 'whats_on' ? await runWhatsOn(b.input || {}, ctx) : b.name === 'oil_barons_games' ? await runGames(b.input || {}, ctx) : b.name === 'community_events' ? await runEvents(b.input || {}, ctx) : b.name === 'get_weather' ? await runWeather(b.input || {}, ctx) : b.name === 'search_local_news' ? await runNews(b.input || {}, ctx) : b.name === 'submit_to_bob' ? await runSubmit(b.input || {}, ctx) : b.name === 'preview_story' ? await runPreview(b.input || {}, ctx) : await runSearch(b.input || {}, ctx); } catch (e) { out = { error: 'Directory search failed.' }; }
+        try { out = b.name === 'whats_on' ? await runWhatsOn(b.input || {}, ctx) : b.name === 'oil_barons_games' ? await runGames(b.input || {}, ctx) : b.name === 'community_events' ? await runEvents(b.input || {}, ctx) : b.name === 'get_weather' ? await runWeather(b.input || {}, ctx) : b.name === 'hidden_gems' ? await runGems(b.input || {}, ctx) : b.name === 'search_local_news' ? await runNews(b.input || {}, ctx) : b.name === 'submit_to_bob' ? await runSubmit(b.input || {}, ctx) : b.name === 'preview_story' ? await runPreview(b.input || {}, ctx) : await runSearch(b.input || {}, ctx); } catch (e) { out = { error: 'Directory search failed.' }; }
         results.push({ type: 'tool_result', tool_use_id: b.id, content: JSON.stringify(out) });
       }
       convo.push({ role: 'user', content: results });
@@ -673,7 +700,7 @@ const __bthHandler = async function (event) {
     const mentionedFull = Array.from(ctx.seen.values()).filter(p => { const f = flat(p.name); return f.length > 2 && flatText.indexOf(f) > -1; }).slice(0, 5);
     const mentioned = mentionedFull.map(p => ({
       name: p.name, page: p.page, localFavourite: p.localFavourite, tier: p.tier, phone: p.phone || '', website: p.website || '', facebook: p.facebook || '', instagram: p.instagram || '', address: p.address || '',
-      distanceKm: p.distanceKm !== undefined ? p.distanceKm : null, open: p.openNow ? !!p.openNow.open : null
+      distanceKm: p.distanceKm !== undefined ? p.distanceKm : null, open: p.openNow ? !!p.openNow.open : null, gemId: p.gemId, lat: p.gemId ? p.lat : undefined, lng: p.gemId ? p.lng : undefined
     }));
     let seeAll = null;
     if (mentionedFull.length >= 1) {

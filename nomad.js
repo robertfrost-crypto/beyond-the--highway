@@ -150,13 +150,13 @@
       if (p.address) meta.push(p.address);
       if (meta.length) c.appendChild(el('nmMeta', meta.join(', ')));
       var act = el('nmAct');
-      var sc = document.createElement('a'); sc.className = 'sc'; sc.href = (p.page === 'local-business.html' ? 'local-business.html' : 'places.html') + '?place=' + encodeURIComponent(p.name); sc.textContent = 'Show card'; act.appendChild(sc);
+      var sc = document.createElement('a'); sc.className = 'sc'; sc.href = p.gemId ? 'hidden-gems.html#gem-' + encodeURIComponent(p.gemId) : (p.page === 'local-business.html' ? 'local-business.html' : 'places.html') + '?place=' + encodeURIComponent(p.name); sc.textContent = 'Show card'; act.appendChild(sc);
       if (p.phone) { var a = document.createElement('a'); a.href = telHref(p.phone); a.textContent = 'Call'; act.appendChild(a); }
       [['website', 'Website'], ['facebook', 'Facebook'], ['instagram', 'Instagram']].forEach(function (L) { if (/^https?:\/\//i.test(p[L[0]] || '')) { var w = document.createElement('a'); w.href = p[L[0]]; w.target = '_blank'; w.rel = 'noopener'; w.textContent = L[1]; act.appendChild(w); } });
-      var m = document.createElement('a'); m.href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(p.name + ' Fort McMurray'); m.target = '_blank'; m.rel = 'noopener'; m.textContent = 'Map'; act.appendChild(m);
+      var m = document.createElement('a'); m.href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(p.gemId ? p.lat + ',' + p.lng : p.name + ' Fort McMurray'); m.target = '_blank'; m.rel = 'noopener'; m.textContent = 'Map'; act.appendChild(m);
       c.appendChild(act); wrap.appendChild(c);
     });
-    if (seeAll && (seeAll.cat || seeAll.q)) { var all = document.createElement('a'); all.className = 'nmAll'; all.href = seeAll.cat ? (seeAll.page === 'local-business.html' ? 'local-business.html' : 'places.html') + '?cat=' + encodeURIComponent(seeAll.cat) + (seeAll.boost && seeAll.boost.length ? '&boost=' + encodeURIComponent(seeAll.boost.join(',')) : '') : 'places.html?q=' + encodeURIComponent(seeAll.q); all.textContent = seeAll.cat ? 'See all ' + seeAll.cat + ' (' + seeAll.catCount + ')' : 'See all ' + seeAll.count + ' matches'; wrap.appendChild(all); }
+    if (seeAll && (seeAll.cat || seeAll.q)) { var all = document.createElement('a'); all.className = 'nmAll'; all.href = seeAll.page === 'hidden-gems.html' ? 'hidden-gems.html' : seeAll.cat ? (seeAll.page === 'local-business.html' ? 'local-business.html' : 'places.html') + '?cat=' + encodeURIComponent(seeAll.cat) + (seeAll.boost && seeAll.boost.length ? '&boost=' + encodeURIComponent(seeAll.boost.join(',')) : '') : 'places.html?q=' + encodeURIComponent(seeAll.q); all.textContent = seeAll.cat ? 'See all ' + seeAll.cat + ' (' + seeAll.catCount + ')' : 'See all ' + seeAll.count + ' matches'; wrap.appendChild(all); }
     log.appendChild(wrap); scroll();
   }
   function addNews(link) {

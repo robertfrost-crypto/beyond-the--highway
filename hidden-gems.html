@@ -556,7 +556,7 @@ function startGems(){
             var id = fm[1].toLowerCase(), h = rows && rows[0] && rows[0].data && rows[0].data[id];
             if(h && h.name && isFinite(h.lat) && isFinite(h.lng)){ window.__HOTEL = { id: id, name: String(h.name), short: String(h.short || h.name), lat: +h.lat, lng: +h.lng }; try{ sessionStorage.setItem('bth_hotel', id); }catch(e){} }
           });
-      }).catch(function(){}).then(function(){ clearTimeout(t); go(); });
+      }).catch(function(){}).then(function(){ clearTimeout(t); go(); var el = /^#gem-/.test(location.hash) && document.getElementById(location.hash.slice(1)); if(el){ el.querySelector('.gtoggle').click(); } });
   }catch(e){ go(); }
 })();
 </script>
