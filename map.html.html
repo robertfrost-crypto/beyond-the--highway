@@ -385,6 +385,7 @@
 <body>
 
 <div id="map"></div>
+<script src="remote.js"></script>
 
 <div class="chipRow sections" id="sectionChips"></div>
 <div class="chipRow subcats" id="subcatChips"></div>
@@ -721,6 +722,12 @@ function renderSectionChips() {
     if (i === 0) {
       row.appendChild(document.getElementById('toursBtn'));
       row.appendChild(document.getElementById('busBtn'));
+      const remote = document.createElement('button');
+      remote.className = 'chip';
+      remote.dataset.key = 'remote';
+      remote.textContent = '🛶 Remote Adventures';
+      remote.addEventListener('click', () => window.openRemote && window.openRemote());
+      row.appendChild(remote);
     }
   });
 }
