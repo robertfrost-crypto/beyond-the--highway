@@ -40,19 +40,19 @@ function keep(){try{localStorage.setItem(STORE,JSON.stringify(res))}catch(e){sav
 function id(i){return i.title+'|'+i.lat+'|'+i.lng}
 function has(i){return isFinite(parseFloat(i.lat))&&isFinite(parseFloat(i.lng))}
 function d(a,b){var x=(b[0]-a[0])*61100,y=(b[1]-a[1])*111320;return Math.sqrt(x*x+y*y)}
-function st(i){return (res[id(i)]||{}).s||''}
+function st(i){var r=res[id(i)];return r&&r.s!==undefined?r.s:(i.photo_confirmed?'yes':'')}
 var ICONS={'Fast Food':'🍔','Restaurants':'🍽️','Fine Dining':'🍷','Cafés':'☕','Pizza & Donair':'🍕','Bars & Nightlife':'🍸','Schools':'🏫','Parks & Playgrounds':'🛝','Hotels & Stays':'🛏️','MacDonald Island Park':'🏟️','Winter':'❄️','Handcrafted & Home Based Businesses':'🧶','Festivals':'🎪','Lakes':'🌊','Lakes & Outfitters':'🎣','Outdoor Rinks':'⛸️','Grocery Stores':'🛒','Spray Parks':'💦','Gas Stations':'⛽','Provincial Parks':'🌲','Gifts & Flowers':'💐','Realtors':'🏠','Banks & ATMs':'🏦','Museums':'🏛️','Trails':'🥾','Taxis':'🚕','Sporting Goods':'🏒','Golf':'⛳','Family Fun':'🎳','Air Travel':'✈️','Campgrounds':'🏕️','Clothing & Boutiques':'👗','Pharmacies':'💊','Skate Parks':'🛹','Theatres':'🎭','Art & Galleries':'🎨','Convenience Stores':'🏪','Hospital & Health':'🏥','Trophies & Engraving':'🏆'};
 function icon(i){return ICONS[i.category]||'📍'}
 var map=null;
 try{map=new mapboxgl.Map({container:'map',style:'mapbox://styles/mapbox/streets-v12',center:[-111.3805,56.7265],zoom:12});
 var geo=new mapboxgl.GeolocateControl({positionOptions:{enableHighAccuracy:true},trackUserLocation:true});
 map.addControl(geo,'top-right');if(map.getZoom){var names=function(){$('map').classList.toggle('names',map.getZoom()>=15)};map.on('zoomend',names)}geo.on('geolocate',function(p){me=[p.coords.longitude,p.coords.latitude]})}catch(e){$('map').textContent='The map could not load. The list still works.'}
-function match(i){if(filter==='all')return true;if(filter==='review')return i.geo_confidence==='needs_review';if(filter==='nocontact')return !i.phone&&!i.website;return !/^(Realtors|Handcrafted|Trophies)/i.test(i.category||'')}
+function match(i){if(filter==='all')return true;if(filter==='review')return i.geo_confidence==='needs_review'&&!i.photo_confirmed;if(filter==='nocontact')return !i.phone&&!i.website;return !/^(Realtors|Handcrafted|Trophies)/i.test(i.category||'')}
 function count(){var y=0,n=0;all.forEach(function(i){if(st(i)==='yes')y++;else if(st(i)==='no')n++});
   $('count').innerHTML='<b>'+shown.length+'</b> showing. '+y+' confirmed, '+n+' not there.'+(saveOk?'':' <b>This browser is not saving. Send results before closing.</b>')}
 function card(i){var k=id(i),r=res[k]||{},n=all.indexOf(i);
-  return '<div class="card'+(sel===n?' sel':'')+'" id="c'+n+'" data-n="'+n+'"><b>'+icon(i)+' '+esc(i.title)+'</b><small>'+esc(i.category)+(i.phone?' &middot; '+esc(i.phone):'')+(me&&has(i)?' &middot; '+(d(me,[+i.lng,+i.lat])/1000).toFixed(1)+' km':'')+(has(i)?'':' &middot; no pin yet')+(i.geo_confidence==='needs_review'?' &middot; unconfirmed':'')+(i.tempClosed?' &middot; marked temporarily closed':'')+'</small>'+
-  '<div class="row"><button class="yes'+(r.s==='yes'?' on':'')+'">✓ Confirmed</button><button class="no'+(r.s==='no'?' on':'')+'">✗ Not there</button><button class="fix'+(r.at?' on':'')+'">'+(r.at?'Pin fixed':'Pin is here')+'</button></div>'+
+  return '<div class="card'+(sel===n?' sel':'')+'" id="c'+n+'" data-n="'+n+'"><b>'+icon(i)+' '+esc(i.title)+'</b><small>'+esc(i.category)+(i.phone?' &middot; '+esc(i.phone):'')+(me&&has(i)?' &middot; '+(d(me,[+i.lng,+i.lat])/1000).toFixed(1)+' km':'')+(has(i)?'':' &middot; no pin yet')+(i.photo_confirmed?' &middot; seen in your photo':i.geo_confidence==='needs_review'?' &middot; unconfirmed':'')+(i.tempClosed?' &middot; marked temporarily closed':'')+'</small>'+
+  '<div class="row"><button class="yes'+(st(i)==='yes'?' on':'')+'">✓ Confirmed</button><button class="no'+(r.s==='no'?' on':'')+'">✗ Not there</button><button class="fix'+(r.at?' on':'')+'">'+(r.at?'Pin fixed':'Pin is here')+'</button></div>'+
   '<input placeholder="Note" value="'+esc(r.note||'')+'"></div>'}
 function dot(i){var n=all.indexOf(i);if(marks[n])marks[n].getElement().className='mapboxgl-marker mapboxgl-marker-anchor-center dot '+st(i)+(sel===n?' sel':'')}
 function draw(){
@@ -82,7 +82,7 @@ $('list').addEventListener('click',function(e){
       r.at=[+p.coords.latitude.toFixed(6),+p.coords.longitude.toFixed(6)];r.s='yes';keep();refresh(n);
     },function(){alert('Location is not available. Allow it for this page and try again.');refresh(n)},{enableHighAccuracy:true,timeout:20000});return;
   }
-  var v=b.classList.contains('yes')?'yes':'no';r.s=r.s===v?'':v;if(r.s!=='yes')delete r.at;r.when=new Date().toISOString();keep();refresh(n);
+  var v=b.classList.contains('yes')?'yes':'no';r.s=st(i)===v?'':v;if(r.s!=='yes')delete r.at;r.when=new Date().toISOString();keep();refresh(n);
 });
 $('list').addEventListener('input',function(e){var c=e.target.closest('.card');if(!c)return;entry(all[+c.getAttribute('data-n')]).note=e.target.value;keep()});
 [].forEach.call(document.querySelectorAll('[data-f]'),function(b){b.onclick=function(){filter=b.getAttribute('data-f');[].forEach.call(document.querySelectorAll('[data-f]'),function(x){x.classList.toggle('on',x===b)});draw();$('list').scrollTop=0}});
