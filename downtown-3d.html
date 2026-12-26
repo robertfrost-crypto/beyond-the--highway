@@ -13,7 +13,11 @@ html,body,#map{margin:0;height:100%;width:100%}body{font-family:Georgia,serif;co
 .pin{width:30px;height:30px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#101a3a;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;cursor:pointer}
 .pin span{transform:rotate(45deg);font-size:15px}
 .num{width:34px;height:34px;border-radius:50%;background:#101a3a;border:2px solid #f2b134;color:#fff;font:bold 14px Georgia,serif;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.35);cursor:pointer}
-.nomad{width:46px;height:46px;border-radius:50%;background:#fffdf5 url(nomad-mascot.webp) center/cover;border:2px solid #f2b134;box-shadow:0 4px 10px rgba(0,0,0,.4)}
+.nomad{width:54px;height:72px;cursor:pointer}.nomad div{width:100%;height:100%}
+.nomad i{display:block;width:100%;height:100%;background:url(nomad-mascot.webp) 100% 0/400% 100% no-repeat;filter:drop-shadow(0 3px 3px rgba(0,0,0,.4))}
+.nomad.go i{animation:nmStep .72s steps(1,end) infinite,nmBob .36s ease-in-out infinite}
+@keyframes nmStep{0%{background-position:0 0}25%{background-position:33.3333% 0}50%{background-position:66.6667% 0}75%,100%{background-position:100% 0}}
+@keyframes nmBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
 .mapboxgl-popup-content{background:#fffdf5!important;border:1.5px solid #e2c36a;border-radius:12px;box-shadow:inset 0 0 26px 2px rgba(242,177,52,.55),0 10px 18px -8px rgba(16,26,58,.4)!important;font-family:Georgia,serif;color:#101a3a;max-height:230px;overflow:auto}
 .mapboxgl-popup-tip{border-top-color:#fffdf5!important;border-bottom-color:#fffdf5!important}
 .pop b{display:block;font-size:15px}.pop small{display:block;color:#555}.pop a{font-weight:bold;color:#2a56e0;margin-right:10px}.pop div+div{border-top:1px solid #e2c36a;margin-top:6px;padding-top:6px}
@@ -90,25 +94,26 @@ map.on('load',function(){
     new mapboxgl.Popup({closeButton:false,maxWidth:'250px'}).setLngLat(e.lngLat).setHTML(g?popHTML(g):'<div class="pop"><b>Not named yet</b><small>This building fills in as the listings grow.</small></div>').addTo(map);
   });
 });
-var walking=false,nomad,frame;
+var walking=false,nomad,nomadEl,frame;
+function rest(){walking=false;cancelAnimationFrame(frame);if(nomadEl)nomadEl.classList.remove('go');$('walk').textContent='Walk with Nomad'}
 $('walk').onclick=function(){
-  if(walking){walking=false;cancelAnimationFrame(frame);this.textContent='Walk with Nomad';return}
+  if(walking){rest();return}
   var btn=this;btn.textContent='Finding a route...';btn.disabled=true;
   var stops=groups.slice().sort(function(a,b){return d(a.ll,HOME)-d(b.ll,HOME)}).slice(0,6).sort(function(a,b){return a.ll[0]-b.ll[0]});
   fetch('https://api.mapbox.com/directions/v5/mapbox/walking/'+stops.map(function(s){return s.ll.join(',')}).join(';')+'?geometries=geojson&overview=full&access_token='+mapboxgl.accessToken).then(function(r){return r.json()}).then(function(j){
     var line=j.routes[0].geometry.coordinates;btn.disabled=false;btn.textContent='Stop';walking=true;
     if(map.getSource('walk'))map.getSource('walk').setData(j.routes[0].geometry);
     else{map.addSource('walk',{type:'geojson',data:j.routes[0].geometry});map.addLayer({id:'walk',type:'line',source:'walk',paint:{'line-color':'#c0601f','line-width':4,'line-dasharray':[1,1.5]}},'bld')}
-    if(!nomad){var el=document.createElement('div');el.className='nomad';nomad=new mapboxgl.Marker({element:el})}
-    nomad.setLngLat(line[0]).addTo(map);
+    if(!nomad){var el=document.createElement('div');el.className='nomad';el.innerHTML='<div><i></i></div>';nomadEl=el;nomad=new mapboxgl.Marker({element:el,anchor:'bottom'})}
+    nomad.setLngLat(line[0]).addTo(map);nomadEl.classList.add('go');
     var seg=0,done=0,last=null;map.easeTo({center:line[0],zoom:17,pitch:65,duration:800});
     function step(t){
       if(!walking)return;if(last===null)last=t+800;
-      done+=Math.max(0,t-last)*0.025;if(t>last)last=t;
+      done+=Math.max(0,t-last)*0.012;if(t>last)last=t;
       while(seg<line.length-1&&done>d(line[seg],line[seg+1])){done-=d(line[seg],line[seg+1]);seg++}
-      if(seg>=line.length-1){walking=false;btn.textContent='Walk with Nomad';return}
+      if(seg>=line.length-1){rest();return}
       var a=line[seg],b=line[seg+1],f=done/(d(a,b)||1),p=[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f];
-      nomad.setLngLat(p);if(t>=last)map.jumpTo({center:p});frame=requestAnimationFrame(step);
+      nomad.setLngLat(p);var dx=map.project(b).x-map.project(a).x;if(Math.abs(dx)>2)nomadEl.firstChild.style.transform=dx<0?'scaleX(-1)':'';if(t>=last)map.jumpTo({center:p});frame=requestAnimationFrame(step);
     }
     frame=requestAnimationFrame(step);
   }).catch(function(){btn.disabled=false;btn.textContent='Walk with Nomad';$('info').textContent='Could not find a walking route. Try again.'});
