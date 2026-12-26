@@ -32,7 +32,7 @@ function restart(){ans={};step=0;tour=[];rest();$('exLog').innerHTML='';ask()}
 
 function kind(i){if(i.hiddenGem)return 'Hidden gems';for(var k in CATS)if(CATS[k].test(i.category||''))return k;return ''}
 function matches(i,like){
-  if(i.tempClosed||/school/i.test(i.title+' '+(i.summary||'')))return false; /* never a tour stop on school grounds */
+  if(i.tempClosed||i.openCard||/school/i.test(i.title+' '+(i.summary||'')))return false; /* never a tour stop on school grounds */
   var winter=(new Date().getMonth()+1),cold=winter>=11||winter<=3;
   if(cold&&/^(Spray|Golf|Lakes)/i.test(i.category||''))return false;
   if(like==='Hidden gems')return !!i.hiddenGem;

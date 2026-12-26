@@ -74,7 +74,7 @@ function sameBiz(a,b){if(a.cardId&&a.cardId===b.cardId)return true;var x=bizName
 function rank(i){var c=i.category||'';return (paid(i)?0:10)+(/restaurant|dining/i.test(c)?0:/caf|coffee/i.test(c)?1:/pub|bar|night|patio/i.test(c)?2:3)}
 function businesses(items){var out=[];items.forEach(function(i){var h=out.filter(function(b){return b.some(function(j){return sameBiz(i,j)})})[0];if(h)h.push(i);else out.push([i])});out.forEach(function(b){b.sort(function(x,y){return rank(x)-rank(y)})});return out}
 function popHTML(g){return '<div class="pop">'+businesses(g.items).map(function(b){
-  var i=b[0],cats=b.map(function(x){return x.category}).filter(function(c,n,a){return c&&a.indexOf(c)===n}),ph=(b.filter(function(x){return x.phone})[0]||{}).phone,see=b.filter(paid)[0];
+  var i=b[0],cats=b.map(function(x){return x.category}).filter(function(c,n,a){return c&&a.indexOf(c)===n}),ph=(b.filter(function(x){return x.phone})[0]||{}).phone,see=b.filter(function(x){return paid(x)||x.openCard})[0];
   return '<div><b>'+esc(i.title)+'</b><small>'+esc(cats.join(' · '))+(i.location?' &middot; '+esc(i.location):'')+'</small>'+(b.some(function(x){return /^schools/i.test(x.category||'')})?'<small><b>School grounds.</b> Playgrounds are for the school during school hours.</small>':'')+(ph?'<a href="tel:'+esc(ph)+'">Call</a>':'')+'<a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination='+(+i.lat)+','+(+i.lng)+'">Directions</a>'+(see?'<button type="button" class="see" data-n="'+see._n+'">See details</button>':'')+'</div>'}).join('')+'</div>'}
 var marks=[],grouped=false;
 function mk(el,ll,opt){opt=opt||{};opt.element=el;return new mapboxgl.Marker(opt).setLngLat(ll)}
@@ -83,6 +83,7 @@ function pinEl(i){var el=document.createElement('div');el.innerHTML='<div class=
 function addPin(g){
   var b=businesses(g.items),top=g.items.slice().sort(function(x,y){return rank(x)-rank(y)})[0],el=pinEl(top);
   if(g.items.length>1){var tag=document.createElement('em');tag.className='more';tag.textContent=b.length>1?b.length:'+';el.firstChild.classList.add('multi');el.appendChild(tag)}
+  if(g.items.length===1&&top.openCard){el.addEventListener('click',function(e){e.stopPropagation();openFull(top)});marks.push(mk(el,g.ll,{anchor:'bottom'}).addTo(map));return}
   marks.push(mk(el,g.ll,{anchor:'bottom'}).setPopup(new mapboxgl.Popup({offset:30,maxWidth:'250px',closeButton:false}).setHTML(popHTML(g))).addTo(map));
 }
 var cards={};
@@ -111,13 +112,13 @@ function gemSheet(i){
 function openFull(i){
   if(i.gem){$('sheet').innerHTML=gemSheet(i);$('full').style.display='block';$('full').scrollTop=0;return}
   var c=(i.cardId&&cards[i.cardId])||{},ph=String(c.phone||i.phone||'').trim(),pos=c.photoPos||{},photo=link(c.photo)||(/^data:image\//.test(c.photo||'')?c.photo:'');
-  var badge=i.hiddenGem?'💎 Hidden Gem':i.tier==='Featured'?'Beyond the Highway Featured':'★ Beyond the Highway Top Pick';
-  var about=String(c.about||i.details||i.summary||'').replace(/Use this listing for[^.]*\./gi,'').trim();
+  var badge=i.openCard?'Remote visit, book first':i.hiddenGem?'💎 Hidden Gem':i.tier==='Featured'?'Beyond the Highway Featured':'★ Beyond the Highway Top Pick';
+  var about=String(c.about||i.about||i.details||i.summary||'').replace(/Use this listing for[^.]*\./gi,'').trim();
   $('sheet').innerHTML=(photo?'<img alt="" src="'+esc(photo)+'" style="object-position:'+(isFinite(+pos.x)?+pos.x:50)+'% '+(isFinite(+pos.y)?+pos.y:50)+'%">':'<div style="height:62px"></div>')+
     '<div class="body"><span class="badge">'+badge+'</span><h2>'+esc(i.title)+'</h2><div class="sub">'+esc(i.category)+(c.address?' &middot; '+esc(c.address):'')+'</div>'+
     (c.tagline?'<p><i>'+esc(c.tagline)+'</i></p>':'')+(c.hours?'<div class="sub">🕒 '+esc(c.hours)+'</div>':'')+(c.hoursNote?'<div class="sub">'+esc(c.hoursNote)+'</div>':'')+
-    '<div class="btns">'+btn(link(c.bookUrl),c.bookLabel||'Book now')+btn(ph?'tel:'+ph.replace(/[^0-9+]/g,''):'','Call')+btn(c.email?'mailto:'+c.email:'','Email')+
-    btn('https://www.google.com/maps/dir/?api=1&destination='+(c.address?encodeURIComponent(c.address+' Fort McMurray AB'):(+i.lat)+','+(+i.lng)),'Directions')+btn(link(c.website||i.website),'Website')+'</div>'+
+    '<div class="btns">'+btn(link(c.bookUrl||i.bookUrl),c.bookLabel||'Book now')+btn(ph?'tel:'+ph.replace(/[^0-9+]/g,''):'','Call')+btn(c.email||i.email?'mailto:'+(c.email||i.email):'','Email')+
+    btn('https://www.google.com/maps/dir/?api=1&destination='+(c.address?encodeURIComponent(c.address+' Fort McMurray AB'):(+i.lat)+','+(+i.lng)),i.openCard?'Directions to office':'Directions')+btn(link(c.website||i.website),'Website')+'</div>'+
     (about?'<h3>About this place</h3><p>'+esc(about)+'</p>':'')+
     (i.hiddenGem&&c.gemStory?'<h3>The story</h3>'+(c.gemBy?'<div class="sub">Story by '+esc(c.gemBy)+'</div>':'')+'<p>'+esc(c.gemStory)+'</p>':'')+'</div>';
   $('full').style.display='block';$('full').scrollTop=0;
