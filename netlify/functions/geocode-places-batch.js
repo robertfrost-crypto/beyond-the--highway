@@ -50,7 +50,7 @@ exports.handler = async function () {
     const results = { matched: 0, needsReview: [], unmatched: [], skipped: 0, errors: [] };
 
     for (const item of items) {
-      if (item.lat && item.lng) continue; // already geocoded, leave alone
+      if (item.noPin || (item.lat && item.lng)) continue; // already geocoded, leave alone
 
       const result = await geocodeItem(item);
 
