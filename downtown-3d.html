@@ -18,11 +18,20 @@ html,body,#map{margin:0;height:100%;width:100%}body{font-family:Georgia,serif;co
 .nomad.go i{animation:nmStep .72s steps(1,end) infinite,nmBob .36s ease-in-out infinite}
 @keyframes nmStep{0%{background-position:0 0}25%{background-position:33.3333% 0}50%{background-position:66.6667% 0}75%,100%{background-position:100% 0}}
 @keyframes nmBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+.pop .see{display:block;margin-top:6px;padding:7px 0 2px;border:0;background:none;font:bold 14px Georgia,serif;color:#2a56e0;text-decoration:underline;cursor:pointer}
+#full{position:fixed;inset:0;z-index:50;background:#efe3c4;overflow:auto;display:none;-webkit-overflow-scrolling:touch}
+#full .sheet{max-width:560px;margin:0 auto;min-height:100%;background:#fffdf5;box-shadow:inset 0 0 40px rgba(242,177,52,.4);padding-bottom:calc(40px + env(safe-area-inset-bottom))}
+#full img{display:block;width:100%;height:240px;object-fit:cover}
+#full .body{padding:18px}#full h2{margin:8px 0 4px;font-size:24px}#full .sub{color:#555;font-size:14px}#full p{font-size:16px;line-height:1.5;white-space:pre-line}
+#full .badge{display:inline-block;background:#ffe6a3;color:#4a2c00;border:1px solid #c98a1c;border-radius:999px;padding:3px 10px;font:bold 11px Georgia,serif;text-transform:uppercase}
+#full .btns{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}#full .btns a{padding:11px 16px;border-radius:10px;border:1.5px solid #101a3a;background:#fff;color:#101a3a;font-weight:bold;text-decoration:none}
+#close{position:fixed;top:calc(10px + env(safe-area-inset-top));right:12px;z-index:51;width:42px;height:42px;border-radius:50%;border:1.5px solid #101a3a;background:#fffdf5;font-size:24px;line-height:1;color:#101a3a;cursor:pointer}
 .mapboxgl-popup-content{background:#fffdf5!important;border:1.5px solid #e2c36a;border-radius:12px;box-shadow:inset 0 0 26px 2px rgba(242,177,52,.55),0 10px 18px -8px rgba(16,26,58,.4)!important;font-family:Georgia,serif;color:#101a3a;max-height:230px;overflow:auto}
 .mapboxgl-popup-tip{border-top-color:#fffdf5!important;border-bottom-color:#fffdf5!important}
 .pop b{display:block;font-size:15px}.pop small{display:block;color:#555}.pop a{font-weight:bold;color:#2a56e0;margin-right:10px}.pop div+div{border-top:1px solid #e2c36a;margin-top:6px;padding-top:6px}
 </style></head><body>
 <div id="map"></div>
+<div id="full" role="dialog" aria-modal="true"><button id="close" type="button" aria-label="Close">×</button><div class="sheet" id="sheet"></div></div>
 <div class="panel"><div id="info">Loading the town...</div><div class="row"><button id="walk" disabled>Walk with Nomad</button><button id="spin">Turn the view</button><button id="top">Flat / 3D</button></div><div class="row" style="margin-top:8px"><button id="grp">Group pins</button><button id="town">Whole town</button><button id="dt">Downtown</button></div><div class="row" style="margin-top:8px"><button id="rec">Record my path</button><button id="clr">Clear my path</button></div></div>
 <script>
 mapboxgl.accessToken='pk.eyJ1IjoiYmV5b25kdGhlaHd5IiwiYSI6ImNtczkwOXh0azBqbmsyeHB4NHNqanA1dG8ifQ.-kQIDXdfDz9OYH-J-nhvIA';
@@ -59,11 +68,30 @@ function paintKnown(){
     near.forEach(function(g){if(contains(f.geometry,g.ll)){known[f.id]=g;map.setFeatureState({source:'composite',sourceLayer:'building',id:f.id},{known:true})}});
   });
 }
-function popHTML(g){return '<div class="pop">'+g.items.map(function(i){return '<div><b>'+esc(i.title)+'</b><small>'+esc(i.category)+(i.location?' &middot; '+esc(i.location):'')+'</small>'+(i.phone?'<a href="tel:'+esc(i.phone)+'">Call</a>':'')+'<a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination='+(+i.lat)+','+(+i.lng)+'">Directions</a></div>'}).join('')+'</div>'}
+function popHTML(g){return '<div class="pop">'+g.items.map(function(i){return '<div><b>'+esc(i.title)+'</b><small>'+esc(i.category)+(i.location?' &middot; '+esc(i.location):'')+'</small>'+(i.phone?'<a href="tel:'+esc(i.phone)+'">Call</a>':'')+'<a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination='+(+i.lat)+','+(+i.lng)+'">Directions</a>'+(paid(i)?'<button type="button" class="see" data-n="'+i._n+'">See details</button>':'')+'</div>'}).join('')+'</div>'}
 var marks=[],grouped=false;
 function mk(el,ll,opt){opt=opt||{};opt.element=el;return new mapboxgl.Marker(opt).setLngLat(ll)}
 function pinEl(i){var el=document.createElement('div');el.innerHTML='<div class="pin"><span>'+icon(i.category)+'</span></div>';return el}
 function addPin(i,offset){marks.push(mk(pinEl(i),[+i.lng,+i.lat],{anchor:'bottom',offset:offset}).setPopup(new mapboxgl.Popup({offset:30,maxWidth:'250px',closeButton:false}).setHTML(popHTML({items:[i]}))).addTo(map))}
+var cards={};
+function paid(i){return i.tier==='Top Pick'||i.tier==='Featured'||!!i.hiddenGem}
+function link(u){u=String(u||'').trim();if(!u)return '';if(/^(https?:|tel:|mailto:)/i.test(u))return u;if(/^\+?[\d\s().-]{7,}$/.test(u))return 'tel:'+u.replace(/[^0-9+]/g,'');return /^[a-z][a-z0-9+.-]*:/i.test(u)?'':'https://'+u}
+function btn(u,t){return u?'<a target="_blank" rel="noopener" href="'+esc(u)+'">'+esc(t)+'</a>':''}
+function openFull(i){
+  var c=(i.cardId&&cards[i.cardId])||{},ph=String(c.phone||i.phone||'').trim(),pos=c.photoPos||{},photo=link(c.photo)||(/^data:image\//.test(c.photo||'')?c.photo:'');
+  var badge=i.hiddenGem?'💎 Hidden Gem':i.tier==='Featured'?'Beyond the Highway Featured':'★ Beyond the Highway Top Pick';
+  var about=String(c.about||i.details||i.summary||'').replace(/Use this listing for[^.]*\./gi,'').trim();
+  $('sheet').innerHTML=(photo?'<img alt="" src="'+esc(photo)+'" style="object-position:'+(isFinite(+pos.x)?+pos.x:50)+'% '+(isFinite(+pos.y)?+pos.y:50)+'%">':'<div style="height:62px"></div>')+
+    '<div class="body"><span class="badge">'+badge+'</span><h2>'+esc(i.title)+'</h2><div class="sub">'+esc(i.category)+(c.address?' &middot; '+esc(c.address):'')+'</div>'+
+    (c.tagline?'<p><i>'+esc(c.tagline)+'</i></p>':'')+(c.hours?'<div class="sub">🕒 '+esc(c.hours)+'</div>':'')+(c.hoursNote?'<div class="sub">'+esc(c.hoursNote)+'</div>':'')+
+    '<div class="btns">'+btn(link(c.bookUrl),c.bookLabel||'Book now')+btn(ph?'tel:'+ph.replace(/[^0-9+]/g,''):'','Call')+btn(c.email?'mailto:'+c.email:'','Email')+
+    btn('https://www.google.com/maps/dir/?api=1&destination='+(c.address?encodeURIComponent(c.address+' Fort McMurray AB'):(+i.lat)+','+(+i.lng)),'Directions')+btn(link(c.website||i.website),'Website')+'</div>'+
+    (about?'<h3>About this place</h3><p>'+esc(about)+'</p>':'')+
+    (i.hiddenGem&&c.gemStory?'<h3>The story</h3>'+(c.gemBy?'<div class="sub">Story by '+esc(c.gemBy)+'</div>':'')+'<p>'+esc(c.gemStory)+'</p>':'')+'</div>';
+  $('full').style.display='block';$('full').scrollTop=0;
+}
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.see');if(b)openFull(places[+b.getAttribute('data-n')])});
+$('close').onclick=function(){$('full').style.display='none'};
 function addPins(){
   marks.forEach(function(m){m.remove()});marks=[];
   if(!grouped){groups.forEach(function(g){g.items.forEach(function(i,n){var c=g.items.length,t=n*2*Math.PI/c,r=c>1?Math.min(10+c*1.5,28):0;addPin(i,[Math.round(r*Math.cos(t)),Math.round(r*Math.sin(t))])})});return}
@@ -78,9 +106,10 @@ function addPins(){
     marks.push(m.addTo(map));
   });
 }
+fetch(SB+'/rest/v1/bth_content?key=eq.places_cards&select=data',{headers:{apikey:KEY,Authorization:'Bearer '+KEY}}).then(function(r){return r.json()}).then(function(a){((a[0]&&a[0].data)||[]).forEach(function(c){if(c&&c.id)cards[c.id]=c})}).catch(function(){});
 var data=fetch(SB+'/rest/v1/bth_content?key=eq.places_items&select=data',{headers:{apikey:KEY,Authorization:'Bearer '+KEY}}).then(function(r){return r.json()}).then(function(a){
   places=((a[0]&&a[0].data)||[]).filter(function(i){var x=+i.lng,y=+i.lat;return !i.tempClosed&&x>BOX.w&&x<BOX.e&&y>BOX.s&&y<BOX.n});
-  var by={};places.forEach(function(i){var k=(+i.lat).toFixed(4)+','+(+i.lng).toFixed(4);(by[k]=by[k]||{ll:[+i.lng,+i.lat],items:[]}).items.push(i)});
+  var by={};places.forEach(function(i,n){i._n=n;var k=(+i.lat).toFixed(4)+','+(+i.lng).toFixed(4);(by[k]=by[k]||{ll:[+i.lng,+i.lat],items:[]}).items.push(i)});
   groups=Object.keys(by).map(function(k){return by[k]});
 });
 map.on('load',function(){
