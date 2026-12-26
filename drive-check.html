@@ -27,7 +27,8 @@ button{font:bold 14px Georgia,serif;color:#101a3a;background:#fff;border:1.5px s
 <div id="map"></div>
 <div id="bar"><div id="count">Loading your listings...</div>
 <div class="row"><button data-f="all" class="on">All places</button><button data-f="review">Unconfirmed</button><button data-f="nocontact">No contact info</button></div>
-<div class="row" style="margin-top:6px"><button id="near">Nearest to me</button><button id="hide">Hide checked</button><button id="send">Send results</button></div></div>
+<div class="row" style="margin-top:6px"><button id="near">Nearest to me</button><button id="hide">Hide checked</button><button id="send">Send results</button></div>
+<div style="font-size:12px;color:#555;margin-top:6px">To move a pin: tap it so it gets bigger, then drag it.</div></div>
 <div id="list"></div>
 <script>
 mapboxgl.accessToken='pk.eyJ1IjoiYmV5b25kdGhlaHd5IiwiYSI6ImNtczkwOXh0azBqbmsyeHB4NHNqanA1dG8ifQ.-kQIDXdfDz9OYH-J-nhvIA';
@@ -39,6 +40,7 @@ try{res=JSON.parse(localStorage.getItem(STORE))||{}}catch(e){}
 function keep(){try{localStorage.setItem(STORE,JSON.stringify(res))}catch(e){saveOk=false}}
 function id(i){return i.title+'|'+i.lat+'|'+i.lng}
 function has(i){return isFinite(parseFloat(i.lat))&&isFinite(parseFloat(i.lng))}
+function pos(i){var r=res[id(i)];return r&&r.at?[r.at[1],r.at[0]]:[+i.lng,+i.lat]}
 function d(a,b){var x=(b[0]-a[0])*61100,y=(b[1]-a[1])*111320;return Math.sqrt(x*x+y*y)}
 function st(i){var r=res[id(i)];return r&&r.s!==undefined?r.s:(i.photo_confirmed?'yes':'')}
 var ICONS={'Fast Food':'🍔','Restaurants':'🍽️','Fine Dining':'🍷','Cafés':'☕','Pizza & Donair':'🍕','Bars & Nightlife':'🍸','Schools':'🏫','Parks & Playgrounds':'🛝','Hotels & Stays':'🛏️','MacDonald Island Park':'🏟️','Winter':'❄️','Handcrafted & Home Based Businesses':'🧶','Festivals':'🎪','Lakes':'🌊','Lakes & Outfitters':'🎣','Outdoor Rinks':'⛸️','Grocery Stores':'🛒','Spray Parks':'💦','Gas Stations':'⛽','Provincial Parks':'🌲','Gifts & Flowers':'💐','Realtors':'🏠','Banks & ATMs':'🏦','Museums':'🏛️','Trails':'🥾','Taxis':'🚕','Sporting Goods':'🏒','Golf':'⛳','Family Fun':'🎳','Air Travel':'✈️','Campgrounds':'🏕️','Clothing & Boutiques':'👗','Pharmacies':'💊','Skate Parks':'🛹','Theatres':'🎭','Art & Galleries':'🎨','Convenience Stores':'🏪','Hospital & Health':'🏥','Trophies & Engraving':'🏆'};
@@ -52,9 +54,13 @@ function count(){var y=0,n=0;all.forEach(function(i){if(st(i)==='yes')y++;else i
   $('count').innerHTML='<b>'+shown.length+'</b> showing. '+y+' confirmed, '+n+' not there.'+(saveOk?'':' <b>This browser is not saving. Send results before closing.</b>')}
 function card(i){var k=id(i),r=res[k]||{},n=all.indexOf(i);
   return '<div class="card'+(sel===n?' sel':'')+'" id="c'+n+'" data-n="'+n+'"><b>'+icon(i)+' '+esc(i.title)+'</b><small>'+esc(i.category)+(i.phone?' &middot; '+esc(i.phone):'')+(me&&has(i)?' &middot; '+(d(me,[+i.lng,+i.lat])/1000).toFixed(1)+' km':'')+(has(i)?'':' &middot; no pin yet')+(i.photo_confirmed?' &middot; seen in your photo':i.geo_confidence==='needs_review'?' &middot; unconfirmed':'')+(i.tempClosed?' &middot; marked temporarily closed':'')+'</small>'+
-  '<div class="row"><button class="yes'+(st(i)==='yes'?' on':'')+'">✓ Confirmed</button><button class="no'+(r.s==='no'?' on':'')+'">✗ Not there</button><button class="fix'+(r.at?' on':'')+'">'+(r.at?'Pin fixed':'Pin is here')+'</button></div>'+
+  '<div class="row"><button class="yes'+(st(i)==='yes'?' on':'')+'">✓ Confirmed</button><button class="no'+(r.s==='no'?' on':'')+'">✗ Not there</button><button class="fix'+(r.at?' on':'')+'">'+(r.at?'Undo pin move':'Pin is here')+'</button></div>'+
   '<input placeholder="Note" value="'+esc(r.note||'')+'"></div>'}
-function dot(i){var n=all.indexOf(i);if(marks[n])marks[n].getElement().className='mapboxgl-marker mapboxgl-marker-anchor-center dot '+st(i)+(sel===n?' sel':'')}
+function dot(i){var n=all.indexOf(i),m=marks[n];if(!m)return;var c=m.getElement().classList;
+  c.remove('yes','no');if(st(i))c.add(st(i));c.toggle('sel',sel===n);
+  m.setDraggable(sel===n);m.setLngLat(pos(i))}
+function moved(n){var i=all[n],r=entry(i),p=marks[n].getLngLat();
+  r.at=[+p.lat.toFixed(6),+p.lng.toFixed(6)];r.s='yes';r.when=new Date().toISOString();keep();refresh(n)}
 function draw(){
   shown=all.filter(function(i){return match(i)&&!(hide&&st(i))});
   if(me)shown.sort(function(a,b){return (has(a)?d(me,[+a.lng,+a.lat]):1e9)-(has(b)?d(me,[+b.lng,+b.lat]):1e9)});
@@ -62,12 +68,12 @@ function draw(){
   $('list').innerHTML=shown.map(card).join('');
   Object.keys(marks).forEach(function(n){marks[n].remove()});marks={};
   if(map)shown.forEach(function(i){if(!has(i))return;var n=all.indexOf(i),el=document.createElement('div');el.className='dot';el.innerHTML=icon(i)+'<s>'+esc(i.title)+'</s>';
-    el.addEventListener('click',function(){pick(n,true)});marks[n]=new mapboxgl.Marker({element:el}).setLngLat([+i.lng,+i.lat]).addTo(map);dot(i)});
+    el.addEventListener('click',function(){pick(n,true)});marks[n]=new mapboxgl.Marker({element:el}).setLngLat(pos(i)).addTo(map);marks[n].on('dragend',function(){moved(n)});dot(i)});
   count();
 }
 function pick(n,scroll){var old=sel;sel=n;if(old!==null){dot(all[old]);var o=$('c'+old);if(o)o.classList.remove('sel')}
   dot(all[n]);var c=$('c'+n);if(c){c.classList.add('sel');if(scroll)c.scrollIntoView({block:'start',behavior:'smooth'})}
-  if(!scroll&&map&&has(all[n]))map.easeTo({center:[+all[n].lng,+all[n].lat],zoom:16})}
+  if(!scroll&&map&&has(all[n]))map.easeTo({center:pos(all[n]),zoom:Math.max(map.getZoom(),17)})}
 function entry(i){var k=id(i);return res[k]=res[k]||{title:i.title,category:i.category,lat:i.lat,lng:i.lng}}
 function refresh(n){var c=$('c'+n);if(c)c.outerHTML=card(all[n]);dot(all[n]);count()}
 $('list').addEventListener('click',function(e){
