@@ -589,6 +589,7 @@ function transformItems(raw, onNowVenues) {
       lat: item.lat,
       desc: lineup || item.summary || '',
       mapUrl: item.map || null,
+      full: item.openCard ? item : null,
       isOnNowVenue: isOnNowVenue,
       onNowUrl: isOnNowVenue ? 'onnow.html' : null,
       notify: !!item.notify,
@@ -641,6 +642,7 @@ function sectionOf(key){ return SECTIONS.find(s => s.key === key); }
 let currentCardMapUrl = null;
 
 function showCard(place) {
+  if (place.full) { showFullCard(place.full); return; }
   document.getElementById('cardIcon').textContent = place.icon;
   document.getElementById('cardName').textContent = place.name;
   document.getElementById('cardCat').textContent = place.cat;
@@ -668,6 +670,33 @@ function showCard(place) {
 document.getElementById('cardGo').addEventListener('click', () => {
   if (currentCardMapUrl) window.location.href = currentCardMapUrl;
 });
+
+// Places that are not where their pin is (remote camps and the like) open a
+// full-screen card with how to get there and who to contact.
+function showFullCard(i) {
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const web = u => /^https:\/\//i.test(u || '') ? u : '';
+  const btn = (u, t) => u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener" style="padding:11px 16px;border-radius:10px;border:1.5px solid #101a3a;background:#fff;color:#101a3a;font-weight:700;text-decoration:none">' + esc(t) + '</a>' : '';
+  document.getElementById('card').classList.remove('show');
+  const full = document.createElement('div');
+  full.id = 'fullCard';
+  full.setAttribute('role', 'dialog');
+  full.setAttribute('aria-modal', 'true');
+  full.style.cssText = 'position:fixed;inset:0;z-index:9999;overflow:auto;background:#fffdf5;color:#101a3a;box-shadow:inset 0 0 40px rgba(242,177,52,.45);font-family:Georgia,serif';
+  full.innerHTML = '<div style="max-width:560px;margin:0 auto;padding:calc(64px + env(safe-area-inset-top)) 18px 40px">' +
+    '<button type="button" aria-label="Close" style="position:fixed;top:calc(10px + env(safe-area-inset-top));right:12px;width:42px;height:42px;border-radius:50%;border:1.5px solid #101a3a;background:#fffdf5;color:#101a3a;font-size:24px;line-height:1">&times;</button>' +
+    '<span style="display:inline-block;background:#ffe6a3;color:#4a2c00;border:1px solid #c98a1c;border-radius:999px;padding:3px 10px;font-size:11px;font-weight:700;text-transform:uppercase">Remote visit, book first</span>' +
+    '<h2 style="margin:10px 0 4px">' + esc(i.title) + '</h2>' +
+    '<div style="display:flex;flex-wrap:wrap;gap:8px;margin:14px 0">' +
+    btn(web(i.bookUrl), 'Book now') +
+    btn(i.phone ? 'tel:' + String(i.phone).replace(/[^0-9+]/g, '') : '', 'Call') +
+    btn(i.email ? 'mailto:' + i.email : '', 'Email') +
+    btn('https://www.google.com/maps/dir/?api=1&destination=' + (+i.lat) + ',' + (+i.lng), 'Directions to office') +
+    btn(web(i.website), 'Website') + '</div>' +
+    '<p style="font-size:16px;line-height:1.5;white-space:pre-line">' + esc(i.about || i.summary || '') + '</p></div>';
+  full.querySelector('button').onclick = () => full.remove();
+  document.body.appendChild(full);
+}
 
 let map; // set after init below
 
