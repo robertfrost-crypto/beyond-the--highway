@@ -24,7 +24,7 @@ button{font:bold 14px Georgia,serif;color:#101a3a;background:#fff;border:1.5px s
 </style></head><body>
 <div id="map"></div>
 <div id="bar"><div id="count">Loading your listings...</div>
-<div class="row"><button data-f="all" class="on">All unconfirmed</button><button data-f="nocontact">No contact info</button></div>
+<div class="row"><button data-f="all" class="on">All places</button><button data-f="review">Unconfirmed</button><button data-f="nocontact">No contact info</button></div>
 <div class="row" style="margin-top:6px"><button id="near">Nearest to me</button><button id="hide">Hide checked</button><button id="send">Send results</button></div></div>
 <div id="list"></div>
 <script>
@@ -43,11 +43,11 @@ var map=null;
 try{map=new mapboxgl.Map({container:'map',style:'mapbox://styles/mapbox/streets-v12',center:[-111.3805,56.7265],zoom:12});
 var geo=new mapboxgl.GeolocateControl({positionOptions:{enableHighAccuracy:true},trackUserLocation:true});
 map.addControl(geo,'top-right');geo.on('geolocate',function(p){me=[p.coords.longitude,p.coords.latitude]})}catch(e){$('map').textContent='The map could not load. The list still works.'}
-function match(i){if(filter==='all')return true;if(filter==='nocontact')return !i.phone&&!i.website;return !/^(Realtors|Handcrafted|Trophies)/i.test(i.category||'')}
+function match(i){if(filter==='all')return true;if(filter==='review')return i.geo_confidence==='needs_review';if(filter==='nocontact')return !i.phone&&!i.website;return !/^(Realtors|Handcrafted|Trophies)/i.test(i.category||'')}
 function count(){var y=0,n=0;all.forEach(function(i){if(st(i)==='yes')y++;else if(st(i)==='no')n++});
   $('count').innerHTML='<b>'+shown.length+'</b> showing. '+y+' confirmed, '+n+' not there.'+(saveOk?'':' <b>This browser is not saving. Send results before closing.</b>')}
 function card(i){var k=id(i),r=res[k]||{},n=all.indexOf(i);
-  return '<div class="card'+(sel===n?' sel':'')+'" id="c'+n+'" data-n="'+n+'"><b>'+esc(i.title)+'</b><small>'+esc(i.category)+(i.phone?' &middot; '+esc(i.phone):'')+(me&&has(i)?' &middot; '+(d(me,[+i.lng,+i.lat])/1000).toFixed(1)+' km':'')+(has(i)?'':' &middot; no pin yet')+'</small>'+
+  return '<div class="card'+(sel===n?' sel':'')+'" id="c'+n+'" data-n="'+n+'"><b>'+esc(i.title)+'</b><small>'+esc(i.category)+(i.phone?' &middot; '+esc(i.phone):'')+(me&&has(i)?' &middot; '+(d(me,[+i.lng,+i.lat])/1000).toFixed(1)+' km':'')+(has(i)?'':' &middot; no pin yet')+(i.geo_confidence==='needs_review'?' &middot; unconfirmed':'')+(i.tempClosed?' &middot; marked temporarily closed':'')+'</small>'+
   '<div class="row"><button class="yes'+(r.s==='yes'?' on':'')+'">✓ Confirmed</button><button class="no'+(r.s==='no'?' on':'')+'">✗ Not there</button><button class="fix'+(r.at?' on':'')+'">'+(r.at?'Pin fixed':'Pin is here')+'</button></div>'+
   '<input placeholder="Note" value="'+esc(r.note||'')+'"></div>'}
 function dot(i){var n=all.indexOf(i);if(marks[n])marks[n].getElement().className='mapboxgl-marker mapboxgl-marker-anchor-center dot '+st(i)+(sel===n?' sel':'')}
@@ -90,7 +90,7 @@ $('send').onclick=function(){var t=report();if(!t){alert('Nothing checked yet.')
   function copy(){navigator.clipboard.writeText(t).then(function(){alert('Copied. Paste it into your chat with Claude.')},function(){prompt('Copy this and paste it to Claude:',t)})}
   if(navigator.share)navigator.share({text:t}).catch(function(e){if(!e||e.name!=='AbortError')copy()});else copy()};
 fetch(SB+'/rest/v1/bth_content?key=eq.places_items&select=data',{headers:{apikey:KEY,Authorization:'Bearer '+KEY}}).then(function(r){return r.json()}).then(function(a){
-  all=((a[0]&&a[0].data)||[]).filter(function(i){return i.geo_confidence==='needs_review'&&!i.tempClosed});draw();
+  all=((a[0]&&a[0].data)||[]).filter(function(i){return i&&i.title});draw();
 }).catch(function(){$('count').textContent='Your listings did not load. Reload to try again.'});
 // Same screen-awake setting as Family Adventure Builder.
 // Keep the screen awake while this page is open — the main reason someone's
