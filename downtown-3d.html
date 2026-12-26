@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Downtown 3D test</title>
+<link href="https://api.mapbox.com/mapbox-gl-js/v3.7.0/mapbox-gl.css" rel="stylesheet">
+<script src="https://api.mapbox.com/mapbox-gl-js/v3.7.0/mapbox-gl.js"></script>
+<style>
+html,body,#map{margin:0;height:100%;width:100%}body{font-family:Georgia,serif;color:#101a3a;background:#efe3c4}
+.panel{position:fixed;left:10px;right:10px;bottom:calc(30px + env(safe-area-inset-bottom));background:#fffdf5;border:1.5px solid #e2c36a;border-radius:14px;box-shadow:inset 0 0 22px rgba(242,177,52,.5),0 8px 18px -8px rgba(16,26,58,.4);padding:10px 12px;max-width:520px;margin:auto}
+#info{font-size:13px;margin-bottom:8px}
+.row{display:flex;gap:8px}.row button{flex:1;padding:11px 6px;border-radius:10px;border:1.5px solid #101a3a;background:#fff;font:bold 14px Georgia,serif;color:#101a3a}
+.pin{width:30px;height:30px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#101a3a;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.pin span{transform:rotate(45deg);font-size:15px}
+.nomad{width:46px;height:46px;border-radius:50%;background:#fffdf5 url(nomad-mascot.webp) center/cover;border:2px solid #f2b134;box-shadow:0 4px 10px rgba(0,0,0,.4)}
+.mapboxgl-popup-content{background:#fffdf5!important;border:1.5px solid #e2c36a;border-radius:12px;box-shadow:inset 0 0 26px 2px rgba(242,177,52,.55),0 10px 18px -8px rgba(16,26,58,.4)!important;font-family:Georgia,serif;color:#101a3a;max-height:230px;overflow:auto}
+.mapboxgl-popup-tip{border-top-color:#fffdf5!important;border-bottom-color:#fffdf5!important}
+.pop b{display:block;font-size:15px}.pop small{display:block;color:#555}.pop a{font-weight:bold;color:#2a56e0;margin-right:10px}.pop div+div{border-top:1px solid #e2c36a;margin-top:6px;padding-top:6px}
+</style></head><body>
+<div id="map"></div>
+<div class="panel"><div id="info">Loading downtown...</div><div class="row"><button id="walk" disabled>Walk with Nomad</button><button id="spin">Turn the view</button><button id="top">Flat / 3D</button></div></div>
+<script>
+mapboxgl.accessToken='pk.eyJ1IjoiYmV5b25kdGhlaHd5IiwiYSI6ImNtczkwOXh0azBqbmsyeHB4NHNqanA1dG8ifQ.-kQIDXdfDz9OYH-J-nhvIA';
+var SB='https://ceipylnjdidjqidamkpw.supabase.co',KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNlaXB5bG5qZGlkanFpZGFta3B3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODMyOTQ1MjAsImV4cCI6MjA5ODg3MDUyMH0.TGZYRcjscN3ysRfTT5iHSl2pTOIhvMF6dCd-elm7L7g';
+var BOX={w:-111.395,e:-111.368,s:56.718,n:56.735},HOME=[-111.3805,56.7265];
+function $(i){return document.getElementById(i)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function icon(c){c=c||'';return /caf|coffee/i.test(c)?'☕':/restaurant|dining|food|eat/i.test(c)?'🍽️':/pub|bar|brew|night/i.test(c)?'🍸':/hotel|stay|accom/i.test(c)?'🛏️':/shop|store|retail/i.test(c)?'🛍️':/art|museum|histor|heritage|attraction/i.test(c)?'🏛️':/park|trail|recreat|outdoor/i.test(c)?'🌳':'📍'}
+var map=new mapboxgl.Map({container:'map',style:'mapbox://styles/mapbox/light-v11',center:HOME,zoom:16,pitch:60,bearing:-25,antialias:true});
+map.addControl(new mapboxgl.NavigationControl({visualizePitch:true}),'top-right');
+map.addControl(new mapboxgl.GeolocateControl({positionOptions:{enableHighAccuracy:true},trackUserLocation:true}),'top-right');
+var places=[],groups=[],known={},loaded=false;
+map.on('error',function(e){if(!loaded)$('info').textContent='The map could not load: '+((e.error&&e.error.message)||'unknown error')});
+function parchment(){
+  map.getStyle().layers.forEach(function(l){
+    try{
+      if(l.type==='background')map.setPaintProperty(l.id,'background-color','#efe3c4');
+      else if(l.type==='fill'&&/water/.test(l.id))map.setPaintProperty(l.id,'fill-color','#9fbfc4');
+      else if(l.type==='fill'&&/park|landuse|national/.test(l.id))map.setPaintProperty(l.id,'fill-color','#cdd3a3');
+      else if(l.type==='fill'&&/land/.test(l.id))map.setPaintProperty(l.id,'fill-color','#efe3c4');
+      else if(l.type==='line'&&/road|bridge|tunnel/.test(l.id))map.setPaintProperty(l.id,'line-color',/case/.test(l.id)?'#b99b62':'#fffaf0');
+      else if(l.type==='symbol'&&/road|street/.test(l.id)){map.setPaintProperty(l.id,'text-color','#4a3b1f');map.setPaintProperty(l.id,'text-halo-color','#fffaf0')}
+      else if(l.type==='symbol'&&/poi/.test(l.id))map.setLayoutProperty(l.id,'visibility','none');
+    }catch(err){}
+  });
+}
+function inRing(p,r){var x=p[0],y=p[1],c=false;for(var i=0,j=r.length-1;i<r.length;j=i++){var a=r[i],b=r[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])c=!c}return c}
+function contains(g,p){var polys=g.type==='Polygon'?[g.coordinates]:g.type==='MultiPolygon'?g.coordinates:[];return polys.some(function(q){return inRing(p,q[0])})}
+function paintKnown(){
+  if(!loaded||!groups.length||!map.getLayer('bld'))return;
+  map.querySourceFeatures('composite',{sourceLayer:'building'}).forEach(function(f){
+    if(f.id==null)return;
+    groups.forEach(function(g){if(contains(f.geometry,g.ll)){known[f.id]=g;g.hit=true;map.setFeatureState({source:'composite',sourceLayer:'building',id:f.id},{known:true})}});
+  });
+  var n=groups.filter(function(g){return g.hit}).length;
+  $('info').innerHTML='<b>'+places.length+' downtown places</b> from your listings, at '+groups.length+' spots. '+n+' of those spots matched a 3D building (gold). Tap a pin or a building.';
+}
+function popHTML(g){return '<div class="pop">'+g.items.map(function(i){return '<div><b>'+esc(i.title)+'</b><small>'+esc(i.category)+(i.location?' &middot; '+esc(i.location):'')+'</small>'+(i.phone?'<a href="tel:'+esc(i.phone)+'">Call</a>':'')+'<a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination='+(+i.lat)+','+(+i.lng)+'">Directions</a></div>'}).join('')+'</div>'}
+function addPins(){
+  groups.forEach(function(g){
+    var el=document.createElement('div');el.innerHTML='<div class="pin"><span>'+(g.items.length>1?'<b style="color:#fff;font-size:13px">'+g.items.length+'</b>':icon(g.items[0].category))+'</span></div>';
+    new mapboxgl.Marker({element:el,anchor:'bottom'}).setLngLat(g.ll).setPopup(new mapboxgl.Popup({offset:30,maxWidth:'250px',closeButton:false}).setHTML(popHTML(g))).addTo(map);
+  });
+}
+var data=fetch(SB+'/rest/v1/bth_content?key=eq.places_items&select=data',{headers:{apikey:KEY,Authorization:'Bearer '+KEY}}).then(function(r){return r.json()}).then(function(a){
+  places=((a[0]&&a[0].data)||[]).filter(function(i){var x=+i.lng,y=+i.lat;return !i.tempClosed&&x>BOX.w&&x<BOX.e&&y>BOX.s&&y<BOX.n});
+  var by={};places.forEach(function(i){var k=(+i.lat).toFixed(4)+','+(+i.lng).toFixed(4);(by[k]=by[k]||{ll:[+i.lng,+i.lat],items:[]}).items.push(i)});
+  groups=Object.keys(by).map(function(k){return by[k]});
+});
+map.on('load',function(){
+  loaded=true;parchment();
+  var label=map.getStyle().layers.filter(function(l){return l.type==='symbol'&&l.layout&&l.layout['text-field']})[0];
+  map.addLayer({id:'bld',type:'fill-extrusion',source:'composite','source-layer':'building',minzoom:14,filter:['==',['get','extrude'],'true'],paint:{'fill-extrusion-color':['case',['boolean',['feature-state','known'],false],'#e0a83a','#d8c49a'],'fill-extrusion-height':['coalesce',['get','height'],6],'fill-extrusion-base':['coalesce',['get','min_height'],0],'fill-extrusion-opacity':0.92}},label&&label.id);
+  data.then(function(){addPins();paintKnown();map.once('idle',paintKnown);$('walk').disabled=groups.length<2}).catch(function(){$('info').textContent='The map loaded, but your listings did not. Reload to try again.'});
+  map.on('moveend',function(){map.once('idle',paintKnown)});
+  map.on('click','bld',function(e){
+    var g=known[e.features[0].id];
+    new mapboxgl.Popup({closeButton:false,maxWidth:'250px'}).setLngLat(e.lngLat).setHTML(g?popHTML(g):'<div class="pop"><b>Not named yet</b><small>This building fills in as the listings grow.</small></div>').addTo(map);
+  });
+});
+var walking=false,nomad,frame;
+$('walk').onclick=function(){
+  if(walking){walking=false;cancelAnimationFrame(frame);this.textContent='Walk with Nomad';return}
+  var btn=this;btn.textContent='Finding a route...';btn.disabled=true;
+  var stops=groups.slice().sort(function(a,b){return d(a.ll,HOME)-d(b.ll,HOME)}).slice(0,6).sort(function(a,b){return a.ll[0]-b.ll[0]});
+  fetch('https://api.mapbox.com/directions/v5/mapbox/walking/'+stops.map(function(s){return s.ll.join(',')}).join(';')+'?geometries=geojson&overview=full&access_token='+mapboxgl.accessToken).then(function(r){return r.json()}).then(function(j){
+    var line=j.routes[0].geometry.coordinates;btn.disabled=false;btn.textContent='Stop';walking=true;
+    if(map.getSource('walk'))map.getSource('walk').setData(j.routes[0].geometry);
+    else{map.addSource('walk',{type:'geojson',data:j.routes[0].geometry});map.addLayer({id:'walk',type:'line',source:'walk',paint:{'line-color':'#c0601f','line-width':4,'line-dasharray':[1,1.5]}},'bld')}
+    if(!nomad){var el=document.createElement('div');el.className='nomad';nomad=new mapboxgl.Marker({element:el})}
+    nomad.setLngLat(line[0]).addTo(map);
+    var seg=0,done=0,last=null;map.easeTo({center:line[0],zoom:17,pitch:65,duration:800});
+    function step(t){
+      if(!walking)return;if(last===null)last=t+800;
+      done+=Math.max(0,t-last)*0.025;if(t>last)last=t;
+      while(seg<line.length-1&&done>d(line[seg],line[seg+1])){done-=d(line[seg],line[seg+1]);seg++}
+      if(seg>=line.length-1){walking=false;btn.textContent='Walk with Nomad';return}
+      var a=line[seg],b=line[seg+1],f=done/(d(a,b)||1),p=[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f];
+      nomad.setLngLat(p);if(t>=last)map.jumpTo({center:p});frame=requestAnimationFrame(step);
+    }
+    frame=requestAnimationFrame(step);
+  }).catch(function(){btn.disabled=false;btn.textContent='Walk with Nomad';$('info').textContent='Could not find a walking route. Try again.'});
+};
+function d(a,b){var x=(b[0]-a[0])*61100,y=(b[1]-a[1])*111320;return Math.sqrt(x*x+y*y)}
+$('spin').onclick=function(){map.easeTo({bearing:map.getBearing()+60,duration:900})};
+$('top').onclick=function(){map.easeTo({pitch:map.getPitch()>20?0:60,duration:700})};
+</script></body></html>
