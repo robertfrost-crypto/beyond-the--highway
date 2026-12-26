@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>BTH drive check</title>
+<link href="https://api.mapbox.com/mapbox-gl-js/v3.7.0/mapbox-gl.css" rel="stylesheet">
+<script src="https://api.mapbox.com/mapbox-gl-js/v3.7.0/mapbox-gl.js"></script>
+<style>
+html,body{margin:0;height:100%}body{font-family:Georgia,serif;color:#101a3a;background:#efe3c4;display:flex;flex-direction:column;height:100dvh}
+#map{height:45%;min-height:220px}
+#bar{padding:8px 10px;border-bottom:1.5px solid #e2c36a;background:#fffdf5}
+#count{font-size:14px;margin-bottom:6px}
+.row{display:flex;gap:6px;flex-wrap:wrap}
+button{font:bold 14px Georgia,serif;color:#101a3a;background:#fff;border:1.5px solid #101a3a;border-radius:10px;padding:10px 8px;cursor:pointer}
+.row button{flex:1}button.on{background:#101a3a;color:#fff}
+#list{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:8px 10px 30px}
+.card{background:#fffdf5;border:1.5px solid #e2c36a;border-radius:12px;padding:10px;margin-bottom:8px}
+.card.sel{box-shadow:0 0 0 3px #f2b134}
+.card b{font-size:16px}.card small{display:block;color:#555;margin:2px 0 8px}
+.card .row button.yes.on{background:#1f7a3a;border-color:#1f7a3a}.card .row button.no.on{background:#b3261e;border-color:#b3261e}
+.card input{width:100%;box-sizing:border-box;margin-top:6px;padding:9px;font:16px Georgia,serif;border:1px solid #c9b98a;border-radius:8px}
+.dot{width:20px;height:20px;border-radius:50%;background:#101a3a;border:2px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.4)}
+.dot.yes{background:#1f7a3a}.dot.no{background:#b3261e}.dot.sel{width:28px;height:28px;background:#f2b134}
+</style></head><body>
+<div id="map"></div>
+<div id="bar"><div id="count">Loading your listings...</div>
+<div class="row"><button data-f="tour" class="on">Visitor places</button><button data-f="nocontact">No contact info</button><button data-f="all">All</button></div>
+<div class="row" style="margin-top:6px"><button id="near">Nearest to me</button><button id="hide">Hide checked</button><button id="send">Send results</button></div></div>
+<div id="list"></div>
+<script>
+mapboxgl.accessToken='pk.eyJ1IjoiYmV5b25kdGhlaHd5IiwiYSI6ImNtczkwOXh0azBqbmsyeHB4NHNqanA1dG8ifQ.-kQIDXdfDz9OYH-J-nhvIA';
+var SB='https://ceipylnjdidjqidamkpw.supabase.co',KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNlaXB5bG5qZGlkanFpZGFta3B3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODMyOTQ1MjAsImV4cCI6MjA5ODg3MDUyMH0.TGZYRcjscN3ysRfTT5iHSl2pTOIhvMF6dCd-elm7L7g',STORE='bth_drive_check';
+function $(i){return document.getElementById(i)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+var all=[],shown=[],marks={},res={},filter='tour',hide=false,me=null,sel=null,saveOk=true;
+try{res=JSON.parse(localStorage.getItem(STORE))||{}}catch(e){}
+function keep(){try{localStorage.setItem(STORE,JSON.stringify(res))}catch(e){saveOk=false}}
+function id(i){return i.title+'|'+i.lat+'|'+i.lng}
+function has(i){return isFinite(parseFloat(i.lat))&&isFinite(parseFloat(i.lng))}
+function d(a,b){var x=(b[0]-a[0])*61100,y=(b[1]-a[1])*111320;return Math.sqrt(x*x+y*y)}
+function st(i){return (res[id(i)]||{}).s||''}
+var map=null;
+try{map=new mapboxgl.Map({container:'map',style:'mapbox://styles/mapbox/streets-v12',center:[-111.3805,56.7265],zoom:12});
+var geo=new mapboxgl.GeolocateControl({positionOptions:{enableHighAccuracy:true},trackUserLocation:true});
+map.addControl(geo,'top-right');geo.on('geolocate',function(p){me=[p.coords.longitude,p.coords.latitude]})}catch(e){$('map').textContent='The map could not load. The list still works.'}
+function match(i){if(filter==='all')return true;if(filter==='nocontact')return !i.phone&&!i.website;return !/^(Realtors|Handcrafted|Trophies)/i.test(i.category||'')}
+function count(){var y=0,n=0;all.forEach(function(i){if(st(i)==='yes')y++;else if(st(i)==='no')n++});
+  $('count').innerHTML='<b>'+shown.length+'</b> showing. '+y+' confirmed, '+n+' not there.'+(saveOk?'':' <b>This browser is not saving. Send results before closing.</b>')}
+function card(i){var k=id(i),r=res[k]||{},n=all.indexOf(i);
+  return '<div class="card'+(sel===n?' sel':'')+'" id="c'+n+'" data-n="'+n+'"><b>'+esc(i.title)+'</b><small>'+esc(i.category)+(i.phone?' &middot; '+esc(i.phone):'')+(me&&has(i)?' &middot; '+(d(me,[+i.lng,+i.lat])/1000).toFixed(1)+' km':'')+(has(i)?'':' &middot; no pin yet')+'</small>'+
+  '<div class="row"><button class="yes'+(r.s==='yes'?' on':'')+'">✓ Confirmed</button><button class="no'+(r.s==='no'?' on':'')+'">✗ Not there</button><button class="fix'+(r.at?' on':'')+'">'+(r.at?'Pin fixed':'Pin is here')+'</button></div>'+
+  '<input placeholder="Note" value="'+esc(r.note||'')+'"></div>'}
+function dot(i){var n=all.indexOf(i);if(marks[n])marks[n].getElement().className='mapboxgl-marker mapboxgl-marker-anchor-center dot '+st(i)+(sel===n?' sel':'')}
+function draw(){
+  shown=all.filter(function(i){return match(i)&&!(hide&&st(i))});
+  if(me)shown.sort(function(a,b){return (has(a)?d(me,[+a.lng,+a.lat]):1e9)-(has(b)?d(me,[+b.lng,+b.lat]):1e9)});
+  else shown.sort(function(a,b){return String(a.title).localeCompare(String(b.title))});
+  $('list').innerHTML=shown.map(card).join('');
+  Object.keys(marks).forEach(function(n){marks[n].remove()});marks={};
+  if(map)shown.forEach(function(i){if(!has(i))return;var n=all.indexOf(i),el=document.createElement('div');el.className='dot';
+    el.addEventListener('click',function(){pick(n,true)});marks[n]=new mapboxgl.Marker({element:el}).setLngLat([+i.lng,+i.lat]).addTo(map);dot(i)});
+  count();
+}
+function pick(n,scroll){var old=sel;sel=n;if(old!==null){dot(all[old]);var o=$('c'+old);if(o)o.classList.remove('sel')}
+  dot(all[n]);var c=$('c'+n);if(c){c.classList.add('sel');if(scroll)c.scrollIntoView({block:'start',behavior:'smooth'})}
+  if(!scroll&&map&&has(all[n]))map.easeTo({center:[+all[n].lng,+all[n].lat],zoom:16})}
+function entry(i){var k=id(i);return res[k]=res[k]||{title:i.title,category:i.category,lat:i.lat,lng:i.lng}}
+function refresh(n){var c=$('c'+n);if(c)c.outerHTML=card(all[n]);dot(all[n]);count()}
+$('list').addEventListener('click',function(e){
+  var c=e.target.closest('.card');if(!c)return;var n=+c.getAttribute('data-n'),b=e.target.closest('button'),i=all[n];
+  if(!b){if(e.target.tagName!=='INPUT')pick(n,false);return}
+  var r=entry(i);
+  if(b.classList.contains('fix')){
+    if(r.at){delete r.at;keep();refresh(n);return}
+    b.textContent='Finding you...';
+    navigator.geolocation.getCurrentPosition(function(p){
+      if(p.coords.accuracy>50){alert('Your phone is only accurate to about '+Math.round(p.coords.accuracy)+' m right now. Try again in a moment.');refresh(n);return}
+      r.at=[+p.coords.latitude.toFixed(6),+p.coords.longitude.toFixed(6)];r.s='yes';keep();refresh(n);
+    },function(){alert('Location is not available. Allow it for this page and try again.');refresh(n)},{enableHighAccuracy:true,timeout:20000});return;
+  }
+  var v=b.classList.contains('yes')?'yes':'no';r.s=r.s===v?'':v;if(r.s!=='yes')delete r.at;r.when=new Date().toISOString();keep();refresh(n);
+});
+$('list').addEventListener('input',function(e){var c=e.target.closest('.card');if(!c)return;entry(all[+c.getAttribute('data-n')]).note=e.target.value;keep()});
+[].forEach.call(document.querySelectorAll('[data-f]'),function(b){b.onclick=function(){filter=b.getAttribute('data-f');[].forEach.call(document.querySelectorAll('[data-f]'),function(x){x.classList.toggle('on',x===b)});draw();$('list').scrollTop=0}});
+$('near').onclick=function(){if(!navigator.geolocation)return;var b=this;b.textContent='Finding you...';navigator.geolocation.getCurrentPosition(function(p){me=[p.coords.longitude,p.coords.latitude];b.textContent='Nearest to me';draw();$('list').scrollTop=0;if(map)map.easeTo({center:me,zoom:15})},function(){b.textContent='Nearest to me';alert('Location is not available. Allow it for this page and try again.')},{enableHighAccuracy:true,timeout:20000})};
+$('hide').onclick=function(){hide=!hide;this.classList.toggle('on',hide);draw()};
+function report(){var out=Object.keys(res).map(function(k){return res[k]}).filter(function(r){return r.s||r.note});
+  return out.length?'BTH drive check\n'+out.map(function(r){return (r.s==='yes'?'CONFIRMED':r.s==='no'?'NOT THERE':'NOTE')+' | '+r.title+' | '+r.lat+','+r.lng+(r.at?' | new pin '+r.at.join(','):'')+(r.note?' | '+r.note:'')}).join('\n'):''}
+$('send').onclick=function(){var t=report();if(!t){alert('Nothing checked yet.');return}
+  function copy(){navigator.clipboard.writeText(t).then(function(){alert('Copied. Paste it into your chat with Claude.')},function(){prompt('Copy this and paste it to Claude:',t)})}
+  if(navigator.share)navigator.share({text:t}).catch(function(e){if(!e||e.name!=='AbortError')copy()});else copy()};
+fetch(SB+'/rest/v1/bth_content?key=eq.places_items&select=data',{headers:{apikey:KEY,Authorization:'Bearer '+KEY}}).then(function(r){return r.json()}).then(function(a){
+  all=((a[0]&&a[0].data)||[]).filter(function(i){return i.geo_confidence==='needs_review'&&!i.tempClosed});draw();
+}).catch(function(){$('count').textContent='Your listings did not load. Reload to try again.'});
+// Same screen-awake setting as Family Adventure Builder.
+// Keep the screen awake while this page is open — the main reason someone's
+// phone would lock is mid-hunt, walking a trail with the map or a hot-and-cold
+// stop up, which is exactly the worst moment for the screen to go dark.
+// Not supported on every browser — fails silently where it isn't. The lock is
+// released by the OS/browser if the tab goes to background, so it's
+// re-requested automatically once the tab is visible again.
+let wakeLock = null;
+async function requestWakeLock() {
+  if (!('wakeLock' in navigator)) {
+    console.warn('Wake Lock API not available in this browser.');
+    return;
+  }
+  try {
+    wakeLock = await navigator.wakeLock.request('screen');
+  } catch (err) {
+    console.warn('Wake lock request failed:', err);
+  }
+}
+// iOS Safari can reject a wake lock requested the instant the script starts
+// running, before it considers the page genuinely ready/interactive — that's
+// what was causing NotAllowedError. Waiting for the page to fully load, and
+// retrying once on the very first tap (a real user gesture, which iOS trusts
+// more), both fix it without needing any different logic per browser.
+window.addEventListener('load', requestWakeLock);
+document.addEventListener('click', requestWakeLock, { once: true });
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') requestWakeLock();
+});
+</script></body></html>
