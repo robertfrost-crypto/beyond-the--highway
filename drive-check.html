@@ -19,8 +19,10 @@ button{font:bold 14px Georgia,serif;color:#101a3a;background:#fff;border:1.5px s
 .card b{font-size:16px}.card small{display:block;color:#555;margin:2px 0 8px}
 .card .row button.yes.on{background:#1f7a3a;border-color:#1f7a3a}.card .row button.no.on{background:#b3261e;border-color:#b3261e}
 .card input{width:100%;box-sizing:border-box;margin-top:6px;padding:9px;font:16px Georgia,serif;border:1px solid #c9b98a;border-radius:8px}
-.dot{width:20px;height:20px;border-radius:50%;background:#101a3a;border:2px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.4)}
-.dot.yes{background:#1f7a3a}.dot.no{background:#b3261e}.dot.sel{width:28px;height:28px;background:#f2b134}
+.dot{width:30px;height:30px;border-radius:50%;background:#fff;border:3px solid #101a3a;box-shadow:0 1px 5px rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;font-size:16px;cursor:pointer}
+.dot.yes{border-color:#1f7a3a;background:#9fe0ae}.dot.no{border-color:#b3261e;background:#f5a9a3}.dot.sel{width:40px;height:40px;font-size:22px;border-color:#f2b134;z-index:5}
+.dot s{display:none;position:absolute;top:100%;left:50%;transform:translateX(-50%);text-decoration:none;white-space:nowrap;max-width:150px;overflow:hidden;text-overflow:ellipsis;font:bold 11px Georgia,serif;color:#101a3a;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;pointer-events:none}
+.names .dot s,.dot.sel s{display:block}
 </style></head><body>
 <div id="map"></div>
 <div id="bar"><div id="count">Loading your listings...</div>
@@ -39,15 +41,17 @@ function id(i){return i.title+'|'+i.lat+'|'+i.lng}
 function has(i){return isFinite(parseFloat(i.lat))&&isFinite(parseFloat(i.lng))}
 function d(a,b){var x=(b[0]-a[0])*61100,y=(b[1]-a[1])*111320;return Math.sqrt(x*x+y*y)}
 function st(i){return (res[id(i)]||{}).s||''}
+var ICONS={'Fast Food':'🍔','Restaurants':'🍽️','Fine Dining':'🍷','Cafés':'☕','Pizza & Donair':'🍕','Bars & Nightlife':'🍸','Schools':'🏫','Parks & Playgrounds':'🛝','Hotels & Stays':'🛏️','MacDonald Island Park':'🏟️','Winter':'❄️','Handcrafted & Home Based Businesses':'🧶','Festivals':'🎪','Lakes':'🌊','Lakes & Outfitters':'🎣','Outdoor Rinks':'⛸️','Grocery Stores':'🛒','Spray Parks':'💦','Gas Stations':'⛽','Provincial Parks':'🌲','Gifts & Flowers':'💐','Realtors':'🏠','Banks & ATMs':'🏦','Museums':'🏛️','Trails':'🥾','Taxis':'🚕','Sporting Goods':'🏒','Golf':'⛳','Family Fun':'🎳','Air Travel':'✈️','Campgrounds':'🏕️','Clothing & Boutiques':'👗','Pharmacies':'💊','Skate Parks':'🛹','Theatres':'🎭','Art & Galleries':'🎨','Convenience Stores':'🏪','Hospital & Health':'🏥','Trophies & Engraving':'🏆'};
+function icon(i){return ICONS[i.category]||'📍'}
 var map=null;
 try{map=new mapboxgl.Map({container:'map',style:'mapbox://styles/mapbox/streets-v12',center:[-111.3805,56.7265],zoom:12});
 var geo=new mapboxgl.GeolocateControl({positionOptions:{enableHighAccuracy:true},trackUserLocation:true});
-map.addControl(geo,'top-right');geo.on('geolocate',function(p){me=[p.coords.longitude,p.coords.latitude]})}catch(e){$('map').textContent='The map could not load. The list still works.'}
+map.addControl(geo,'top-right');if(map.getZoom){var names=function(){$('map').classList.toggle('names',map.getZoom()>=15)};map.on('zoomend',names)}geo.on('geolocate',function(p){me=[p.coords.longitude,p.coords.latitude]})}catch(e){$('map').textContent='The map could not load. The list still works.'}
 function match(i){if(filter==='all')return true;if(filter==='review')return i.geo_confidence==='needs_review';if(filter==='nocontact')return !i.phone&&!i.website;return !/^(Realtors|Handcrafted|Trophies)/i.test(i.category||'')}
 function count(){var y=0,n=0;all.forEach(function(i){if(st(i)==='yes')y++;else if(st(i)==='no')n++});
   $('count').innerHTML='<b>'+shown.length+'</b> showing. '+y+' confirmed, '+n+' not there.'+(saveOk?'':' <b>This browser is not saving. Send results before closing.</b>')}
 function card(i){var k=id(i),r=res[k]||{},n=all.indexOf(i);
-  return '<div class="card'+(sel===n?' sel':'')+'" id="c'+n+'" data-n="'+n+'"><b>'+esc(i.title)+'</b><small>'+esc(i.category)+(i.phone?' &middot; '+esc(i.phone):'')+(me&&has(i)?' &middot; '+(d(me,[+i.lng,+i.lat])/1000).toFixed(1)+' km':'')+(has(i)?'':' &middot; no pin yet')+(i.geo_confidence==='needs_review'?' &middot; unconfirmed':'')+(i.tempClosed?' &middot; marked temporarily closed':'')+'</small>'+
+  return '<div class="card'+(sel===n?' sel':'')+'" id="c'+n+'" data-n="'+n+'"><b>'+icon(i)+' '+esc(i.title)+'</b><small>'+esc(i.category)+(i.phone?' &middot; '+esc(i.phone):'')+(me&&has(i)?' &middot; '+(d(me,[+i.lng,+i.lat])/1000).toFixed(1)+' km':'')+(has(i)?'':' &middot; no pin yet')+(i.geo_confidence==='needs_review'?' &middot; unconfirmed':'')+(i.tempClosed?' &middot; marked temporarily closed':'')+'</small>'+
   '<div class="row"><button class="yes'+(r.s==='yes'?' on':'')+'">✓ Confirmed</button><button class="no'+(r.s==='no'?' on':'')+'">✗ Not there</button><button class="fix'+(r.at?' on':'')+'">'+(r.at?'Pin fixed':'Pin is here')+'</button></div>'+
   '<input placeholder="Note" value="'+esc(r.note||'')+'"></div>'}
 function dot(i){var n=all.indexOf(i);if(marks[n])marks[n].getElement().className='mapboxgl-marker mapboxgl-marker-anchor-center dot '+st(i)+(sel===n?' sel':'')}
@@ -57,7 +61,7 @@ function draw(){
   else shown.sort(function(a,b){return String(a.title).localeCompare(String(b.title))});
   $('list').innerHTML=shown.map(card).join('');
   Object.keys(marks).forEach(function(n){marks[n].remove()});marks={};
-  if(map)shown.forEach(function(i){if(!has(i))return;var n=all.indexOf(i),el=document.createElement('div');el.className='dot';
+  if(map)shown.forEach(function(i){if(!has(i))return;var n=all.indexOf(i),el=document.createElement('div');el.className='dot';el.innerHTML=icon(i)+'<s>'+esc(i.title)+'</s>';
     el.addEventListener('click',function(){pick(n,true)});marks[n]=new mapboxgl.Marker({element:el}).setLngLat([+i.lng,+i.lat]).addTo(map);dot(i)});
   count();
 }
