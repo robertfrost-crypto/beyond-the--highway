@@ -23,7 +23,7 @@ html,body,#map{margin:0;height:100%;width:100%}body{font-family:Georgia,serif;co
 .pop b{display:block;font-size:15px}.pop small{display:block;color:#555}.pop a{font-weight:bold;color:#2a56e0;margin-right:10px}.pop div+div{border-top:1px solid #e2c36a;margin-top:6px;padding-top:6px}
 </style></head><body>
 <div id="map"></div>
-<div class="panel"><div id="info">Loading the town...</div><div class="row"><button id="walk" disabled>Walk with Nomad</button><button id="spin">Turn the view</button><button id="top">Flat / 3D</button></div><div class="row" style="margin-top:8px"><button id="grp">Group pins</button><button id="town">Whole town</button><button id="dt">Downtown</button></div></div>
+<div class="panel"><div id="info">Loading the town...</div><div class="row"><button id="walk" disabled>Walk with Nomad</button><button id="spin">Turn the view</button><button id="top">Flat / 3D</button></div><div class="row" style="margin-top:8px"><button id="grp">Group pins</button><button id="town">Whole town</button><button id="dt">Downtown</button></div><div class="row" style="margin-top:8px"><button id="rec">Record my path</button><button id="clr">Clear my path</button></div></div>
 <script>
 mapboxgl.accessToken='pk.eyJ1IjoiYmV5b25kdGhlaHd5IiwiYSI6ImNtczkwOXh0azBqbmsyeHB4NHNqanA1dG8ifQ.-kQIDXdfDz9OYH-J-nhvIA';
 var SB='https://ceipylnjdidjqidamkpw.supabase.co',KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNlaXB5bG5qZGlkanFpZGFta3B3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODMyOTQ1MjAsImV4cCI6MjA5ODg3MDUyMH0.TGZYRcjscN3ysRfTT5iHSl2pTOIhvMF6dCd-elm7L7g';
@@ -124,6 +124,32 @@ $('town').onclick=function(){if(!places.length)return;var b=new mapboxgl.LngLatB
 $('dt').onclick=function(){map.flyTo({center:HOME,zoom:16,pitch:60,duration:1800})};
 $('spin').onclick=function(){map.easeTo({bearing:map.getBearing()+60,duration:900})};
 $('top').onclick=function(){map.easeTo({pitch:map.getPitch()>20?0:60,duration:700})};
+
+// The path they have walked. It comes from the phone's own GPS and stays on this phone.
+var track=[],watchId=null,lastPt=null;
+try{track=JSON.parse(localStorage.getItem('bth_3d_track'))||[]}catch(e){}
+function keep(){try{localStorage.setItem('bth_3d_track',JSON.stringify(track))}catch(e){}}
+function km(){for(var i=1,m=0;i<track.length;i++)m+=d(track[i-1],track[i]);return m<1000?Math.round(m||0)+' m':(m/1000).toFixed(1)+' km'}
+function showTrack(){
+  if(!loaded)return;
+  var g={type:'FeatureCollection',features:track.length>1?[{type:'Feature',geometry:{type:'LineString',coordinates:track},properties:{}}]:[]};
+  if(map.getSource('track'))map.getSource('track').setData(g);
+  else{map.addSource('track',{type:'geojson',data:g});map.addLayer({id:'track',type:'line',source:'track',layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':'#d7261e','line-width':5}},map.getLayer('bld')?'bld':undefined)}
+}
+function stopTrack(){if(watchId!==null){navigator.geolocation.clearWatch(watchId);watchId=null}lastPt=null;$('rec').textContent='Record my path'}
+$('rec').onclick=function(){
+  if(watchId!==null){stopTrack();return}
+  if(!navigator.geolocation){$('info').textContent='This browser cannot read your location.';return}
+  this.textContent='Stop recording';$('info').textContent='Recording. Keep this page open while you walk.';
+  watchId=navigator.geolocation.watchPosition(function(pos){
+    var p=[pos.coords.longitude,pos.coords.latitude];
+    if((pos.coords.accuracy||0)>50||(lastPt&&d(lastPt,p)<10))return;
+    lastPt=p;track.push(p);if(track.length>3000)track=track.slice(-3000);
+    keep();showTrack();$('info').textContent='Recording: '+km()+' so far.';
+  },function(e){if(e&&e.code===1){stopTrack();$('info').textContent='Location is turned off for this page. Allow it in your phone settings, then try again.'}},{enableHighAccuracy:true,maximumAge:2000,timeout:60000});
+};
+$('clr').onclick=function(){track=[];lastPt=null;keep();showTrack();$('info').textContent='Your path is cleared.'};
+map.on('load',showTrack);
 
 // Same screen-awake setting as Family Adventure Builder.
 // Keep the screen awake while this page is open — the main reason someone's
