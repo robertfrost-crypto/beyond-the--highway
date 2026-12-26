@@ -49,7 +49,7 @@ function anchor(){
   return best;
 }
 function candidates(like,from){
-  return places.filter(function(i){return matches(i,like)&&tour.indexOf(i)<0&&d(ll(i),from)<=reach()})
+  return places.filter(function(i){return matches(i,like)&&!tour.some(function(t){return t===i||sameBiz(t,i)})&&d(ll(i),from)<=reach()})
     .sort(function(a,b){return rank(b)-rank(a)||d(ll(a),from)-d(ll(b),from)});
 }
 function order(list){

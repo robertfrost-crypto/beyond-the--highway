@@ -12,6 +12,7 @@ html,body,#map{margin:0;height:100%;width:100%}body{font-family:Georgia,serif;co
 .row{display:flex;gap:8px}.row button{flex:1;padding:11px 6px;border-radius:10px;border:1.5px solid #101a3a;background:#fff;font:bold 14px Georgia,serif;color:#101a3a}
 .pin{width:30px;height:30px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#101a3a;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;cursor:pointer}
 .pin span{transform:rotate(45deg);font-size:15px}
+.pin.multi{border-color:#f2b134}.more{position:absolute;top:-8px;right:-8px;min-width:18px;height:18px;border-radius:9px;background:#f2b134;color:#101a3a;font:bold 12px/18px Georgia,serif;font-style:normal;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.35)}
 .num{width:34px;height:34px;border-radius:50%;background:#101a3a;border:2px solid #f2b134;color:#fff;font:bold 14px Georgia,serif;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.35);cursor:pointer}
 .nomad{width:54px;height:72px;cursor:pointer}.nomad div{width:100%;height:100%}
 .nomad i{display:block;width:100%;height:100%;background:url(nomad-mascot.webp) 100% 0/400% 100% no-repeat;filter:drop-shadow(0 3px 3px rgba(0,0,0,.4))}
@@ -68,11 +69,22 @@ function paintKnown(){
     near.forEach(function(g){if(contains(f.geometry,g.ll)){known[f.id]=g;map.setFeatureState({source:'composite',sourceLayer:'building',id:f.id},{known:true})}});
   });
 }
-function popHTML(g){return '<div class="pop">'+g.items.map(function(i){return '<div><b>'+esc(i.title)+'</b><small>'+esc(i.category)+(i.location?' &middot; '+esc(i.location):'')+'</small>'+(/^schools/i.test(i.category||'')?'<small><b>School grounds.</b> Playgrounds are for the school during school hours.</small>':'')+(i.phone?'<a href="tel:'+esc(i.phone)+'">Call</a>':'')+'<a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination='+(+i.lat)+','+(+i.lng)+'">Directions</a>'+(paid(i)?'<button type="button" class="see" data-n="'+i._n+'">See details</button>':'')+'</div>'}).join('')+'</div>'}
+function bizName(t){return String(t||'').toLowerCase().replace(/['’]/g,'').replace(/\b(the|patio|lounge|bar|pub|restaurant|cafe|café|fine dining)\b/g,' ').replace(/[^a-z0-9]+/g,' ').trim()}
+function sameBiz(a,b){if(a.cardId&&a.cardId===b.cardId)return true;var x=bizName(a.title),y=bizName(b.title);if(!x||!y)return false;if(x===y)return true;var s=x.length<y.length?x:y,l=s===x?y:x;return s.length>=6&&(l+' ').indexOf(s+' ')===0&&!!a.phone&&String(a.phone).replace(/\D/g,'')===String(b.phone||'').replace(/\D/g,'')}
+function rank(i){var c=i.category||'';return (paid(i)?0:10)+(/restaurant|dining/i.test(c)?0:/caf|coffee/i.test(c)?1:/pub|bar|night|patio/i.test(c)?2:3)}
+function businesses(items){var out=[];items.forEach(function(i){var h=out.filter(function(b){return b.some(function(j){return sameBiz(i,j)})})[0];if(h)h.push(i);else out.push([i])});out.forEach(function(b){b.sort(function(x,y){return rank(x)-rank(y)})});return out}
+function popHTML(g){return '<div class="pop">'+businesses(g.items).map(function(b){
+  var i=b[0],cats=b.map(function(x){return x.category}).filter(function(c,n,a){return c&&a.indexOf(c)===n}),ph=(b.filter(function(x){return x.phone})[0]||{}).phone,see=b.filter(paid)[0];
+  return '<div><b>'+esc(i.title)+'</b><small>'+esc(cats.join(' · '))+(i.location?' &middot; '+esc(i.location):'')+'</small>'+(b.some(function(x){return /^schools/i.test(x.category||'')})?'<small><b>School grounds.</b> Playgrounds are for the school during school hours.</small>':'')+(ph?'<a href="tel:'+esc(ph)+'">Call</a>':'')+'<a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination='+(+i.lat)+','+(+i.lng)+'">Directions</a>'+(see?'<button type="button" class="see" data-n="'+see._n+'">See details</button>':'')+'</div>'}).join('')+'</div>'}
 var marks=[],grouped=false;
 function mk(el,ll,opt){opt=opt||{};opt.element=el;return new mapboxgl.Marker(opt).setLngLat(ll)}
 function pinEl(i){var el=document.createElement('div');el.innerHTML='<div class="pin"><span>'+icon(i.category)+'</span></div>';return el}
-function addPin(i,offset){marks.push(mk(pinEl(i),[+i.lng,+i.lat],{anchor:'bottom',offset:offset}).setPopup(new mapboxgl.Popup({offset:30,maxWidth:'250px',closeButton:false}).setHTML(popHTML({items:[i]}))).addTo(map))}
+// One pin per spot. "+" means one business with several things to do, a number means several places.
+function addPin(g){
+  var b=businesses(g.items),top=g.items.slice().sort(function(x,y){return rank(x)-rank(y)})[0],el=pinEl(top);
+  if(g.items.length>1){var tag=document.createElement('em');tag.className='more';tag.textContent=b.length>1?b.length:'+';el.firstChild.classList.add('multi');el.appendChild(tag)}
+  marks.push(mk(el,g.ll,{anchor:'bottom'}).setPopup(new mapboxgl.Popup({offset:30,maxWidth:'250px',closeButton:false}).setHTML(popHTML(g))).addTo(map));
+}
 var cards={};
 function paid(i){return i.tier==='Top Pick'||i.tier==='Featured'||!!i.hiddenGem}
 function link(u){u=String(u||'').trim();if(!u)return '';if(/^(https?:|tel:|mailto:)/i.test(u))return u;if(/^\+?[\d\s().-]{7,}$/.test(u))return 'tel:'+u.replace(/[^0-9+]/g,'');return /^[a-z][a-z0-9+.-]*:/i.test(u)?'':'https://'+u}
@@ -114,12 +126,12 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
 $('close').onclick=function(){var a=$('sheet').querySelector&&$('sheet').querySelector('audio');if(a)a.pause();$('full').style.display='none'};
 function addPins(){
   marks.forEach(function(m){m.remove()});marks=[];
-  if(!grouped){groups.forEach(function(g){g.items.forEach(function(i,n){var c=g.items.length,t=n*2*Math.PI/c,r=c>1?Math.min(10+c*1.5,28):0;addPin(i,[Math.round(r*Math.cos(t)),Math.round(r*Math.sin(t))])})});return}
+  if(!grouped){groups.forEach(addPin);return}
   var bunches=[];
   groups.forEach(function(g){var p=map.project(g.ll),hit=bunches.filter(function(b){return Math.abs(b.p.x-p.x)<46&&Math.abs(b.p.y-p.y)<46})[0];
     if(hit){hit.items=hit.items.concat(g.items);hit.spots++}else bunches.push({p:p,ll:g.ll,items:g.items.slice(),spots:1})});
   bunches.forEach(function(b){
-    if(b.items.length===1)return addPin(b.items[0]);
+    if(b.items.length===1)return addPin(b);
     var el=document.createElement('div');el.className='num';el.textContent=b.items.length;var m=mk(el,b.ll);
     if(b.spots===1||map.getZoom()>=17.5)m.setPopup(new mapboxgl.Popup({offset:20,maxWidth:'250px',closeButton:false}).setHTML(popHTML(b)));
     else el.addEventListener('click',function(){map.easeTo({center:b.ll,zoom:map.getZoom()+1.6,duration:700})});
@@ -131,8 +143,9 @@ var data=fetch(SB+'/rest/v1/bth_content?key=eq.places_items&select=data',{header
   places=((a[0]&&a[0].data)||[]).filter(function(i){var x=+i.lng,y=+i.lat;return !i.tempClosed&&!/^(Realtors|Handcrafted|Trophies)/i.test(i.category||'')&&x>BOX.w&&x<BOX.e&&y>BOX.s&&y<BOX.n});
   return addGems();
 }).then(function(){
-  var by={};places.forEach(function(i,n){i._n=n;var k=(+i.lat).toFixed(4)+','+(+i.lng).toFixed(4);(by[k]=by[k]||{ll:[+i.lng,+i.lat],items:[]}).items.push(i)});
-  groups=Object.keys(by).map(function(k){return by[k]});
+  groups=[];places.forEach(function(i,n){i._n=n;var ll=[+i.lng,+i.lat];
+    var g=groups.filter(function(g){var m=d(g.ll,ll);return m<12||(m<60&&g.items.some(function(j){return sameBiz(i,j)}))})[0];
+    if(g)g.items.push(i);else groups.push({ll:ll,items:[i]})});
 });
 map.on('load',function(){
   loaded=true;parchment();
