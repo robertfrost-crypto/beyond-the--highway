@@ -58,13 +58,17 @@ body.gemreading .gem.open .gimg img{height:240px}
 .gaddph{margin-top:10px}.gaddph .gbtn{padding:8px 12px;font-size:13px;font-weight:600}.gphform{margin-top:10px;padding:12px;border-radius:12px;background:var(--tint);border:1px solid var(--line);font-size:14px;line-height:1.4}.gphform input[type=text]{width:100%;box-sizing:border-box;margin:8px 0;padding:10px;border:1px solid var(--line);border-radius:10px;font:inherit}.gphform .fine{font-size:12px;color:var(--ink-soft)}
 .ghotel{margin:0 0 12px;padding:10px 14px;border-radius:14px;background:#e8f0ff;border:1px solid var(--line);font-size:14px;line-height:1.4;color:var(--ink)}.ghotel a{font-weight:700;color:#2a55e0}
 .gstop{margin:0 0 6px;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#b9821a}
-.gpin.dot{width:20px;height:20px;border-width:2px;font-size:0}
 .gmapmsg{position:absolute;left:10px;right:10px;bottom:10px;background:rgba(255,255,255,.95);border-radius:12px;padding:8px 12px;font-size:13px;color:var(--ink);display:none;box-shadow:var(--shadow-sm)}
 .gtools{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0 4px}
 .gtrackinfo{margin:4px 2px 0;font-size:13px;color:var(--ink-soft);min-height:1em}
 .gfine{margin:18px 2px 8px;font-size:12px;color:var(--ink-soft);line-height:1.4}
-.gpin{width:30px;height:30px;border-radius:50%;background:var(--blue);color:#fff;font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:center;border:3px solid #fff;box-shadow:0 3px 8px rgba(16,26,58,.5);cursor:pointer;font-family:var(--sans)}
-.gpin.found{background:#1f9d55}
+.gpin{width:34px;height:34px;cursor:pointer}
+.gpin i{width:34px;height:34px;box-sizing:border-box;border-radius:50% 50% 50% 0;transform:rotate(-45deg);display:flex;align-items:center;justify-content:center;background:var(--blue);border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35);font-style:normal}
+.gpin span{transform:rotate(45deg);font-size:16px;line-height:1;color:#fff;font-weight:800;font-family:var(--sans)}
+.gpin.found i{background:#1f9d55}
+.mapboxgl-popup{z-index:5}.mapboxgl-popup-content{background:#fffdf5!important;color:#101a3a;border:1.5px solid #e2c36a;border-radius:12px;box-shadow:inset 0 0 26px 2px rgba(242,177,52,.55),inset 0 0 6px rgba(242,177,52,.6),0 10px 18px -8px rgba(16,26,58,.4)!important;font-family:Georgia,serif}
+.mapboxgl-popup-anchor-top .mapboxgl-popup-tip,.mapboxgl-popup-anchor-top-left .mapboxgl-popup-tip,.mapboxgl-popup-anchor-top-right .mapboxgl-popup-tip{border-bottom-color:#fffdf5!important}.mapboxgl-popup-anchor-bottom .mapboxgl-popup-tip,.mapboxgl-popup-anchor-bottom-left .mapboxgl-popup-tip,.mapboxgl-popup-anchor-bottom-right .mapboxgl-popup-tip{border-top-color:#fffdf5!important}.mapboxgl-popup-anchor-left .mapboxgl-popup-tip{border-right-color:#fffdf5!important}.mapboxgl-popup-anchor-right .mapboxgl-popup-tip{border-left-color:#fffdf5!important}
+.gpop b{display:block;font-size:15px;margin-bottom:2px}.gpop span{display:block;color:#555;font-size:13px;margin-bottom:6px}.gpop a{font-weight:800;color:#2a56e0}
 .gem.sel{outline:3px solid var(--gold)}
 .gem .gfound{display:none;margin-top:10px;font-weight:700;color:#1f9d55;font-size:14px}
 .gem.isfound .gfound{display:block}
@@ -183,7 +187,7 @@ function startGems(){
   function trailOrder(){ var a = AREAS.filter(function(x){ return x.id === curArea; })[0]; return a && a.order ? a.order : null; }
   function stopNo(g){ var o = trailOrder(); if(!o) return 0; var i = o.indexOf(g.id); return i < 0 ? 0 : i + 1; }
   function labelPins(){
-    shown.forEach(function(g){ var el = markers[g.id]; if(!el) return; var n = stopNo(g); el.textContent = n ? String(n) : ''; el.classList.toggle('dot', !n); });
+    shown.forEach(function(g){ var el = markers[g.id]; if(!el) return; var n = stopNo(g); el.querySelector('span').textContent = n ? String(n) : el.getAttribute('data-ic'); });
   }
   function renderScore(){
     var list = shown.filter(inScope), n = list.filter(function(g){ return found[g.id]; }).length;
@@ -405,6 +409,15 @@ function startGems(){
   }
   function emptyLine(){ return { type: 'FeatureCollection', features: [] }; }
   function lineFeature(coords){ return { type: 'FeatureCollection', features: coords.length > 1 ? [{ type: 'Feature', geometry: { type: 'LineString', coordinates: coords }, properties: {} }] : [] }; }
+  /* Pins use the same teardrop and picture icons as the other Beyond the Highway maps. */
+  function gemIcon(g){
+    var t = g.title + ' ' + (g.desc || '');
+    if(g.area === 'business') return /brew|pub|bar\b/i.test(t) ? '\uD83C\uDF78' : /caf|coffee/i.test(t) ? '\u2615' : /restaurant|eat|food|soup|kitchen/i.test(t) ? '\uD83C\uDF7D\uFE0F' : '\uD83D\uDC8E';
+    if(/rcmp|ruin|histor|museum|oil can/i.test(g.title)) return '\uD83C\uDFDB\uFE0F';
+    if(/view|lookout|skywalk/i.test(g.title)) return '\uD83C\uDF04';
+    if(g.area === 'birchwood' || /trail|falls|bridge|garden/i.test(g.title)) return '\uD83E\uDD7E';
+    return '\uD83D\uDC8E';
+  }
   function initMap(){
     mapboxgl.accessToken = TOKEN;
     var c = shown[0];
@@ -412,10 +425,16 @@ function startGems(){
     map.addControl(new mapboxgl.NavigationControl({ showCompass: false }), 'top-right');
     map.addControl(new mapboxgl.GeolocateControl({ positionOptions: { enableHighAccuracy: true }, trackUserLocation: true, showUserHeading: true }), 'top-right');
     shown.forEach(function(g){
-      var el = document.createElement('div'); el.className = 'gpin dot' + (found[g.id] ? ' found' : '');
-      el.onclick = function(){ selectGem(g.id); };
+      var el = document.createElement('div'); el.className = 'gpin' + (found[g.id] ? ' found' : '');
+      el.setAttribute('data-ic', gemIcon(g)); el.innerHTML = '<i><span>' + gemIcon(g) + '</span></i>';
+      var pop = new mapboxgl.Popup({ offset: 30, maxWidth: '240px', closeButton: false, focusAfterOpen: false });
+      pop.on('open', function(){
+        var place = g.desc && g.desc.length <= 70 ? g.desc : ((AREAS.filter(function(a){ return a.id === g.area; })[0] || {}).name || '');
+        pop.setHTML('<div class="gpop"><b>' + esc(g.title) + '</b><span>' + esc(place) + (here ? ' &middot; ' + fmt(dist(here, g)) + ' away' : '') + '</span><a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=' + (g.addr ? encodeURIComponent(g.addr) : g.lat + ',' + g.lng) + '">Directions</a></div>');
+      });
+      el.addEventListener('click', function(){ selectGem(g.id); try{ map.easeTo({ center: [g.lng, g.lat], offset: [0, 55], duration: 500 }); }catch(e){} });
       markers[g.id] = el;
-      new mapboxgl.Marker({ element: el, anchor: 'center' }).setLngLat([g.lng, g.lat]).addTo(map);
+      new mapboxgl.Marker({ element: el, anchor: 'bottom' }).setLngLat([g.lng, g.lat]).setPopup(pop).addTo(map);
     });
     map.on('load', function(){
       map.addSource('route', { type: 'geojson', data: emptyLine() });
