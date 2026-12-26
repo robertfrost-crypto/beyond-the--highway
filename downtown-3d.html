@@ -124,4 +124,34 @@ $('town').onclick=function(){if(!places.length)return;var b=new mapboxgl.LngLatB
 $('dt').onclick=function(){map.flyTo({center:HOME,zoom:16,pitch:60,duration:1800})};
 $('spin').onclick=function(){map.easeTo({bearing:map.getBearing()+60,duration:900})};
 $('top').onclick=function(){map.easeTo({pitch:map.getPitch()>20?0:60,duration:700})};
+
+// Same screen-awake setting as Family Adventure Builder.
+// Keep the screen awake while this page is open — the main reason someone's
+// phone would lock is mid-hunt, walking a trail with the map or a hot-and-cold
+// stop up, which is exactly the worst moment for the screen to go dark.
+// Not supported on every browser — fails silently where it isn't. The lock is
+// released by the OS/browser if the tab goes to background, so it's
+// re-requested automatically once the tab is visible again.
+let wakeLock = null;
+async function requestWakeLock() {
+  if (!('wakeLock' in navigator)) {
+    console.warn('Wake Lock API not available in this browser.');
+    return;
+  }
+  try {
+    wakeLock = await navigator.wakeLock.request('screen');
+  } catch (err) {
+    console.warn('Wake lock request failed:', err);
+  }
+}
+// iOS Safari can reject a wake lock requested the instant the script starts
+// running, before it considers the page genuinely ready/interactive — that's
+// what was causing NotAllowedError. Waiting for the page to fully load, and
+// retrying once on the very first tap (a real user gesture, which iOS trusts
+// more), both fix it without needing any different logic per browser.
+window.addEventListener('load', requestWakeLock);
+document.addEventListener('click', requestWakeLock, { once: true });
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') requestWakeLock();
+});
 </script></body></html>
