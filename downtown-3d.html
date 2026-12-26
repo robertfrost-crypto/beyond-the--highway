@@ -32,7 +32,7 @@ html,body,#map{margin:0;height:100%;width:100%}body{font-family:Georgia,serif;co
 </style></head><body>
 <div id="map"></div>
 <div id="full" role="dialog" aria-modal="true"><button id="close" type="button" aria-label="Close">×</button><div class="sheet" id="sheet"></div></div>
-<div class="panel"><div id="info">Loading the town...</div><div class="row"><button id="walk" disabled>Walk with Nomad</button><button id="spin">Turn the view</button><button id="top">Flat / 3D</button></div><div class="row" style="margin-top:8px"><button id="grp">Group pins</button><button id="town">Whole town</button><button id="dt">Downtown</button></div><div class="row" style="margin-top:8px"><button id="rec">Record my path</button><button id="clr">Clear my path</button></div></div>
+<div class="panel"><div id="info">Loading the town...</div><div class="row"><button id="walk" disabled>Walk with Nomad</button><button id="spin">Turn the view</button><button id="top">Flat / 3D</button></div><div class="row" style="margin-top:8px"><button id="grp">Group pins</button><button id="town">Whole town</button><button id="dt">Downtown</button></div><div class="row" style="margin-top:8px"><button id="explore">Explore with Nomad</button></div><div class="row" style="margin-top:8px"><button id="rec">Record my path</button><button id="clr">Clear my path</button></div></div>
 <script>
 mapboxgl.accessToken='pk.eyJ1IjoiYmV5b25kdGhlaHd5IiwiYSI6ImNtczkwOXh0azBqbmsyeHB4NHNqanA1dG8ifQ.-kQIDXdfDz9OYH-J-nhvIA';
 var SB='https://ceipylnjdidjqidamkpw.supabase.co',KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNlaXB5bG5qZGlkanFpZGFta3B3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODMyOTQ1MjAsImV4cCI6MjA5ODg3MDUyMH0.TGZYRcjscN3ysRfTT5iHSl2pTOIhvMF6dCd-elm7L7g';
@@ -68,7 +68,7 @@ function paintKnown(){
     near.forEach(function(g){if(contains(f.geometry,g.ll)){known[f.id]=g;map.setFeatureState({source:'composite',sourceLayer:'building',id:f.id},{known:true})}});
   });
 }
-function popHTML(g){return '<div class="pop">'+g.items.map(function(i){return '<div><b>'+esc(i.title)+'</b><small>'+esc(i.category)+(i.location?' &middot; '+esc(i.location):'')+'</small>'+(i.phone?'<a href="tel:'+esc(i.phone)+'">Call</a>':'')+'<a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination='+(+i.lat)+','+(+i.lng)+'">Directions</a>'+(paid(i)?'<button type="button" class="see" data-n="'+i._n+'">See details</button>':'')+'</div>'}).join('')+'</div>'}
+function popHTML(g){return '<div class="pop">'+g.items.map(function(i){return '<div><b>'+esc(i.title)+'</b><small>'+esc(i.category)+(i.location?' &middot; '+esc(i.location):'')+'</small>'+(/^schools/i.test(i.category||'')?'<small><b>School grounds.</b> Playgrounds are for the school during school hours.</small>':'')+(i.phone?'<a href="tel:'+esc(i.phone)+'">Call</a>':'')+'<a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination='+(+i.lat)+','+(+i.lng)+'">Directions</a>'+(paid(i)?'<button type="button" class="see" data-n="'+i._n+'">See details</button>':'')+'</div>'}).join('')+'</div>'}
 var marks=[],grouped=false;
 function mk(el,ll,opt){opt=opt||{};opt.element=el;return new mapboxgl.Marker(opt).setLngLat(ll)}
 function pinEl(i){var el=document.createElement('div');el.innerHTML='<div class="pin"><span>'+icon(i.category)+'</span></div>';return el}
@@ -128,7 +128,7 @@ function addPins(){
 }
 fetch(SB+'/rest/v1/bth_content?key=eq.places_cards&select=data',{headers:{apikey:KEY,Authorization:'Bearer '+KEY}}).then(function(r){return r.json()}).then(function(a){((a[0]&&a[0].data)||[]).forEach(function(c){if(c&&c.id)cards[c.id]=c})}).catch(function(){});
 var data=fetch(SB+'/rest/v1/bth_content?key=eq.places_items&select=data',{headers:{apikey:KEY,Authorization:'Bearer '+KEY}}).then(function(r){return r.json()}).then(function(a){
-  places=((a[0]&&a[0].data)||[]).filter(function(i){var x=+i.lng,y=+i.lat;return !i.tempClosed&&x>BOX.w&&x<BOX.e&&y>BOX.s&&y<BOX.n});
+  places=((a[0]&&a[0].data)||[]).filter(function(i){var x=+i.lng,y=+i.lat;return !i.tempClosed&&!/^(Realtors|Handcrafted|Trophies)/i.test(i.category||'')&&x>BOX.w&&x<BOX.e&&y>BOX.s&&y<BOX.n});
   return addGems();
 }).then(function(){
   var by={};places.forEach(function(i,n){i._n=n;var k=(+i.lat).toFixed(4)+','+(+i.lng).toFixed(4);(by[k]=by[k]||{ll:[+i.lng,+i.lat],items:[]}).items.push(i)});
@@ -152,23 +152,28 @@ $('walk').onclick=function(){
   var btn=this;btn.textContent='Finding a route...';btn.disabled=true;
   var stops=groups.slice().sort(function(a,b){return d(a.ll,HOME)-d(b.ll,HOME)}).slice(0,6).sort(function(a,b){return a.ll[0]-b.ll[0]});
   fetch('https://api.mapbox.com/directions/v5/mapbox/walking/'+stops.map(function(s){return s.ll.join(',')}).join(';')+'?geometries=geojson&overview=full&access_token='+mapboxgl.accessToken).then(function(r){return r.json()}).then(function(j){
-    var line=j.routes[0].geometry.coordinates;btn.disabled=false;btn.textContent='Stop';walking=true;
-    if(map.getSource('walk'))map.getSource('walk').setData(j.routes[0].geometry);
-    else{map.addSource('walk',{type:'geojson',data:j.routes[0].geometry});map.addLayer({id:'walk',type:'line',source:'walk',paint:{'line-color':'#c0601f','line-width':4,'line-dasharray':[1,1.5]}},'bld')}
-    if(!nomad){var el=document.createElement('div');el.className='nomad';el.innerHTML='<div><i></i></div>';nomadEl=el;nomad=new mapboxgl.Marker({element:el,anchor:'bottom'})}
-    nomad.setLngLat(line[0]).addTo(map);nomadEl.classList.add('go');
-    var seg=0,done=0,last=null;map.easeTo({center:line[0],zoom:17,pitch:65,duration:800});
-    function step(t){
-      if(!walking)return;if(last===null)last=t+800;
-      done+=Math.max(0,t-last)*0.012;if(t>last)last=t;
-      while(seg<line.length-1&&done>d(line[seg],line[seg+1])){done-=d(line[seg],line[seg+1]);seg++}
-      if(seg>=line.length-1){rest();return}
-      var a=line[seg],b=line[seg+1],f=done/(d(a,b)||1),p=[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f];
-      nomad.setLngLat(p);var dx=map.project(b).x-map.project(a).x;if(Math.abs(dx)>2)nomadEl.firstChild.style.transform=dx<0?'scaleX(-1)':'';if(t>=last)map.jumpTo({center:p});frame=requestAnimationFrame(step);
-    }
-    frame=requestAnimationFrame(step);
+    btn.disabled=false;startWalk(j.routes[0].geometry,.012);btn.textContent='Stop';
   }).catch(function(){btn.disabled=false;btn.textContent='Walk with Nomad';$('info').textContent='Could not find a walking route. Try again.'});
 };
+function startWalk(geom,speed){
+  var line=geom.coordinates;rest();walking=true;setRoute(geom);
+  if(!nomad){var el=document.createElement('div');el.className='nomad';el.innerHTML='<div><i></i></div>';nomadEl=el;nomad=new mapboxgl.Marker({element:el,anchor:'bottom'})}
+  nomad.setLngLat(line[0]).addTo(map);nomadEl.classList.add('go');
+  var seg=0,done=0,last=null;map.easeTo({center:line[0],zoom:speed>.02?15:17,pitch:65,duration:800});
+  function step(t){
+    if(!walking)return;if(last===null)last=t+800;
+    done+=Math.max(0,t-last)*speed;if(t>last)last=t;
+    while(seg<line.length-1&&done>d(line[seg],line[seg+1])){done-=d(line[seg],line[seg+1]);seg++}
+    if(seg>=line.length-1){rest();return}
+    var a=line[seg],b=line[seg+1],f=done/(d(a,b)||1),p=[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f];
+    nomad.setLngLat(p);var dx=map.project(b).x-map.project(a).x;if(Math.abs(dx)>2)nomadEl.firstChild.style.transform=dx<0?'scaleX(-1)':'';if(t>=last)map.jumpTo({center:p});frame=requestAnimationFrame(step);
+  }
+  frame=requestAnimationFrame(step);
+}
+function setRoute(geom){
+  if(map.getSource('walk'))map.getSource('walk').setData(geom);
+  else{map.addSource('walk',{type:'geojson',data:geom});map.addLayer({id:'walk',type:'line',source:'walk',paint:{'line-color':'#c0601f','line-width':4,'line-dasharray':[1,1.5]}},map.getLayer('bld')?'bld':undefined)}
+}
 function d(a,b){var x=(b[0]-a[0])*61100,y=(b[1]-a[1])*111320;return Math.sqrt(x*x+y*y)}
 $('grp').onclick=function(){grouped=!grouped;this.textContent=grouped?'Show all pins':'Group pins';addPins()};
 $('town').onclick=function(){if(!places.length)return;var b=new mapboxgl.LngLatBounds(HOME,HOME);places.forEach(function(i){var y=+i.lat;if(y>56.64&&y<56.82&&+i.lng>-111.52&&+i.lng<-111.3)b.extend([+i.lng,y])});map.fitBounds(b,{padding:{top:40,left:30,right:30,bottom:170},pitch:45,duration:1800})};
@@ -231,4 +236,4 @@ document.addEventListener('click', requestWakeLock, { once: true });
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') requestWakeLock();
 });
-</script></body></html>
+</script><script src="explore-3d.js"></script></body></html>

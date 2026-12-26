@@ -229,7 +229,10 @@
   });
   function chips(show) {
     var box = $('nmChips'); box.innerHTML = '';
+    var ex = document.createElement('button'); ex.type = 'button'; ex.className = 'nmChip'; ex.textContent = '\ud83e\udded Explore with Nomad';
+    ex.style.cssText = 'background:#ffe6a3;border-color:#c98a1c;color:#4a2c00'; ex.onclick = function () { save(true); location.href = '/downtown-3d.html?explore=1'; };
     if (!show) return;
+    box.appendChild(ex);
     ['Best breakfast', 'Open right now', 'Close to me', 'Live music this week', 'Things to do with kids'].forEach(function (t) {
       var c = document.createElement('button'); c.type = 'button'; c.className = 'nmChip'; c.textContent = t;
       c.onclick = function () { ask(t); }; box.appendChild(c);
