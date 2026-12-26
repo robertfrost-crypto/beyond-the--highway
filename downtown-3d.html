@@ -39,7 +39,7 @@ var SB='https://ceipylnjdidjqidamkpw.supabase.co',KEY='eyJhbGciOiJIUzI1NiIsInR5c
 var BOX={w:-111.75,e:-111.1,s:56.55,n:56.92},HOME=[-111.3805,56.7265];
 function $(i){return document.getElementById(i)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
-function icon(c){c=c||'';return /caf|coffee/i.test(c)?'☕':/restaurant|dining|food|eat/i.test(c)?'🍽️':/pub|bar|brew|night/i.test(c)?'🍸':/hotel|stay|accom/i.test(c)?'🛏️':/shop|store|retail/i.test(c)?'🛍️':/art|museum|histor|heritage|attraction/i.test(c)?'🏛️':/park|trail|recreat|outdoor/i.test(c)?'🌳':'📍'}
+function icon(c){c=c||'';return /hidden gem/i.test(c)?'💎':/caf|coffee/i.test(c)?'☕':/restaurant|dining|food|eat/i.test(c)?'🍽️':/pub|bar|brew|night/i.test(c)?'🍸':/hotel|stay|accom/i.test(c)?'🛏️':/shop|store|retail/i.test(c)?'🛍️':/art|museum|histor|heritage|attraction/i.test(c)?'🏛️':/park|trail|recreat|outdoor/i.test(c)?'🌳':'📍'}
 var map=new mapboxgl.Map({container:'map',style:'mapbox://styles/mapbox/light-v11',center:HOME,zoom:16,pitch:60,bearing:-25,antialias:true});
 map.addControl(new mapboxgl.NavigationControl({visualizePitch:true}),'top-right');
 map.addControl(new mapboxgl.GeolocateControl({positionOptions:{enableHighAccuracy:true},trackUserLocation:true}),'top-right');
@@ -77,7 +77,27 @@ var cards={};
 function paid(i){return i.tier==='Top Pick'||i.tier==='Featured'||!!i.hiddenGem}
 function link(u){u=String(u||'').trim();if(!u)return '';if(/^(https?:|tel:|mailto:)/i.test(u))return u;if(/^\+?[\d\s().-]{7,}$/.test(u))return 'tel:'+u.replace(/[^0-9+]/g,'');return /^[a-z][a-z0-9+.-]*:/i.test(u)?'':'https://'+u}
 function btn(u,t){return u?'<a target="_blank" rel="noopener" href="'+esc(u)+'">'+esc(t)+'</a>':''}
+function pic(u){u=String(u||'');return /^https:\/\//i.test(u)||/^data:(image|audio)\//i.test(u)||(u&&!/^[a-z][a-z0-9+.-]*:/i.test(u))?u:''}
+function rows(k){return fetch(SB+'/rest/v1/bth_content?key=eq.'+k+'&select=data',{headers:{apikey:KEY,Authorization:'Bearer '+KEY}}).then(function(r){return r.json()}).then(function(a){return (a[0]&&a[0].data)||{}}).catch(function(){return {}})}
+function addGems(){
+  return Promise.all([rows('community_gems'),rows('gem_photos')]).then(function(r){
+    (r[0].items||[]).forEach(function(g){
+      if(!g||!g.title||!isFinite(g.lat)||!isFinite(g.lng))return;
+      var extra=Array.isArray(r[1][g.id])?r[1][g.id].filter(function(x){return x&&String(x.src).indexOf(SB+'/storage/')===0}).map(function(x){return{src:x.src,cap:x.by?'Photo by '+String(x.by).slice(0,40):'Photo from a visitor'}}):[];
+      places.push({title:g.title,category:'Hidden Gem',location:g.place||'',lat:+g.lat,lng:+g.lng,hiddenGem:true,gem:g,pics:(Array.isArray(g.photos)?g.photos:[]).concat(extra)});
+    });
+  });
+}
+function gemSheet(i){
+  var g=i.gem,img=pic(g.img),story=g.story==='Audio story. Listen to the recording.'?'':String(g.story||''),au=pic(g.audio);
+  return (img?'<img alt="" src="'+esc(img)+'">':'<div style="height:62px"></div>')+'<div class="body"><span class="badge">💎 Hidden Gem</span><h2>'+esc(g.title)+'</h2>'+(g.place?'<div class="sub">'+esc(g.place)+'</div>':'')+(g.by?'<div class="sub">Story by '+esc(g.by)+'</div>':'')+
+    '<div class="btns">'+btn('https://www.google.com/maps/dir/?api=1&destination='+(+i.lat)+','+(+i.lng),'Directions')+(/^https?:\/\//i.test(g.link||'')?btn(g.link,'More from the author'):'')+'</div>'+
+    (au?'<audio controls preload="none" style="width:100%" src="'+esc(au)+'"></audio>':'')+(story?'<p>'+esc(story)+'</p>':'')+
+    i.pics.map(function(x){var u=pic(x&&x.src);return u?'<figure style="margin:14px 0"><img alt="" loading="lazy" style="height:auto;border-radius:12px" src="'+esc(u)+'"><figcaption class="sub">'+esc(x.cap||'')+'</figcaption></figure>':''}).join('')+
+    (g.note?'<p><b>'+esc(g.note)+'</b></p>':'')+'</div>';
+}
 function openFull(i){
+  if(i.gem){$('sheet').innerHTML=gemSheet(i);$('full').style.display='block';$('full').scrollTop=0;return}
   var c=(i.cardId&&cards[i.cardId])||{},ph=String(c.phone||i.phone||'').trim(),pos=c.photoPos||{},photo=link(c.photo)||(/^data:image\//.test(c.photo||'')?c.photo:'');
   var badge=i.hiddenGem?'💎 Hidden Gem':i.tier==='Featured'?'Beyond the Highway Featured':'★ Beyond the Highway Top Pick';
   var about=String(c.about||i.details||i.summary||'').replace(/Use this listing for[^.]*\./gi,'').trim();
@@ -91,7 +111,7 @@ function openFull(i){
   $('full').style.display='block';$('full').scrollTop=0;
 }
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.see');if(b)openFull(places[+b.getAttribute('data-n')])});
-$('close').onclick=function(){$('full').style.display='none'};
+$('close').onclick=function(){var a=$('sheet').querySelector&&$('sheet').querySelector('audio');if(a)a.pause();$('full').style.display='none'};
 function addPins(){
   marks.forEach(function(m){m.remove()});marks=[];
   if(!grouped){groups.forEach(function(g){g.items.forEach(function(i,n){var c=g.items.length,t=n*2*Math.PI/c,r=c>1?Math.min(10+c*1.5,28):0;addPin(i,[Math.round(r*Math.cos(t)),Math.round(r*Math.sin(t))])})});return}
@@ -109,6 +129,8 @@ function addPins(){
 fetch(SB+'/rest/v1/bth_content?key=eq.places_cards&select=data',{headers:{apikey:KEY,Authorization:'Bearer '+KEY}}).then(function(r){return r.json()}).then(function(a){((a[0]&&a[0].data)||[]).forEach(function(c){if(c&&c.id)cards[c.id]=c})}).catch(function(){});
 var data=fetch(SB+'/rest/v1/bth_content?key=eq.places_items&select=data',{headers:{apikey:KEY,Authorization:'Bearer '+KEY}}).then(function(r){return r.json()}).then(function(a){
   places=((a[0]&&a[0].data)||[]).filter(function(i){var x=+i.lng,y=+i.lat;return !i.tempClosed&&x>BOX.w&&x<BOX.e&&y>BOX.s&&y<BOX.n});
+  return addGems();
+}).then(function(){
   var by={};places.forEach(function(i,n){i._n=n;var k=(+i.lat).toFixed(4)+','+(+i.lng).toFixed(4);(by[k]=by[k]||{ll:[+i.lng,+i.lat],items:[]}).items.push(i)});
   groups=Object.keys(by).map(function(k){return by[k]});
 });
@@ -116,7 +138,7 @@ map.on('load',function(){
   loaded=true;parchment();
   var label=map.getStyle().layers.filter(function(l){return l.type==='symbol'&&l.layout&&l.layout['text-field']})[0];
   map.addLayer({id:'bld',type:'fill-extrusion',source:'composite','source-layer':'building',minzoom:14,filter:['==',['get','extrude'],'true'],paint:{'fill-extrusion-color':['case',['boolean',['feature-state','known'],false],'#e0a83a','#d8c49a'],'fill-extrusion-height':['coalesce',['get','height'],6],'fill-extrusion-base':['coalesce',['get','min_height'],0],'fill-extrusion-opacity':0.92}},label&&label.id);
-  data.then(function(){addPins();$('info').innerHTML='<b>'+places.length+' places</b> from your listings. Gold buildings match a listing. Tap a pin or a building.';paintKnown();map.once('idle',paintKnown);$('walk').disabled=groups.length<2}).catch(function(){$('info').textContent='The map loaded, but your listings did not. Reload to try again.'});
+  data.then(function(){addPins();$('info').innerHTML='<b>'+places.length+' places</b> from your listings and Hidden Gems. Gold buildings match a listing. Tap a pin or a building.';paintKnown();map.once('idle',paintKnown);$('walk').disabled=groups.length<2}).catch(function(){$('info').textContent='The map loaded, but your listings did not. Reload to try again.'});
   map.on('moveend',function(){if(grouped&&!walking)addPins();map.once('idle',paintKnown)});
   map.on('click','bld',function(e){
     var g=known[e.features[0].id];
