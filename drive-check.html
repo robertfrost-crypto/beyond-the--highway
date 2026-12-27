@@ -103,7 +103,7 @@ $('send').onclick=function(){var t=report();if(!t){alert('Nothing checked yet.')
   function copy(){navigator.clipboard.writeText(t).then(function(){alert('Copied. Paste it into your chat with Claude.')},function(){prompt('Copy this and paste it to Claude:',t)})}
   if(navigator.share)navigator.share({text:t}).catch(function(e){if(!e||e.name!=='AbortError')copy()});else copy()};
 fetch(SB+'/rest/v1/bth_content?key=eq.places_items&select=data',{headers:{apikey:KEY,Authorization:'Bearer '+KEY}}).then(function(r){return r.json()}).then(function(a){
-  all=((a[0]&&a[0].data)||[]).filter(function(i){return i&&i.title});draw();
+  all=((a[0]&&a[0].data)||[]).filter(function(i){return i&&i.title&&!/^(Realtors|Trophies)/i.test(i.category||'')});draw();
 }).catch(function(){$('count').textContent='Your listings did not load. Reload to try again.'});
 // Same screen-awake setting as Family Adventure Builder.
 // Keep the screen awake while this page is open — the main reason someone's
