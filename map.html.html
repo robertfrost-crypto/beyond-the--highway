@@ -386,6 +386,7 @@
 
 <div id="map"></div>
 <script src="remote.js"></script>
+<script src="mac-island.js"></script>
 
 <div class="chipRow sections" id="sectionChips"></div>
 <div class="chipRow subcats" id="subcatChips"></div>
@@ -703,8 +704,9 @@ let map; // set after init below
 
 function buildPins() {
   const alreadyBuilt = new Set(markers.map(m => m.id));
+  buildMacPin();
   places.forEach(p => {
-    if (alreadyBuilt.has(p.id)) return;
+    if (alreadyBuilt.has(p.id) || window.MAC.has(p)) return;
     try {
       const sec = sectionOf(p.section);
       if (!sec) {
@@ -724,6 +726,21 @@ function buildPins() {
       console.error('Failed to build pin for', p && p.name, err);
     }
   });
+}
+
+// One pin for MacDonald Island; it stays visible while any place there
+// matches the section being viewed.
+function buildMacPin() {
+  const here = places.filter(p => window.MAC.has(p));
+  if (!here.length || markers.some(m => m.id === 'mac-island')) return;
+  const el = document.createElement('div');
+  el.className = 'pin';
+  el.style.background = sectionOf('family').color;
+  el.innerHTML = '<span>🏝️</span>';
+  el.title = 'MacDonald Island Park';
+  el.addEventListener('click', () => window.MAC.open(here));
+  const marker = new mapboxgl.Marker({ element: el, anchor: 'bottom' }).setLngLat(window.MAC.ll).addTo(map);
+  markers.push({ id: 'mac-island', marker, el, members: here.map(p => ({ section: p.section, extraSection: p.isOnNowVenue ? 'onnow' : null, cat: p.cat })) });
 }
 
 /* ---- Two-step section/subcategory nav ---- */
@@ -835,9 +852,12 @@ function selectSubcat(catKey) {
 
 function applyFilter() {
   markers.forEach(m => {
-    let visible = true;
-    if (activeSection) visible = m.section === activeSection || m.extraSection === activeSection;
-    if (visible && activeSubcat) visible = m.cat === activeSubcat || (activeSection === 'onnow' && m.extraSection === 'onnow');
+    const visible = (m.members || [m]).some(x => {
+      let v = true;
+      if (activeSection) v = x.section === activeSection || x.extraSection === activeSection;
+      if (v && activeSubcat) v = x.cat === activeSubcat || (activeSection === 'onnow' && x.extraSection === 'onnow');
+      return v;
+    });
     m.el.style.display = visible ? 'flex' : 'none';
   });
 }
