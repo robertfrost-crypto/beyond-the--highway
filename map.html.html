@@ -572,7 +572,7 @@ function findCategoryMeta(category) {
 function transformItems(raw, onNowVenues) {
   const out = [];
   raw.forEach((item, idx) => {
-    if (!item.lat || !item.lng) return;
+    if (!item.lat || !item.lng || window.DIR.listOnly(item)) return;
     const meta = findCategoryMeta(item.category);
     if (!meta) return;
 
