@@ -12,8 +12,11 @@ window.DIR = (function () {
   }
   // Is there a pin for it on our map?
   var MAPPED = ['Fine Dining','Restaurants','Cafés','Fast Food','Pizza & Donair','Bars & Nightlife','MacDonald Island Park','Family Fun','Theatres','Museums','Festivals','Parks & Playgrounds','Spray Parks','Skate Parks','Outdoor Rinks','Lakes','Lakes & Outfitters','Trails','Winter','Golf','Provincial Parks','Campgrounds','Sporting Goods','Gifts & Flowers','Art & Galleries','Grocery Stores','Gas Stations','Convenience Stores','Pharmacies','Banks & ATMs','Hospital & Health','Schools','Hotels & Stays','Air Travel','Taxis'];
-  function onMap(i) { return !!(parseFloat(i.lat) && parseFloat(i.lng)) && !i.noPin && MAPPED.indexOf(i.category) > -1; }
+  function onMap(i) { return !!(parseFloat(i.lat) && parseFloat(i.lng)) && !i.noPin && !listOnly(i) && MAPPED.indexOf(i.category) > -1; }
   function text(i) { return (i.location || '') + ' | ' + (i.title || i.name || ''); }
+  // Festivals move from year to year, so they are listed but not pinned.
+  // One with a fixed home (the Keyano gala) stays in that building's directory.
+  function listOnly(i) { return /^Festivals$/i.test(i.category || i.cat || i.section || '') && !/keyano/i.test(text(i)); }
   // Add a mall here and every listing with its name or address joins it.
   var hubs = [
     { name: 'MacDonald Island Park', address: '1 C.A. Knight Way', icon: '🏝️', ll: [-111.3822, 56.7381], has: function (i) {
@@ -31,7 +34,7 @@ window.DIR = (function () {
   // Sorts pinned items into spots: one per hub, one per building otherwise.
   function group(items) {
     var out = [];
-    items.forEach(function (i) {
+    items.filter(function (i) { return !listOnly(i); }).forEach(function (i) {
       var h = hubOf(i), g = out.filter(function (g) {
         if (h) return g.hub === h;
         if (g.hub) return false;
@@ -124,5 +127,5 @@ window.DIR = (function () {
     t.style.cssText = 'position:absolute;top:-8px;right:-8px;min-width:18px;height:18px;border-radius:9px;background:#f2b134;color:#101a3a;font:bold 12px/18px Georgia,serif;text-align:center;transform:rotate(0);padding:0 3px';
     el.appendChild(t);
   }
-  return { outdoor: outdoor, dest: dest, onMap: onMap, hubs: hubs, hubOf: hubOf, group: group, open: open, badge: badge, featured: featured };
+  return { listOnly: listOnly, outdoor: outdoor, dest: dest, onMap: onMap, hubs: hubs, hubOf: hubOf, group: group, open: open, badge: badge, featured: featured };
 })();

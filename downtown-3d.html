@@ -168,7 +168,7 @@ function addPins(){
 }
 fetch(SB+'/rest/v1/bth_content?key=eq.places_cards&select=data',{headers:{apikey:KEY,Authorization:'Bearer '+KEY}}).then(function(r){return r.json()}).then(function(a){((a[0]&&a[0].data)||[]).forEach(function(c){if(c&&c.id)cards[c.id]=c})}).catch(function(){});
 var data=fetch(SB+'/rest/v1/bth_content?key=eq.places_items&select=data',{headers:{apikey:KEY,Authorization:'Bearer '+KEY}}).then(function(r){return r.json()}).then(function(a){
-  places=((a[0]&&a[0].data)||[]).filter(function(i){var x=+i.lng,y=+i.lat;return !i.tempClosed&&!/^(Realtors|Handcrafted|Trophies)/i.test(i.category||'')&&x>BOX.w&&x<BOX.e&&y>BOX.s&&y<BOX.n});
+  places=((a[0]&&a[0].data)||[]).filter(function(i){var x=+i.lng,y=+i.lat;return !i.tempClosed&&!DIR.listOnly(i)&&!/^(Realtors|Handcrafted|Trophies)/i.test(i.category||'')&&x>BOX.w&&x<BOX.e&&y>BOX.s&&y<BOX.n});
   return addGems();
 }).then(function(){
   groups=[];places.forEach(function(i,n){i._n=n;var ll=[+i.lng,+i.lat];
