@@ -19,6 +19,7 @@ html,body,#map{margin:0;height:100%;width:100%}body{font-family:Georgia,serif;co
 .nomad.go i{animation:nmStep .72s steps(1,end) infinite,nmBob .36s ease-in-out infinite}
 @keyframes nmStep{0%{background-position:0 0}25%{background-position:33.3333% 0}50%{background-position:66.6667% 0}75%,100%{background-position:100% 0}}
 @keyframes nmBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+.me{z-index:4;pointer-events:none}.mapboxgl-user-location{z-index:5}
 .pop .see{display:block;margin-top:6px;padding:7px 0 2px;border:0;background:none;font:bold 14px Georgia,serif;color:#2a56e0;text-decoration:underline;cursor:pointer}
 #full{position:fixed;inset:0;z-index:50;background:#efe3c4;overflow:auto;display:none;-webkit-overflow-scrolling:touch}
 #full .sheet{max-width:560px;margin:0 auto;min-height:100%;background:#fffdf5;box-shadow:inset 0 0 40px rgba(242,177,52,.4);padding-bottom:calc(40px + env(safe-area-inset-bottom))}
@@ -45,7 +46,27 @@ function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){retur
 function icon(c){c=c||'';return /hidden gem/i.test(c)?'💎':/caf|coffee/i.test(c)?'☕':/restaurant|dining|food|eat/i.test(c)?'🍽️':/pub|bar|brew|night/i.test(c)?'🍸':/hotel|stay|accom/i.test(c)?'🛏️':/shop|store|retail/i.test(c)?'🛍️':/art|museum|histor|heritage|attraction/i.test(c)?'🏛️':/park|trail|recreat|outdoor/i.test(c)?'🌳':'📍'}
 var map=new mapboxgl.Map({container:'map',style:'mapbox://styles/mapbox/light-v11',center:HOME,zoom:16,pitch:60,bearing:-25,antialias:true});
 map.addControl(new mapboxgl.NavigationControl({visualizePitch:true}),'top-right');
-map.addControl(new mapboxgl.GeolocateControl({positionOptions:{enableHighAccuracy:true},trackUserLocation:true}),'top-right');
+var geo=new mapboxgl.GeolocateControl({positionOptions:{enableHighAccuracy:true},trackUserLocation:true,showUserHeading:true,showAccuracyCircle:true});
+map.addControl(geo,'top-right');
+geo.on('geolocate',function(p){moveMe(p.coords.longitude,p.coords.latitude,p.coords.accuracy,p.coords.speed)});
+// Nomad is the person: he stands on their blue dot and walks when they move.
+var me,meEl,mePos,meGlide,meStill;
+function moveMe(lng,lat,acc,speed){
+  var to=[lng,lat];
+  if(!me){meEl=document.createElement('div');meEl.className='nomad me';meEl.innerHTML='<div><i></i></div>';mePos=to;me=new mapboxgl.Marker({element:meEl,anchor:'bottom'}).setLngLat(to).addTo(map);showMe();return}
+  var from=mePos,far=d(from,to);showMe();
+  // Ignore GPS wobble while they stand still.
+  if((acc||0)>50||far<4)return;
+  mePos=to;var dx=map.project(to).x-map.project(from).x;if(Math.abs(dx)>2)meEl.firstChild.style.transform=dx<0?'scaleX(-1)':'';
+  // Legs only move at walking or running pace, not when driving.
+  meEl.classList.toggle('go',!(speed>4)&&far<60);
+  cancelAnimationFrame(meGlide);clearTimeout(meStill);var t0=null;
+  function step(t){if(t0===null)t0=t;var f=far>200?1:Math.min(1,(t-t0)/900);me.setLngLat([from[0]+(to[0]-from[0])*f,from[1]+(to[1]-from[1])*f]);if(f<1)meGlide=requestAnimationFrame(step)}
+  meGlide=requestAnimationFrame(step);
+  meStill=setTimeout(function(){meEl.classList.remove('go')},3500);
+}
+// One Nomad at a time: during a preview walk the guide has the stage.
+function showMe(){if(meEl)meEl.style.display=walking?'none':''}
 var places=[],groups=[],known={},loaded=false;
 map.on('error',function(e){if(!loaded)$('info').textContent='The map could not load: '+((e.error&&e.error.message)||'unknown error')});
 function parchment(){
@@ -167,7 +188,7 @@ map.on('load',function(){
   });
 });
 var walking=false,nomad,nomadEl,frame;
-function rest(){walking=false;cancelAnimationFrame(frame);if(nomadEl)nomadEl.classList.remove('go');$('walk').textContent='Walk with Nomad'}
+function rest(){walking=false;cancelAnimationFrame(frame);if(nomadEl)nomadEl.classList.remove('go');$('walk').textContent='Walk with Nomad';showMe()}
 $('walk').onclick=function(){
   if(walking){rest();return}
   var btn=this;btn.textContent='Finding a route...';btn.disabled=true;
@@ -177,7 +198,7 @@ $('walk').onclick=function(){
   }).catch(function(){btn.disabled=false;btn.textContent='Walk with Nomad';$('info').textContent='Could not find a walking route. Try again.'});
 };
 function startWalk(geom,speed){
-  var line=geom.coordinates;rest();walking=true;setRoute(geom);
+  var line=geom.coordinates;rest();walking=true;showMe();setRoute(geom);
   if(!nomad){var el=document.createElement('div');el.className='nomad';el.innerHTML='<div><i></i></div>';nomadEl=el;nomad=new mapboxgl.Marker({element:el,anchor:'bottom'})}
   nomad.setLngLat(line[0]).addTo(map);nomadEl.classList.add('go');
   var seg=0,done=0,last=null;map.easeTo({center:line[0],zoom:speed>.02?15:17,pitch:65,duration:800});
@@ -220,6 +241,7 @@ $('rec').onclick=function(){
   this.textContent='Stop recording';$('info').textContent='Recording. Keep this page open while you walk.';
   watchId=navigator.geolocation.watchPosition(function(pos){
     var p=[pos.coords.longitude,pos.coords.latitude];
+    moveMe(p[0],p[1],pos.coords.accuracy,pos.coords.speed);
     if((pos.coords.accuracy||0)>50||(lastPt&&d(lastPt,p)<10))return;
     lastPt=p;track.push(p);if(track.length>3000)track=track.slice(-3000);
     keep();showTrack();$('info').textContent='Recording: '+km()+' so far.';
