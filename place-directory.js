@@ -3,6 +3,16 @@
 window.DIR = (function () {
   var SB = 'https://ceipylnjdidjqidamkpw.supabase.co',
     KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNlaXB5bG5qZGlkanFpZGFta3B3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODMyOTQ1MjAsImV4cCI6MjA5ODg3MDUyMH0.TGZYRcjscN3ysRfTT5iHSl2pTOIhvMF6dCd-elm7L7g';
+  // Spots Google often can't find by name go straight to our pin. Businesses
+  // keep their own map link, so Google shows their name.
+  function outdoor(i) { return /^(Parks & Playgrounds|Outdoor Rinks|Trails|Spray Parks|Skate Parks|Winter|Lakes|Cemeteries)$/i.test(i.category || i.cat || '') || /\b(rink|skating|playground|trail)\b/i.test(i.title || i.name || ''); }
+  function dest(i) {
+    var lat = parseFloat(i.lat), lng = parseFloat(i.lng);
+    return outdoor(i) && !i.openCard && isFinite(lat) && isFinite(lng) ? 'https://www.google.com/maps/dir/?api=1&destination=' + lat + ',' + lng : '';
+  }
+  // Is there a pin for it on our map?
+  var MAPPED = ['Fine Dining','Restaurants','Cafés','Fast Food','Pizza & Donair','Bars & Nightlife','MacDonald Island Park','Family Fun','Theatres','Museums','Festivals','Parks & Playgrounds','Spray Parks','Skate Parks','Outdoor Rinks','Lakes','Lakes & Outfitters','Trails','Winter','Golf','Provincial Parks','Campgrounds','Sporting Goods','Gifts & Flowers','Art & Galleries','Grocery Stores','Gas Stations','Convenience Stores','Pharmacies','Banks & ATMs','Hospital & Health','Schools','Hotels & Stays','Air Travel','Taxis'];
+  function onMap(i) { return !!(parseFloat(i.lat) && parseFloat(i.lng)) && !i.noPin && MAPPED.indexOf(i.category) > -1; }
   function text(i) { return (i.location || '') + ' | ' + (i.title || i.name || ''); }
   // Add a mall here and every listing with its name or address joins it.
   var hubs = [
@@ -105,5 +115,5 @@ window.DIR = (function () {
     t.style.cssText = 'position:absolute;top:-8px;right:-8px;min-width:18px;height:18px;border-radius:9px;background:#f2b134;color:#101a3a;font:bold 12px/18px Georgia,serif;text-align:center;transform:rotate(0);padding:0 3px';
     el.appendChild(t);
   }
-  return { hubs: hubs, hubOf: hubOf, group: group, open: open, badge: badge };
+  return { outdoor: outdoor, dest: dest, onMap: onMap, hubs: hubs, hubOf: hubOf, group: group, open: open, badge: badge };
 })();

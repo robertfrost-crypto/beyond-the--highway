@@ -123,7 +123,7 @@ function openFull(i){
     '<div class="body"><span class="badge">'+badge+'</span><h2>'+esc(i.title)+'</h2><div class="sub">'+esc(i.category)+(c.address?' &middot; '+esc(c.address):'')+'</div>'+
     (c.tagline?'<p><i>'+esc(c.tagline)+'</i></p>':'')+(c.hours?'<div class="sub">🕒 '+esc(c.hours)+'</div>':'')+(c.hoursNote?'<div class="sub">'+esc(c.hoursNote)+'</div>':'')+
     '<div class="btns">'+btn(link(c.bookUrl||i.bookUrl),c.bookLabel||'Book now')+btn(ph?'tel:'+ph.replace(/[^0-9+]/g,''):'','Call')+btn(c.email||i.email?'mailto:'+(c.email||i.email):'','Email')+
-    btn('https://www.google.com/maps/dir/?api=1&destination='+(c.address?encodeURIComponent(c.address+' Fort McMurray AB'):(+i.lat)+','+(+i.lng)),i.openCard?'Directions to office':'Directions')+btn(link(c.website||i.website),'Website')+'</div>'+
+    btn(c.address&&!DIR.dest(i)?'https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(c.address+' Fort McMurray AB'):DIR.dest(i)||(!i.openCard&&i.map)||'https://www.google.com/maps/dir/?api=1&destination='+(+i.lat)+','+(+i.lng),i.openCard?'Directions to office':'Directions')+btn(link(c.website||i.website),'Website')+'</div>'+
     (about?'<h3>About this place</h3><p>'+esc(about)+'</p>':'')+
     (i.hiddenGem&&c.gemStory?'<h3>The story</h3>'+(c.gemBy?'<div class="sub">Story by '+esc(c.gemBy)+'</div>':'')+'<p>'+esc(c.gemStory)+'</p>':'')+'</div>';
   $('full').style.display='block';$('full').scrollTop=0;

@@ -588,7 +588,7 @@ function transformItems(raw, onNowVenues) {
       lng: item.lng,
       lat: item.lat,
       desc: lineup || item.summary || '',
-      mapUrl: item.map || null,
+      mapUrl: window.DIR.dest(item) || item.map || null,
       location: item.location || '', phone: item.phone || '', website: item.website || '',
       location: item.location || '', phone: item.phone || '', website: item.website || '',
       isOnNowVenue: isOnNowVenue,
@@ -621,7 +621,7 @@ function transformMapLocations(raw, onNowVenues) {
       lng: item.lng,
       lat: item.lat,
       desc: lineup || item.summary || '',
-      mapUrl: item.map || null,
+      mapUrl: window.DIR.dest(item) || item.map || null,
       image: item.image || null,
       audio: item.audio || null,
       mapOnly: true,
@@ -862,7 +862,9 @@ map.addControl(geolocate, 'bottom-right');
 // delay (not tied to the map's style-load event) since the control itself
 // is ready as soon as it's added, and waiting on 'load' was sometimes
 // delaying or missing the prompt.
-setTimeout(() => geolocate.trigger(), 300);
+// Opened from "Show on map": stay on that place instead of jumping to the person.
+const SHOW_PIN = new URLSearchParams(location.search).get('pin');
+if (!SHOW_PIN) setTimeout(() => geolocate.trigger(), 300);
 
 geolocate.on('error', (err) => {
   console.warn('Geolocation prompt failed or was denied:', err);
@@ -892,6 +894,12 @@ async function initPlaces() {
     places = [];
   }
   buildPins();
+  const shown = SHOW_PIN && places.find(p => p.name === SHOW_PIN);
+  if (shown) {
+    const hub = window.DIR.hubOf(shown);
+    map.jumpTo({ center: hub ? hub.ll : [+shown.lng, +shown.lat], zoom: 16 });
+    if (shown.full) showFullCard(shown.full); else showCard(shown);
+  }
   document.getElementById('note').textContent =
     places.length
       ? 'Tap a section to narrow the map. Tap a pin to preview the card.'
