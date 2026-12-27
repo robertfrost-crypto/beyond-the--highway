@@ -56,6 +56,13 @@ async function geocodeItem(item) {
     return { skipped: false, status: 'unmatched' };
   }
 
+  // A name Google can't find tends to come back as an office or the town itself
+  // (9924 Biggs Ave, the tourism office, collected three listings that way).
+  if (!hasRealAddress && (/9924 Biggs|^Fort McMurray, AB( T9[HJK] ?\w{3})?(, Canada)?$/i.test(place.formattedAddress || '') ||
+      (Math.abs(place.location.latitude - 56.726214) < 0.0004 && Math.abs(place.location.longitude + 111.383263) < 0.0006))) {
+    return { skipped: false, status: 'unmatched' };
+  }
+
   // Confidence: high if we searched on a real street address (Google is
   // matching a known address, not guessing from a name). Lower confidence
   // when we only had the business name + generic city to go on, since that
