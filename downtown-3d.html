@@ -33,7 +33,7 @@ html,body,#map{margin:0;height:100%;width:100%}body{font-family:Georgia,serif;co
 </style></head><body>
 <div id="map"></div>
 <script src="remote.js"></script>
-<script src="mac-island.js"></script>
+<script src="place-directory.js"></script>
 <div id="full" role="dialog" aria-modal="true"><button id="close" type="button" aria-label="Close">×</button><div class="sheet" id="sheet"></div></div>
 <div class="panel"><div id="info">Loading the town...</div><div class="row"><button id="walk" disabled>Walk with Nomad</button><button id="spin">Turn the view</button><button id="top">Flat / 3D</button></div><div class="row" style="margin-top:8px"><button id="grp">Group pins</button><button id="town">Whole town</button><button id="dt">Downtown</button></div><div class="row" style="margin-top:8px"><button id="explore">Explore with Nomad</button><button onclick="openRemote()">Remote Adventures</button></div><div class="row" style="margin-top:8px"><button id="rec">Record my path</button><button id="clr">Clear my path</button></div></div>
 <script>
@@ -82,9 +82,10 @@ var marks=[],grouped=false;
 function mk(el,ll,opt){opt=opt||{};opt.element=el;return new mapboxgl.Marker(opt).setLngLat(ll)}
 function pinEl(i){var el=document.createElement('div');el.innerHTML='<div class="pin"><span>'+icon(i.category)+'</span></div>';return el}
 // One pin per spot. "+" means one business with several things to do, a number means several places.
-function openMacGroup(g){MAC.open(g.items,function(i){$("macSheet").remove();openFull(i)},function(i){return paid(i)||i.openCard})}
+function isDir(g){return !!g.hub||businesses(g.items).length>1}
+function openDir(g){DIR.open(g,openFull,function(i){return paid(i)||i.openCard})}
 function addPin(g){
-  if(g.mac){var me=document.createElement('div');me.innerHTML='<div class="pin"><span>🏝️</span></div>';me.addEventListener('click',function(e){e.stopPropagation();openMacGroup(g)});marks.push(mk(me,g.ll,{anchor:'bottom'}).addTo(map));return}
+  if(isDir(g)){var de=pinEl(g.items[0]),n=businesses(g.items).length;if(g.hub)de.firstChild.firstChild.textContent=g.hub.icon;if(n>1){var t=document.createElement('em');t.className='more';t.textContent=n;de.firstChild.classList.add('multi');de.appendChild(t)}de.addEventListener('click',function(e){e.stopPropagation();openDir(g)});marks.push(mk(de,g.ll,{anchor:'bottom'}).addTo(map));return}
   var b=businesses(g.items),top=g.items.slice().sort(function(x,y){return rank(x)-rank(y)})[0],el=pinEl(top);
   if(g.items.length>1){var tag=document.createElement('em');tag.className='more';tag.textContent=b.length>1?b.length:'+';el.firstChild.classList.add('multi');el.appendChild(tag)}
   if(g.items.length===1&&top.openCard){el.addEventListener('click',function(e){e.stopPropagation();openFull(top)});marks.push(mk(el,g.ll,{anchor:'bottom'}).addTo(map));return}
@@ -149,8 +150,8 @@ var data=fetch(SB+'/rest/v1/bth_content?key=eq.places_items&select=data',{header
   return addGems();
 }).then(function(){
   groups=[];places.forEach(function(i,n){i._n=n;var ll=[+i.lng,+i.lat];
-    if(MAC.has(i)){var mg=groups.filter(function(g){return g.mac})[0];if(mg)mg.items.push(i);else groups.push({ll:MAC.ll,mac:true,items:[i]});return}
-    var g=groups.filter(function(g){if(g.mac)return false;var m=d(g.ll,ll);return m<12||(m<60&&g.items.some(function(j){return sameBiz(i,j)}))})[0];
+    var h=DIR.hubOf(i);if(h){var hg=groups.filter(function(g){return g.hub===h})[0];if(hg)hg.items.push(i);else groups.push({ll:h.ll,hub:h,items:[i]});return}
+    var g=groups.filter(function(g){if(g.hub)return false;var m=d(g.ll,ll);return m<12||(m<60&&g.items.some(function(j){return sameBiz(i,j)}))})[0];
     if(g)g.items.push(i);else groups.push({ll:ll,items:[i]})});
 });
 map.on('load',function(){
@@ -161,7 +162,7 @@ map.on('load',function(){
   map.on('moveend',function(){if(grouped&&!walking)addPins();map.once('idle',paintKnown)});
   map.on('click','bld',function(e){
     var g=known[e.features[0].id];
-    if(g&&g.mac){openMacGroup(g);return}
+    if(g&&isDir(g)){openDir(g);return}
     new mapboxgl.Popup({closeButton:false,maxWidth:'250px'}).setLngLat(e.lngLat).setHTML(g?popHTML(g):'<div class="pop"><b>Not named yet</b><small>This building fills in as the listings grow.</small></div>').addTo(map);
   });
 });

@@ -18,9 +18,9 @@
   function init(h, o){
     o = o || {};
     var items = [], R = o.radius || 1000, map = null, markers = [], mapOpen = false;
-    function loadMac(cb){ if(window.MAC) return cb(); var m = document.createElement('script'); m.src = 'mac-island.js'; m.onload = m.onerror = function(){ cb(); }; document.head.appendChild(m); }
-    function load(cb){ if(window.mapboxgl) return loadMac(cb); var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://api.mapbox.com/mapbox-gl-js/v3.7.0/mapbox-gl.css'; document.head.appendChild(l); var sc = document.createElement('script'); sc.src = 'https://api.mapbox.com/mapbox-gl-js/v3.7.0/mapbox-gl.js'; sc.onload = function(){ loadMac(cb); }; document.head.appendChild(sc); }
-    function near(){ var out = []; NB_GROUPS.forEach(function(g){ var rows = items.filter(function(i){ return g[1].indexOf(i.category) > -1 && i.lat && i.lng; }).map(function(i){ return { t: i.title, cat: i.category, ic: NB_ICON[i.category] || '\ud83d\udccd', lat: +i.lat, lng: +i.lng, d: dist(h.lat, h.lng, +i.lat, +i.lng), c: g[2] }; }).filter(function(r){ return r.d <= R; }).sort(function(a, b){ return a.d - b.d; }); if(rows.length) out.push({ name: g[0], rows: rows, c: g[2] }); }); return out; }
+    function loadDir(cb){ if(window.DIR) return cb(); var m = document.createElement('script'); m.src = 'place-directory.js'; m.onload = m.onerror = function(){ cb(); }; document.head.appendChild(m); }
+    function load(cb){ if(window.mapboxgl) return loadDir(cb); var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://api.mapbox.com/mapbox-gl-js/v3.7.0/mapbox-gl.css'; document.head.appendChild(l); var sc = document.createElement('script'); sc.src = 'https://api.mapbox.com/mapbox-gl-js/v3.7.0/mapbox-gl.js'; sc.onload = function(){ loadDir(cb); }; document.head.appendChild(sc); }
+    function near(){ var out = []; NB_GROUPS.forEach(function(g){ var rows = items.filter(function(i){ return g[1].indexOf(i.category) > -1 && i.lat && i.lng; }).map(function(i){ return { item: i, t: i.title, cat: i.category, ic: NB_ICON[i.category] || '\ud83d\udccd', lat: +i.lat, lng: +i.lng, d: dist(h.lat, h.lng, +i.lat, +i.lng), c: g[2] }; }).filter(function(r){ return r.d <= R; }).sort(function(a, b){ return a.d - b.d; }); if(rows.length) out.push({ name: g[0], rows: rows, c: g[2] }); }); return out; }
     function fmt(m){ return m < 950 ? Math.round(m / 10) * 10 + ' m' : (m / 1000).toFixed(1) + ' km'; }
     function pin(ic, col, big){ var w = document.createElement('div'); var p = document.createElement('div'); p.className = 'nbpin' + (big ? ' big' : ''); p.style.background = col; p.innerHTML = '<span>' + ic + '</span>'; w.appendChild(p); return w; }
     function pickRow(r){
@@ -38,18 +38,25 @@
         markers.forEach(function(m){ m.remove(); }); markers = [];
         var b = new mapboxgl.LngLatBounds([h.lng, h.lat], [h.lng, h.lat]), target = null;
         markers.push(new mapboxgl.Marker({ element: pin(o.homeIcon || '\ud83c\udfe0', '#111', true), anchor: 'bottom' }).setLngLat([h.lng, h.lat]).setPopup(new mapboxgl.Popup({ offset: 34 }).setHTML('<b>' + esc(o.homeText || 'This home') + '</b>')).addTo(map));
-        // MacDonald Island gets one pin that opens its directory.
-        var MAC = window.MAC, island = MAC ? items.filter(function(i){ return MAC.has(i); }) : [], onIsland = false, macTarget = false;
-        groups.forEach(function(g){ g.rows.forEach(function(r){
-          if(island.length && MAC.has(r)){ onIsland = true; if(focus === r) macTarget = true; return; }
-          var pop = new mapboxgl.Popup({ offset: 30, maxWidth: '240px' }).setHTML('<div class="nbpop"><b>' + esc(r.t) + '</b><span>' + esc(r.cat) + ' &middot; ' + fmt(r.d) + ' away</span><a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=' + r.lat + ',' + r.lng + '">Directions</a></div>');
-          var pe = pin(r.ic, r.c, focus === r); pe.addEventListener('click', function(){ pickRow(r); }); var m = new mapboxgl.Marker({ element: pe, anchor: 'bottom' }).setLngLat([r.lng, r.lat]).setPopup(pop).addTo(map); markers.push(m); b.extend([r.lng, r.lat]); if(focus === r) target = m; }); });
-        if(island.length && (onIsland || (groups.length > 1 && dist(h.lat, h.lng, MAC.ll[1], MAC.ll[0]) <= R))){
-          var mp = pin('\ud83c\udfdd\ufe0f', '#35c07a', macTarget); mp.title = 'MacDonald Island Park'; mp.addEventListener('click', function(){ MAC.open(island); });
-          markers.push(new mapboxgl.Marker({ element: mp, anchor: 'bottom' }).setLngLat(MAC.ll).addTo(map)); b.extend(MAC.ll);
-        }
+        // Malls, MacDonald Island and shared buildings get one pin with a directory.
+        var DIR = window.DIR, rows = [], dirTarget = null;
+        groups.forEach(function(g){ rows = rows.concat(g.rows); });
+        function place(r, pop){ var pe = pin(r.ic, r.c, focus === r); pe.addEventListener('click', function(){ pickRow(r); }); var m = new mapboxgl.Marker({ element: pe, anchor: 'bottom' }).setLngLat([r.lng, r.lat]).setPopup(pop).addTo(map); markers.push(m); b.extend([r.lng, r.lat]); if(focus === r) target = m; }
+        var spots = DIR ? DIR.group(rows.map(function(r){ return r.item; })) : rows.map(function(r){ return { items: [r.item], count: 1 }; });
+        if(DIR && groups.length > 1) DIR.hubs.forEach(function(k){ if(!spots.some(function(s){ return s.hub === k; }) && dist(h.lat, h.lng, k.ll[1], k.ll[0]) <= R && items.some(k.has)) spots.push({ hub: k, ll: k.ll, items: [] }); });
+        spots.forEach(function(s){
+          var mine = rows.filter(function(r){ return s.items.indexOf(r.item) > -1; });
+          if(s.hub) s.items = items.filter(s.hub.has);
+          if(!s.hub && s.count < 2){ var r = mine[0]; place(r, new mapboxgl.Popup({ offset: 30, maxWidth: '240px' }).setHTML('<div class="nbpop"><b>' + esc(r.t) + '</b><span>' + esc(r.cat) + ' &middot; ' + fmt(r.d) + ' away</span><a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=' + r.lat + ',' + r.lng + '">Directions</a></div>')); return; }
+          var lead = mine[0], el = pin(s.hub ? s.hub.icon : lead.ic, lead ? lead.c : '#35c07a', focus && mine.indexOf(focus) > -1);
+          DIR.badge(el.firstChild, DIR.group(s.items)[0].count);
+          if(s.hub) el.title = s.hub.name;
+          el.addEventListener('click', function(){ DIR.open(s); });
+          markers.push(new mapboxgl.Marker({ element: el, anchor: 'bottom' }).setLngLat(s.ll).addTo(map)); b.extend(s.ll);
+          if(focus && mine.indexOf(focus) > -1) dirTarget = s;
+        });
         map.resize();
-        if(macTarget){ map.flyTo({ center: MAC.ll, zoom: 16, duration: 700 }); MAC.open(island); }
+        if(dirTarget){ map.flyTo({ center: dirTarget.ll, zoom: 16, duration: 700 }); DIR.open(dirTarget); }
         else if(target){ map.flyTo({ center: [focus.lng, focus.lat], zoom: 16, duration: 700 }); target.togglePopup(); }
         else map.fitBounds(b, { padding: 50, maxZoom: 16, duration: 600 });
         mapEl.scrollIntoView({ behavior: 'smooth', block: 'center' });

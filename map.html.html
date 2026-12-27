@@ -386,7 +386,7 @@
 
 <div id="map"></div>
 <script src="remote.js"></script>
-<script src="mac-island.js"></script>
+<script src="place-directory.js"></script>
 
 <div class="chipRow sections" id="sectionChips"></div>
 <div class="chipRow subcats" id="subcatChips"></div>
@@ -591,6 +591,8 @@ function transformItems(raw, onNowVenues) {
       lat: item.lat,
       desc: lineup || item.summary || '',
       mapUrl: item.map || null,
+      location: item.location || '', phone: item.phone || '', website: item.website || '',
+      location: item.location || '', phone: item.phone || '', website: item.website || '',
       isOnNowVenue: isOnNowVenue,
       onNowUrl: isOnNowVenue ? 'onnow.html' : null,
       notify: !!item.notify,
@@ -674,44 +676,25 @@ document.getElementById('cardGo').addEventListener('click', () => {
 let map; // set after init below
 
 function buildPins() {
-  const alreadyBuilt = new Set(markers.map(m => m.id));
-  buildMacPin();
-  places.forEach(p => {
-    if (alreadyBuilt.has(p.id) || window.MAC.has(p)) return;
-    try {
-      const sec = sectionOf(p.section);
-      if (!sec) {
-        console.warn('Skipping pin — unknown section for category:', p.cat, p.name);
-        return;
-      }
-      const el = document.createElement('div');
-      el.className = 'pin';
-      el.style.background = sec.color;
-      el.innerHTML = '<span>' + p.icon + '</span>';
-      el.addEventListener('click', () => showCard(p));
-      const marker = new mapboxgl.Marker({ element: el, anchor: 'bottom' })
-        .setLngLat([p.lng, p.lat])
-        .addTo(map);
-      markers.push({ id: p.id, marker, section: p.section, extraSection: p.isOnNowVenue ? 'onnow' : null, cat: p.cat, el });
-    } catch (err) {
-      console.error('Failed to build pin for', p && p.name, err);
-    }
+  if (markers.length) return;
+  window.DIR.group(places.filter(p => sectionOf(p.section))).forEach((g, n) => {
+    try { buildGroupPin(g, n); } catch (err) { console.error('Failed to build pin for', g.items[0].name, err); }
   });
 }
 
-// One pin for MacDonald Island; it stays visible while any place there
-// matches the section being viewed.
-function buildMacPin() {
-  const here = places.filter(p => window.MAC.has(p));
-  if (!here.length || markers.some(m => m.id === 'mac-island')) return;
+// One pin for each mall, venue or shared building. It stays visible while any
+// place inside matches the section being viewed.
+function buildGroupPin(g, n) {
+  const sec = sectionOf(g.items[0].section);
   const el = document.createElement('div');
   el.className = 'pin';
-  el.style.background = sectionOf('family').color;
-  el.innerHTML = '<span>🏝️</span>';
-  el.title = 'MacDonald Island Park';
-  el.addEventListener('click', () => window.MAC.open(here));
-  const marker = new mapboxgl.Marker({ element: el, anchor: 'bottom' }).setLngLat(window.MAC.ll).addTo(map);
-  markers.push({ id: 'mac-island', marker, el, members: here.map(p => ({ section: p.section, extraSection: p.isOnNowVenue ? 'onnow' : null, cat: p.cat })) });
+  el.style.background = g.hub && g.hub.name === 'MacDonald Island Park' ? sectionOf('family').color : sec.color;
+  el.innerHTML = '<span>' + (g.hub ? g.hub.icon : g.items[0].icon) + '</span>';
+  if (g.count > 1) window.DIR.badge(el, g.count);
+  if (g.hub) el.title = g.hub.name;
+  el.addEventListener('click', () => (g.hub || g.count > 1) ? window.DIR.open(g) : showCard(g.items[0]));
+  const marker = new mapboxgl.Marker({ element: el, anchor: 'bottom' }).setLngLat(g.ll).addTo(map);
+  markers.push({ id: 'spot-' + n, marker, el, members: g.items.map(p => ({ section: p.section, extraSection: p.isOnNowVenue ? 'onnow' : null, cat: p.cat })) });
 }
 
 /* ---- Two-step section/subcategory nav ---- */
