@@ -41,7 +41,7 @@
         // Malls, MacDonald Island and shared buildings get one pin with a directory.
         var DIR = window.DIR, rows = [], dirTarget = null;
         groups.forEach(function(g){ rows = rows.concat(g.rows); });
-        function place(r, pop){ var pe = pin(r.ic, r.c, focus === r); pe.addEventListener('click', function(){ pickRow(r); }); var m = new mapboxgl.Marker({ element: pe, anchor: 'bottom' }).setLngLat([r.lng, r.lat]).setPopup(pop).addTo(map); markers.push(m); b.extend([r.lng, r.lat]); if(focus === r) target = m; }
+        function place(r, pop){ var pe = pin(r.ic, r.c, focus === r); if(DIR) DIR.featured(pe.firstChild, [r.item]); pe.addEventListener('click', function(){ pickRow(r); }); var m = new mapboxgl.Marker({ element: pe, anchor: 'bottom' }).setLngLat([r.lng, r.lat]).setPopup(pop).addTo(map); markers.push(m); b.extend([r.lng, r.lat]); if(focus === r) target = m; }
         var spots = DIR ? DIR.group(rows.map(function(r){ return r.item; })) : rows.map(function(r){ return { items: [r.item], count: 1 }; });
         if(DIR && groups.length > 1) DIR.hubs.forEach(function(k){ if(!spots.some(function(s){ return s.hub === k; }) && dist(h.lat, h.lng, k.ll[1], k.ll[0]) <= R && items.some(k.has)) spots.push({ hub: k, ll: k.ll, items: [] }); });
         spots.forEach(function(s){
@@ -50,6 +50,7 @@
           if(!s.hub && s.count < 2){ var r = mine[0]; place(r, new mapboxgl.Popup({ offset: 30, maxWidth: '240px' }).setHTML('<div class="nbpop"><b>' + esc(r.t) + '</b><span>' + esc(r.cat) + ' &middot; ' + fmt(r.d) + ' away</span><a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=' + r.lat + ',' + r.lng + '">Directions</a></div>')); return; }
           var lead = mine[0], el = pin(s.hub ? s.hub.icon : lead.ic, lead ? lead.c : '#35c07a', focus && mine.indexOf(focus) > -1);
           DIR.badge(el.firstChild, DIR.group(s.items)[0].count);
+          DIR.featured(el.firstChild, s.items);
           if(s.hub) el.title = s.hub.name;
           el.addEventListener('click', function(){ DIR.open(s); });
           markers.push(new mapboxgl.Marker({ element: el, anchor: 'bottom' }).setLngLat(s.ll).addTo(map)); b.extend(s.ll);
