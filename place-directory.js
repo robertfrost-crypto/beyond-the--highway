@@ -20,6 +20,7 @@ window.DIR = (function () {
       var lat = parseFloat(i.lat), lng = parseFloat(i.lng);
       return lat > 56.7358 && lat < 56.7392 && lng > -111.3855 && lng < -111.3805;
     } },
+    { name: 'Keyano College', address: '8115 Franklin Avenue', icon: '🎭', ll: [-111.3498382, 56.7127723], has: function (i) { return /keyano/i.test(text(i)); } },
     { name: 'Peter Pond Mall', address: '9713 Hardin Street', icon: '🛍️', ll: [-111.3795, 56.7247], has: function (i) { return /peter pond (mall|shopping)|9713 hardin/i.test(text(i)); } },
     { name: 'River City Centre', address: '8600 Franklin Avenue', icon: '🛍️', ll: [-111.3610, 56.7204], has: function (i) { return /river city (centre|center|mall)|8600 franklin/i.test(text(i)); } }
   ];
@@ -70,7 +71,7 @@ window.DIR = (function () {
       var c = o.cats.join(' ');
       if (/Dining|Restaurants|Caf|Fast Food|Pizza|Bars/.test(c)) return 'Food & Drink';
       if (/Festivals/.test(c)) return 'Events';
-      return !c || /Family|Museums|Parks|Rinks|Theatres|Trails|Golf|Winter|Hidden Gem/.test(c) ? 'Things to Do' : 'Shops & Services';
+      return !c || /Family|Museums|Parks|Rinks|Theatres|Trails|Golf|Winter|Galleries|Hidden Gem/.test(c) ? 'Things to Do' : 'Shops & Services';
     }
     return ['Things to Do', 'Food & Drink', 'Shops & Services', 'Events'].map(function (g) {
       var list = out.filter(function (o) { return heading(o) === g; });
