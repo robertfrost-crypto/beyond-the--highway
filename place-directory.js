@@ -43,8 +43,16 @@ window.DIR = (function () {
     return out;
   }
   // A short heading for a building: the address they share, if they do.
+  // A gold glow for any spot with a Top Pick, Featured or Hidden Gem listing.
+  function featured(el, items) {
+    if (!items.some(function (i) { return i && (i.tier === 'Top Pick' || i.tier === 'Featured' || i.hiddenGem); })) return;
+    el.style.border = '3px solid #ffc61a';
+    el.style.boxShadow = '0 0 0 3px rgba(255,198,26,.55),0 0 14px 6px rgba(255,190,20,.85)';
+  }
   function info(g) {
     if (g.hub) return g.hub;
+    // One business listed under several headings.
+    if (g.count === 1) { var one = g.items[0]; return { name: one.title || one.name, address: /\d/.test(one.location || '') ? one.location : '', ll: g.ll, link: dest(one) || one.mapUrl || one.map }; }
     var a = g.items.map(function (i) { return /\d/.test(i.location || '') ? i.location : ''; }).filter(Boolean)[0];
     return { name: 'At this address', address: a || '', ll: g.ll };
   }
@@ -89,7 +97,7 @@ window.DIR = (function () {
     box.style.cssText = 'position:fixed;inset:0;z-index:9000;overflow:auto;-webkit-overflow-scrolling:touch;background:#fffdf5;color:#101a3a;box-shadow:inset 0 0 40px rgba(242,177,52,.45);font-family:Georgia,serif';
     box.innerHTML = '<button type="button" aria-label="Close" style="position:fixed;top:calc(10px + env(safe-area-inset-top));right:12px;width:42px;height:42px;border-radius:50%;border:1.5px solid #101a3a;background:#fffdf5;color:#101a3a;font-size:24px;line-height:1">&times;</button>' +
       '<div style="max-width:560px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) 16px 40px"><h2 style="margin:0 56px 4px 0">' + esc(at.name) + '</h2><div style="color:#555">' + esc(at.address) + '</div>' +
-      '<a style="' + LINK + '" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=' + at.ll[1] + ',' + at.ll[0] + '">Directions</a><div id="dirList">' + body(items, onDetails, canDetail) + '</div></div>';
+      '<a style="' + LINK + '" target="_blank" rel="noopener" href="' + esc(at.link || 'https://www.google.com/maps/dir/?api=1&destination=' + at.ll[1] + ',' + at.ll[0]) + '">Directions</a><div id="dirList">' + body(items, onDetails, canDetail) + '</div></div>';
     box.firstChild.onclick = function () { box.remove(); };
     box.addEventListener('click', function (e) {
       var b = e.target.closest('button[data-n]');
@@ -115,5 +123,5 @@ window.DIR = (function () {
     t.style.cssText = 'position:absolute;top:-8px;right:-8px;min-width:18px;height:18px;border-radius:9px;background:#f2b134;color:#101a3a;font:bold 12px/18px Georgia,serif;text-align:center;transform:rotate(0);padding:0 3px';
     el.appendChild(t);
   }
-  return { outdoor: outdoor, dest: dest, onMap: onMap, hubs: hubs, hubOf: hubOf, group: group, open: open, badge: badge };
+  return { outdoor: outdoor, dest: dest, onMap: onMap, hubs: hubs, hubOf: hubOf, group: group, open: open, badge: badge, featured: featured };
 })();

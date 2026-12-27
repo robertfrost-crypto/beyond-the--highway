@@ -46,6 +46,11 @@ function d(a,b){var x=(b[0]-a[0])*61100,y=(b[1]-a[1])*111320;return Math.sqrt(x*
 function st(i){var r=res[id(i)];return r&&r.s!==undefined?r.s:(i.photo_confirmed?'yes':'')}
 var ICONS={'Fast Food':'🍔','Restaurants':'🍽️','Fine Dining':'🍷','Cafés':'☕','Pizza & Donair':'🍕','Bars & Nightlife':'🍸','Schools':'🏫','Parks & Playgrounds':'🛝','Hotels & Stays':'🛏️','MacDonald Island Park':'🏟️','Winter':'❄️','Handcrafted & Home Based Businesses':'🧶','Festivals':'🎪','Lakes':'🌊','Lakes & Outfitters':'🎣','Outdoor Rinks':'⛸️','Grocery Stores':'🛒','Spray Parks':'💦','Gas Stations':'⛽','Provincial Parks':'🌲','Gifts & Flowers':'💐','Realtors':'🏠','Banks & ATMs':'🏦','Museums':'🏛️','Trails':'🥾','Taxis':'🚕','Sporting Goods':'🏒','Golf':'⛳','Family Fun':'🎳','Air Travel':'✈️','Campgrounds':'🏕️','Clothing & Boutiques':'👗','Pharmacies':'💊','Skate Parks':'🛹','Theatres':'🎭','Art & Galleries':'🎨','Convenience Stores':'🏪','Hospital & Health':'🏥','Trophies & Engraving':'🏆'};
 function icon(i){return ICONS[i.category]||'📍'}
+// One business listed under several headings is one card and one pin here.
+// Checks are saved by name and spot, so confirming it covers every heading.
+function oneEach(list){var seen={},out=[];list.forEach(function(i){var k=has(i)?id(i):null,f=k&&seen[k];
+  if(!f){f={};for(var p in i)f[p]=i[p];f.cats=i.category||'';out.push(f);if(k)seen[k]=f;return}
+  if(f.cats.indexOf(i.category)<0)f.cats+=' · '+i.category;if(i.photo_confirmed)f.photo_confirmed=i.photo_confirmed;f.phone=f.phone||i.phone;f.website=f.website||i.website;if(i.geo_confidence==='needs_review')f.geo_confidence='needs_review'});return out}
 var map=null;
 try{map=new mapboxgl.Map({container:'map',style:'mapbox://styles/mapbox/streets-v12',center:[-111.3805,56.7265],zoom:12});
 var geo=new mapboxgl.GeolocateControl({positionOptions:{enableHighAccuracy:true},trackUserLocation:true});
@@ -54,7 +59,7 @@ function match(i){if(filter==='all')return true;if(filter==='review')return i.ge
 function count(){var y=0,n=0;all.forEach(function(i){if(st(i)==='yes')y++;else if(st(i)==='no')n++});
   $('count').innerHTML='<b>'+shown.length+'</b> showing. '+y+' confirmed, '+n+' not there.'+(saveOk?'':' <b>This browser is not saving. Send results before closing.</b>')}
 function card(i){var k=id(i),r=res[k]||{},n=all.indexOf(i);
-  return '<div class="card'+(sel===n?' sel':'')+'" id="c'+n+'" data-n="'+n+'"><b>'+icon(i)+' '+esc(i.title)+'</b><small>'+esc(i.category)+(i.phone?' &middot; '+esc(i.phone):'')+(me&&has(i)?' &middot; '+(d(me,[+i.lng,+i.lat])/1000).toFixed(1)+' km':'')+(has(i)?'':' &middot; no pin yet')+(i.photo_confirmed?' &middot; seen in your photo':i.geo_confidence==='needs_review'?' &middot; unconfirmed':'')+(i.tempClosed?' &middot; marked temporarily closed':'')+'</small>'+
+  return '<div class="card'+(sel===n?' sel':'')+'" id="c'+n+'" data-n="'+n+'"><b>'+icon(i)+' '+esc(i.title)+'</b><small>'+esc(i.cats||i.category)+(i.phone?' &middot; '+esc(i.phone):'')+(me&&has(i)?' &middot; '+(d(me,[+i.lng,+i.lat])/1000).toFixed(1)+' km':'')+(has(i)?'':' &middot; no pin yet')+(i.photo_confirmed?' &middot; seen in your photo':i.geo_confidence==='needs_review'?' &middot; unconfirmed':'')+(i.tempClosed?' &middot; marked temporarily closed':'')+'</small>'+
   '<div class="row"><button class="yes'+(st(i)==='yes'?' on':'')+'">✓ Confirmed</button><button class="no'+(r.s==='no'?' on':'')+'">✗ Not there</button><button class="fix'+(r.at?' on':'')+'">'+(r.at?'Undo pin move':'Pin is here')+'</button></div>'+
   '<input placeholder="Note" value="'+esc(r.note||'')+'"></div>'}
 function dot(i){var n=all.indexOf(i),m=marks[n];if(!m)return;var c=m.getElement().classList;
@@ -103,7 +108,7 @@ $('send').onclick=function(){var t=report();if(!t){alert('Nothing checked yet.')
   function copy(){navigator.clipboard.writeText(t).then(function(){alert('Copied. Paste it into your chat with Claude.')},function(){prompt('Copy this and paste it to Claude:',t)})}
   if(navigator.share)navigator.share({text:t}).catch(function(e){if(!e||e.name!=='AbortError')copy()});else copy()};
 fetch(SB+'/rest/v1/bth_content?key=eq.places_items&select=data',{headers:{apikey:KEY,Authorization:'Bearer '+KEY}}).then(function(r){return r.json()}).then(function(a){
-  all=((a[0]&&a[0].data)||[]).filter(function(i){return i&&i.title&&!/^(Realtors|Trophies)/i.test(i.category||'')});draw();
+  all=oneEach(((a[0]&&a[0].data)||[]).filter(function(i){return i&&i.title&&!/^(Realtors|Trophies)/i.test(i.category||'')}));draw();
 }).catch(function(){$('count').textContent='Your listings did not load. Reload to try again.'});
 // Same screen-awake setting as Family Adventure Builder.
 // Keep the screen awake while this page is open — the main reason someone's
