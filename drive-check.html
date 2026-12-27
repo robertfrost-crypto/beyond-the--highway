@@ -30,6 +30,7 @@ button{font:bold 14px Georgia,serif;color:#101a3a;background:#fff;border:1.5px s
 <div class="row" style="margin-top:6px"><button id="near">Nearest to me</button><button id="hide">Hide checked</button><button id="send">Send results</button></div>
 <div style="font-size:12px;color:#555;margin-top:6px">To move a pin: tap it so it gets bigger, then drag it.</div></div>
 <div id="list"></div>
+<script src="mac-island.js"></script>
 <script>
 mapboxgl.accessToken='pk.eyJ1IjoiYmV5b25kdGhlaHd5IiwiYSI6ImNtczkwOXh0azBqbmsyeHB4NHNqanA1dG8ifQ.-kQIDXdfDz9OYH-J-nhvIA';
 var SB='https://ceipylnjdidjqidamkpw.supabase.co',KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNlaXB5bG5qZGlkanFpZGFta3B3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODMyOTQ1MjAsImV4cCI6MjA5ODg3MDUyMH0.TGZYRcjscN3ysRfTT5iHSl2pTOIhvMF6dCd-elm7L7g',STORE='bth_drive_check';
@@ -67,7 +68,9 @@ function draw(){
   else shown.sort(function(a,b){return String(a.title).localeCompare(String(b.title))});
   $('list').innerHTML=shown.map(card).join('');
   Object.keys(marks).forEach(function(n){marks[n].remove()});marks={};
-  if(map)shown.forEach(function(i){if(!has(i))return;var n=all.indexOf(i),el=document.createElement('div');el.className='dot';el.innerHTML=icon(i)+'<s>'+esc(i.title)+'</s>';
+  var mac=shown.filter(function(i){return has(i)&&MAC.has(i)});
+  if(map&&mac.length){var me2=document.createElement('div');me2.className='dot';me2.innerHTML='🏝️<s>MacDonald Island Park</s>';me2.addEventListener('click',function(){MAC.open(mac)});marks.mac=new mapboxgl.Marker({element:me2}).setLngLat(MAC.ll).addTo(map)}
+  if(map)shown.forEach(function(i){if(!has(i)||MAC.has(i))return;var n=all.indexOf(i),el=document.createElement('div');el.className='dot';el.innerHTML=icon(i)+'<s>'+esc(i.title)+'</s>';
     el.addEventListener('click',function(){pick(n,true)});marks[n]=new mapboxgl.Marker({element:el}).setLngLat(pos(i)).addTo(map);marks[n].on('dragend',function(){moved(n)});dot(i)});
   count();
 }
