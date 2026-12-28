@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<script src="bth-add.js?v=1"></script>
+<script src="bth-add.js?v=2"></script>
 <script src="community.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -235,14 +235,13 @@ function startGems(){
         '<a class="gbtn" href="' + dir + '" target="_blank" rel="noopener">Directions</a></div>' +
         (ADMIN && g.cardId ? '<div class="gadmin"><button type="button" class="gbtn gadj">Adjust photo</button><div class="gadjbar"><div>Drag the photo to choose what shows.</div><label><input type="checkbox" class="gadjfull"> Show the whole photo</label><div><button type="button" class="gbtn solid gadjsave">Save</button><button type="button" class="gbtn gadjcancel">Cancel</button></div><div class="gadjmsg"></div></div></div>' : '') +
         '<div class="gcheck"></div>' +
-        '<div class="gadd"></div>' +
         '<div class="gstory">' +
           (g.audio ? '<audio class="gaudio" controls preload="none" src="' + esc(g.audio) + '"></audio>' : '') +
           g.story.map(function(p){ return '<p>' + esc(p) + '</p>'; }).join('') +
           (g.link ? '<p class="glink"><a href="' + esc(g.link) + '" target="_blank" rel="noopener nofollow">More from ' + esc(g.by || 'this author') + ' &rarr;</a></p>' : '') +
           (g.photos ? g.photos.map(function(ph){ return '<figure><img class="gph" src="' + esc(ph.src) + '" alt="' + esc(ph.cap) + '" loading="lazy" decoding="async"><figcaption>' + esc(ph.cap) + '</figcaption></figure>'; }).join('') : '') +
           (g.note ? '<div class="gnote">' + esc(g.note) + '</div>' : '') +
-        '</div></div>';
+        '</div><div class="gadd"></div></div>';
       el.querySelector('.gtoggle').onclick = function(){
         var open = el.classList.toggle('open'); this.textContent = open ? 'Hide the story' : 'Read the story';
         // Reading mode: the story takes the whole screen. Closing it brings the map back.

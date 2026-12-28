@@ -14,7 +14,7 @@
     '.bthadd .ba-form{margin-top:10px;padding:12px;border-radius:12px;background:#eef3ff;border:1px solid #c5d2f2}'+
     '.bthadd input[type=text],.bthadd textarea{width:100%;box-sizing:border-box;margin:8px 0 0;padding:10px;border:1px solid #c5d2f2;border-radius:10px;font:16px system-ui,sans-serif;background:#fff;color:#1d2a3a}'+
     '.bthadd textarea{min-height:110px;resize:vertical}.bthadd .ba-fine{font-size:12px;opacity:.75;margin:8px 0}.bthadd .ba-msg{color:#b3261e;margin-top:6px}'+
-    '.bthadd .ba-tips h4{margin:14px 0 6px;font-size:14px}.bthadd .ba-tip{padding:10px 12px;margin-bottom:8px;border-radius:12px;background:#fff;border:1px solid #dbe3f6;white-space:pre-line}'+
+    '.bthadd .ba-tip{padding:10px 12px;margin-bottom:8px;border-radius:12px;background:#fff;border:1px solid #dbe3f6;white-space:pre-line}'+
     '.bthadd .ba-tip small{display:block;margin-top:4px;opacity:.7}.bthadd .ba-ph{width:100%;border-radius:12px;margin-top:10px;display:block;height:auto}';
   var st=document.createElement('style'); st.textContent=css; document.head.appendChild(st);
   function el(tag,cls,txt){ var e=document.createElement(tag); if(cls) e.className=cls; if(txt!=null) e.textContent=txt; return e; }
@@ -30,7 +30,7 @@
     var id=String(opts.id).slice(0,60), wrap=el('div','bthadd'), line=el('div','ba-row'), box=el('div'), shown=el('div','ba-tips');
     var bp=btn('\uD83D\uDCF7 Add your photo'), bs=btn('\u270D\uFE0F Add your story');
     var file=el('input'); file.type='file'; file.accept='image/*'; file.style.display='none';
-    line.appendChild(bp); line.appendChild(bs); wrap.appendChild(line); wrap.appendChild(file); wrap.appendChild(box); wrap.appendChild(shown); host.appendChild(wrap);
+    line.appendChild(bp); line.appendChild(bs); wrap.appendChild(shown); if(opts.add!==false){ wrap.appendChild(line); wrap.appendChild(file); wrap.appendChild(box); } host.appendChild(wrap);
     function form(heading,placeholder,sendText,body,fine,done){
       box.innerHTML=''; var f=el('div','ba-form'); f.appendChild(el('b','',heading));
       var area=null; if(placeholder){ area=el('textarea'); area.maxLength=1000; area.placeholder=placeholder; f.appendChild(area); }
@@ -65,7 +65,17 @@
     };
     Promise.all([row('gem_tips'), opts.photos?row('gem_photos'):Promise.resolve({})]).then(function(r){
       var tips=Array.isArray(r[0][id])?r[0][id]:[], ph=Array.isArray(r[1][id])?r[1][id]:[];
-      if(tips.length){ shown.appendChild(el('h4','','What to expect, from visitors')); tips.forEach(function(t){ var d=el('div','ba-tip',String(t.text||'')); d.appendChild(el('small','',t.by?'From '+t.by:'From a visitor')); shown.appendChild(d); }); }
+      /* The main write-up sits above. Each visitor's story is a button under it that opens theirs. */
+      if(tips.length){
+        var tabs=el('div','ba-row'), panes=el('div'); shown.appendChild(tabs); shown.appendChild(panes);
+        tips.forEach(function(t){
+          var b=btn((t.by?t.by+'\u2019s':'A visitor\u2019s')+' story'), d=el('div','ba-tip',String(t.text||''));
+          d.style.display='none'; d.style.marginTop='8px'; b.setAttribute('aria-expanded','false');
+          b.onclick=function(){ var open=d.style.display==='none'; d.style.display=open?'':'none'; b.className=open?'ba-solid':''; b.setAttribute('aria-expanded',String(open)); };
+          tabs.appendChild(b); panes.appendChild(d);
+        });
+        tabs.style.marginBottom='10px';
+      }
       ph.forEach(function(p){ if(!p||typeof p.src!=='string'||p.src.indexOf(SB+'/storage/')!==0) return; var i=el('img','ba-ph'); i.loading='lazy'; i.alt=p.by?'Photo by '+p.by:'Photo from a visitor'; i.src=p.src; shown.appendChild(i); if(p.by) shown.appendChild(el('small','','Photo by '+p.by)); });
     });
   };
