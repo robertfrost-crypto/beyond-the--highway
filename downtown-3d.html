@@ -211,7 +211,7 @@ var data=fetch(SB+'/rest/v1/bth_content?key=eq.places_items&select=data',{header
   places=((a[0]&&a[0].data)||[]).filter(function(i){var x=+i.lng,y=+i.lat;return !i.tempClosed&&!DIR.listOnly(i)&&!/^(Realtors|Handcrafted|Trophies)/i.test(i.category||'')&&isFinite(x)&&isFinite(y)&&!!x&&!!y});
   return addGems();
 }).then(function(){
-  if(BIRCH)places=places.filter(function(i){return i.gem&&+i.lng>-111.469&&+i.lng<-111.415&&+i.lat>56.732&&+i.lat<56.752});
+  if(BIRCH)places=places.filter(function(i){return i.gem&&+i.lng>-111.469&&+i.lng<-111.41&&+i.lat>56.732&&+i.lat<56.752});
   var tales=window.PIN_STORIES||{};places.forEach(function(i){if(!i.gem&&tales[i.title])i.pinStory=tales[i.title]});
   groups=[];places.forEach(function(i,n){i._n=n;var ll=[+i.lng,+i.lat];
     var h=DIR.hubOf(i);if(h){var hg=groups.filter(function(g){return g.hub===h})[0];if(hg)hg.items.push(i);else groups.push({ll:h.ll,hub:h,items:[i]});return}
