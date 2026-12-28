@@ -19,6 +19,7 @@
 .gem .gimg::after{pointer-events:none}
 .gem .gimg.adj img{cursor:grab;touch-action:none;outline:3px solid #f2b134;outline-offset:-3px}
 .gem .gimg.gfull img{object-fit:contain;background:#f1f5fe}
+.gem .gimg.gclear::after{display:none}.gem .gimg.gclear + .gb{margin-top:0}
 .gem .gimg::after{content:"";position:absolute;left:0;right:0;bottom:0;height:62%;background:linear-gradient(to bottom,rgba(255,255,255,0),var(--card))}
 .gem .gimg + .gb{margin-top:-30px;position:relative}
 .gem .gb{padding:14px 16px 16px}
@@ -229,7 +230,7 @@ function startGems(){
       var el = document.createElement('article'); el.className = 'gem' + (found[g.id] ? ' isfound' : ''); el.id = 'gem-' + g.id;
       var dir = 'https://www.google.com/maps/dir/?api=1&destination=' + (g.addr ? encodeURIComponent(g.addr) : g.lat + ',' + g.lng);
       el.innerHTML =
-        '<div class="gimg' + (g.full ? ' gfull' : '') + '"><img src="' + esc(g.img) + '" alt="" loading="lazy" decoding="async"' + (g.pos ? ' style="object-position:' + g.pos.x + '% ' + g.pos.y + '%"' : '') + '></div>' +
+        '<div class="gimg' + (g.full ? ' gfull' : '') + (g.clear ? ' gclear' : '') + '"><img src="' + esc(g.img) + '" alt="" loading="lazy" decoding="async"' + (g.pos ? ' style="object-position:' + g.pos.x + '% ' + g.pos.y + '%"' : '') + '></div>' +
         '<button type="button" class="gclose" aria-label="Close the story" title="Close the story">\u00D7</button>' +
         '<div class="gb">' + (stopNo(g) ? '<p class="gstop">Stop ' + stopNo(g) + ' of ' + trailOrder().length + '</p>' : '') + '<h2>' + esc(g.title) + '</h2>' +
         (g.by ? '<p class="gby">Story by ' + esc(g.by) + '</p>' : '') +
@@ -579,7 +580,7 @@ function startGems(){
           GEMS.push({ live:true, id:String(it.id), area: AREAS.some(function(a){ return a.id === it.area; }) ? it.area : 'community', title:String(it.title), desc: it.place ? String(it.place) : 'A story from a local.',
             img: it.img || 'assets/cards/hidden-gems.webp', lat:+it.lat, lng:+it.lng, radius: +it.radius > 0 ? +it.radius : 90,
             story: it.story && it.story !== 'Audio story. Listen to the recording.' ? String(it.story).split(/\n\s*\n/).map(function(x){ return x.trim(); }).filter(Boolean) : [],
-            photos: Array.isArray(it.photos) ? it.photos.filter(function(x){ return x && typeof x.src === 'string'; }).map(function(x){ return { src: x.src, cap: String(x.cap || '') }; }) : undefined, note: it.note ? String(it.note) : undefined, audio: it.audio || undefined, by: it.by || undefined, link: /^https?:\/\//i.test(it.link || '') ? String(it.link) : undefined });
+            photos: Array.isArray(it.photos) ? it.photos.filter(function(x){ return x && typeof x.src === 'string'; }).map(function(x){ return { src: x.src, cap: String(x.cap || '') }; }) : undefined, note: it.note ? String(it.note) : undefined, audio: it.audio || undefined, by: it.by || undefined, full: !!it.full, clear: !!it.clear, link: /^https?:\/\//i.test(it.link || '') ? String(it.link) : undefined });
         });
       }).then(function(){
         return fetch(SBU + '/rest/v1/bth_content?key=eq.gem_photos&select=data', { headers: { apikey: ANON, Authorization: 'Bearer ' + ANON } })
