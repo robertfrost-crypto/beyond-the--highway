@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
+<script src="bth-add.js?v=1"></script>
 <script src="community.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -234,7 +235,7 @@ function startGems(){
         '<a class="gbtn" href="' + dir + '" target="_blank" rel="noopener">Directions</a></div>' +
         (ADMIN && g.cardId ? '<div class="gadmin"><button type="button" class="gbtn gadj">Adjust photo</button><div class="gadjbar"><div>Drag the photo to choose what shows.</div><label><input type="checkbox" class="gadjfull"> Show the whole photo</label><div><button type="button" class="gbtn solid gadjsave">Save</button><button type="button" class="gbtn gadjcancel">Cancel</button></div><div class="gadjmsg"></div></div></div>' : '') +
         '<div class="gcheck"></div>' +
-        '<div class="gaddph"><button type="button" class="gbtn gaddbtn">\uD83D\uDCF7 Add your photo</button><input type="file" accept="image/*" style="display:none"><div class="gphbox"></div></div>' +
+        '<div class="gadd"></div>' +
         '<div class="gstory">' +
           (g.audio ? '<audio class="gaudio" controls preload="none" src="' + esc(g.audio) + '"></audio>' : '') +
           g.story.map(function(p){ return '<p>' + esc(p) + '</p>'; }).join('') +
@@ -252,7 +253,7 @@ function startGems(){
       el.querySelector('.gclose').onclick = function(){ el.querySelector('.gtoggle').click(); try { window.scrollTo(0, 0); } catch (e) {} };
       el.querySelector('.gshow').onclick = function(){ showOnMap(g); };
       el.querySelector('.gcheckin').onclick = function(){ checkIn(g, el); };
-      setupAddPhoto(g, el);
+      if(window.BTHAdd) BTHAdd(el.querySelector('.gadd'), { id: g.id, title: g.title });
       if(ADMIN && g.cardId) setupAdjust(g, el);
       Array.prototype.forEach.call(el.querySelectorAll('.gimg, h2'), function(t){ t.style.cursor = 'pointer'; t.onclick = function(){ focusGem(g); }; });
       root.appendChild(el);
@@ -287,35 +288,6 @@ function startGems(){
         .then(function(r){ return r.json(); })
         .then(function(ok){ if(ok !== true) throw new Error('save'); start = { pos: { x: cur.x, y: cur.y }, full: !!full.checked }; g.pos = { x: cur.x, y: cur.y }; g.full = !!full.checked; msg.textContent = 'Saved. Visitors see this now.'; })
         .catch(function(e){ msg.textContent = e.message === 'pin' ? 'Wrong PIN.' : 'Could not save. Try again.'; });
-    };
-  }
-  /* ---- visitors add a photo. It goes to Bob first and only shows once he approves it. ---- */
-  function shrinkTo(file, max){ return new Promise(function(res, rej){
-    var u = URL.createObjectURL(file), im = new Image();
-    im.onload = function(){ var k = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); try{ res(c.toDataURL('image/jpeg', 0.82)); }catch(e){ rej(e); } };
-    im.onerror = function(){ URL.revokeObjectURL(u); rej(new Error('image')); }; im.src = u; }); }
-  function setupAddPhoto(g, el){
-    var btn = el.querySelector('.gaddbtn'), inp = el.querySelector('.gaddph input'), box = el.querySelector('.gphbox');
-    btn.onclick = function(){ inp.value = ''; inp.click(); };
-    inp.onchange = function(){
-      var f = inp.files && inp.files[0]; if(!f) return;
-      box.innerHTML = '<div class="gphform">Getting your photo ready...</div>';
-      shrinkTo(f, 1600).then(function(data){
-        var nm = ''; try{ nm = localStorage.getItem('bth_gem_photo_name') || ''; }catch(e){}
-        box.innerHTML = '<div class="gphform"><b>Add this photo to ' + esc(g.title) + '</b><input type="text" maxlength="40" placeholder="Your name (optional)" value="' + esc(nm) + '"><div class="fine">Every photo is checked before it shows. By sending it you say it is yours and we may show it here with your name.</div><div class="grow"><button type="button" class="gbtn solid gsend">Send photo</button><button type="button" class="gbtn gcancel">Cancel</button></div><div class="gphmsg"></div></div>';
-        var msg = box.querySelector('.gphmsg'), name = box.querySelector('input'), send = box.querySelector('.gsend');
-        box.querySelector('.gcancel').onclick = function(){ box.innerHTML = ''; };
-        send.onclick = function(){
-          send.disabled = true; msg.textContent = 'Sending...';
-          try{ localStorage.setItem('bth_gem_photo_name', name.value.trim()); }catch(e){}
-          fetch('/.netlify/functions/gem-photo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ gem: g.id, title: g.title, name: name.value, image: data }) })
-            .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ return { ok: r.ok, j: j }; }); })
-            .then(function(x){
-              if(x.ok){ box.innerHTML = '<div class="gphform"><b>Thank you!</b> Your photo will show here once it has been approved.</div>'; }
-              else { send.disabled = false; msg.textContent = (x.j && x.j.error) || 'That did not send. Try again.'; }
-            }).catch(function(){ send.disabled = false; msg.textContent = 'That did not send. Check your connection and try again.'; });
-        };
-      }).catch(function(){ box.innerHTML = '<div class="gphform">Could not read that photo. Try another one.</div>'; });
     };
   }
   function focusGem(g){
