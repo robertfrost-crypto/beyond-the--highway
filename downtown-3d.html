@@ -50,6 +50,7 @@ html,body,#map{margin:0;height:100%;width:100%}body{font-family:Georgia,serif;co
 <a id="back" href="index.html">&larr; Back</a>
 <script src="remote.js"></script>
 <script src="place-directory.js"></script>
+<script src="pin-stories.js"></script>
 <div id="full" role="dialog" aria-modal="true"><button id="close" type="button" aria-label="Close">×</button><div class="sheet" id="sheet"></div></div>
 <div id="info" role="status"></div>
 <button type="button" id="stopNow"></button>
@@ -117,8 +118,8 @@ function sameBiz(a,b){if(a.cardId&&a.cardId===b.cardId)return true;var x=bizName
 function rank(i){var c=i.category||'';return (paid(i)?0:10)+(/restaurant|dining/i.test(c)?0:/caf|coffee/i.test(c)?1:/pub|bar|night|patio/i.test(c)?2:3)}
 function businesses(items){var out=[];items.forEach(function(i){var h=out.filter(function(b){return b.some(function(j){return sameBiz(i,j)})})[0];if(h)h.push(i);else out.push([i])});out.forEach(function(b){b.sort(function(x,y){return rank(x)-rank(y)})});return out}
 function popHTML(g){return '<div class="pop">'+businesses(g.items).map(function(b){
-  var i=b[0],cats=b.map(function(x){return x.category}).filter(function(c,n,a){return c&&a.indexOf(c)===n}),ph=(b.filter(function(x){return x.phone})[0]||{}).phone,see=b.filter(function(x){return paid(x)||x.openCard})[0];
-  return '<div><b>'+esc(i.title)+'</b><small>'+esc(cats.join(' · '))+(i.location?' &middot; '+esc(i.location):'')+'</small>'+(b.some(function(x){return /^schools/i.test(x.category||'')})?'<small><b>School grounds.</b> Playgrounds are for the school during school hours.</small>':'')+(ph?'<a href="tel:'+esc(ph)+'">Call</a>':'')+'<a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination='+(+i.lat)+','+(+i.lng)+'">Directions</a>'+(see?'<button type="button" class="see" data-n="'+see._n+'">See details</button>':'')+'</div>'}).join('')+'</div>'}
+  var i=b[0],cats=b.map(function(x){return x.category}).filter(function(c,n,a){return c&&a.indexOf(c)===n}),ph=(b.filter(function(x){return x.phone})[0]||{}).phone,tale=b.filter(function(x){return x.gem||x.pinStory})[0],see=tale||b.filter(function(x){return paid(x)||x.openCard})[0];
+  return '<div><b>'+esc(i.title)+'</b><small>'+esc(cats.join(' · '))+(i.location?' &middot; '+esc(i.location):'')+'</small>'+(b.some(function(x){return /^schools/i.test(x.category||'')})?'<small><b>School grounds.</b> Playgrounds are for the school during school hours.</small>':'')+(ph?'<a href="tel:'+esc(ph)+'">Call</a>':'')+'<a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination='+(+i.lat)+','+(+i.lng)+'">Directions</a>'+(see?'<button type="button" class="see" data-n="'+see._n+'">'+(tale?'📖 Read the story':'See details')+'</button>':'')+'</div>'}).join('')+'</div>'}
 var marks=[],grouped=false;
 function mk(el,ll,opt){opt=opt||{};opt.element=el;return new mapboxgl.Marker(opt).setLngLat(ll)}
 function pinEl(i){var el=document.createElement('div');el.innerHTML='<div class="pin"><span>'+icon(i.category)+'</span></div>';return el}
@@ -131,7 +132,8 @@ function addPin(g){
   if(g.items.length>1){var tag=document.createElement('em');tag.className='more';tag.textContent=b.length>1?b.length:'+';el.firstChild.classList.add('multi');el.appendChild(tag)}
   DIR.featured(el.firstChild,g.items);
   if(g.items.length===1&&top.openCard){el.addEventListener('click',function(e){e.stopPropagation();openFull(top)});marks.push(mk(el,g.ll,{anchor:'bottom'}).addTo(map));return}
-  marks.push(mk(el,g.ll,{anchor:'bottom'}).setPopup(new mapboxgl.Popup({offset:30,maxWidth:'250px',closeButton:false}).setHTML(popHTML(g))).addTo(map));
+  var m=mk(el,g.ll,{anchor:'bottom'}).setPopup(new mapboxgl.Popup({offset:30,maxWidth:'250px',closeButton:true,focusAfterOpen:false}).setHTML(popHTML(g)));
+  secondTap(el,m,g.items);g.marker=m;marks.push(m.addTo(map));
 }
 var cards={};
 function paid(i){return i.tier==='Top Pick'||i.tier==='Featured'||!!i.hiddenGem}
@@ -156,7 +158,19 @@ function gemSheet(i){
     i.pics.map(function(x){var u=pic(x&&x.src);return u?'<figure style="margin:14px 0"><img alt="" loading="lazy" style="height:auto;border-radius:12px" src="'+esc(u)+'"><figcaption class="sub">'+esc(x.cap||'')+'</figcaption></figure>':''}).join('')+
     (g.note?'<p><b>'+esc(g.note)+'</b></p>':'')+'</div>';
 }
+function storySheet(i){
+  var s=i.pinStory;
+  return (s.img?'<img alt="" src="'+esc(s.img)+'">':'<div style="height:62px"></div>')+'<div class="body"><h2>'+esc(s.title)+'</h2><div class="sub">'+esc(i.title)+'</div>'+
+    '<div class="btns">'+btn('https://www.google.com/maps/dir/?api=1&destination='+(+i.lat)+','+(+i.lng),'Directions')+'</div><p>'+esc(s.story)+'</p>'+
+    (s.photos||[]).map(function(x){return '<figure style="margin:14px 0"><img alt="" loading="lazy" style="height:auto;border-radius:12px" src="'+esc(x.src)+'"><figcaption class="sub">'+esc(x.cap||'')+'</figcaption></figure>'}).join('')+'</div>';
+}
+// A second tap on a pin opens its story.
+function secondTap(el,m,items){
+  var tale=items.filter(function(x){return x.gem||x.pinStory})[0];
+  if(tale)el.addEventListener('click',function(){var p=m.getPopup();if(p&&p.isOpen())openFull(tale)});
+}
 function openFull(i){
+  if(i.pinStory){$('sheet').innerHTML=storySheet(i);$('full').style.display='block';$('full').scrollTop=0;return}
   if(i.gem){$('sheet').innerHTML=gemSheet(i);$('full').style.display='block';$('full').scrollTop=0;return}
   var c=(i.cardId&&cards[i.cardId])||{},ph=String(c.phone||i.phone||'').trim(),pos=c.photoPos||{},photo=link(c.photo)||(/^data:image\//.test(c.photo||'')?c.photo:'');
   var badge=i.openCard?'Remote visit, book first':i.hiddenGem?'💎 Hidden Gem':i.tier==='Featured'?'Beyond the Highway Featured':'★ Beyond the Highway Top Pick';
@@ -192,6 +206,7 @@ var data=fetch(SB+'/rest/v1/bth_content?key=eq.places_items&select=data',{header
   places=((a[0]&&a[0].data)||[]).filter(function(i){var x=+i.lng,y=+i.lat;return !i.tempClosed&&!DIR.listOnly(i)&&!/^(Realtors|Handcrafted|Trophies)/i.test(i.category||'')&&isFinite(x)&&isFinite(y)&&!!x&&!!y});
   return addGems();
 }).then(function(){
+  var tales=window.PIN_STORIES||{};places.forEach(function(i){if(!i.gem&&tales[i.title])i.pinStory=tales[i.title]});
   groups=[];places.forEach(function(i,n){i._n=n;var ll=[+i.lng,+i.lat];
     var h=DIR.hubOf(i);if(h){var hg=groups.filter(function(g){return g.hub===h})[0];if(hg)hg.items.push(i);else groups.push({ll:h.ll,hub:h,items:[i]});return}
     var g=groups.filter(function(g){if(g.hub)return false;var m=d(g.ll,ll);return m<12||(m<60&&g.items.some(function(j){return sameBiz(i,j)}))})[0];
@@ -386,7 +401,9 @@ function showTarget(){
   if(!hit){$('info').textContent='That spot is not on the map yet.';return}
   var ll=[+hit.lng,+hit.lat];
   map.jumpTo({center:ll,zoom:15.5,pitch:60});wild();
-  new mapboxgl.Popup({offset:30,maxWidth:'250px',closeButton:true,focusAfterOpen:false}).setLngLat(ll).setHTML(popHTML({items:[hit]})).addTo(map);
+  var own=groups.filter(function(g){return g.marker&&g.items.indexOf(hit)>-1})[0];
+  if(own){if(!own.marker.getPopup().isOpen())own.marker.togglePopup()}
+  else new mapboxgl.Popup({offset:30,maxWidth:'250px',closeButton:true,focusAfterOpen:false}).setLngLat(ll).setHTML(popHTML({items:[hit]})).addTo(map);
 }
 
 // Same screen-awake setting as Family Adventure Builder.
