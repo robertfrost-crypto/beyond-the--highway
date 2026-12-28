@@ -109,7 +109,7 @@ function add(){
 
   // The walk builder.
   var st=document.createElement('style');
-  st.textContent='#bwBtn{position:absolute;left:12px;top:62px;z-index:6}#bw{position:absolute;left:8px;right:8px;bottom:8px;z-index:9;max-height:46vh;overflow:auto;background:#f5ead2;border:2px solid #16213e;border-radius:16px;padding:12px 14px;font:15px Georgia,serif;color:#16213e;box-shadow:0 4px 18px rgba(0,0,0,.3)}#bw button,#bwBtn{font:bold 15px Georgia,serif;color:#16213e;background:#fffdf6;border:1.5px solid #16213e;border-radius:20px;padding:8px 13px;margin:3px 2px}#bw button.on{background:#16213e;color:#fff}#bw h3{margin:0 34px 6px 0;font-size:18px}#bwX{position:absolute;right:8px;top:6px}#bw ol{padding-left:20px;margin:6px 0}#bw li{margin:4px 0}.bwk{display:inline-block;margin:3px 10px 0 0;white-space:nowrap;font-size:14px}.bwk i{display:inline-block;width:14px;height:6px;border-radius:3px;margin-right:4px;vertical-align:middle}.bwWarn{width:42px;height:42px;cursor:pointer;filter:drop-shadow(0 2px 3px rgba(0,0,0,.4))}.bwI{display:inline-block;width:30px;height:30px;vertical-align:middle;margin-right:6px}';
+  st.textContent='#bwBtn{position:absolute;left:12px;top:62px;z-index:6}#bwKeyBtn,#bwOne{position:absolute;left:12px;top:110px;z-index:6}#bwOne{top:158px}#bwOne i{display:inline-block;width:18px;height:8px;border-radius:4px;margin-right:6px}#bwBtn[hidden],#bwKeyBtn[hidden],#bwOne[hidden],#bwKey[hidden],#bw[hidden]{display:none}#bwKey{position:absolute;left:8px;right:8px;bottom:8px;z-index:9;max-height:60vh;overflow:auto;background:#f5ead2;border:2px solid #16213e;border-radius:16px;padding:12px 14px;font:15px Georgia,serif;color:#16213e;box-shadow:0 4px 18px rgba(0,0,0,.3)}#bwKey h3{margin:0 0 8px;font-size:18px}#bwKX{position:absolute;right:8px;top:6px}#bwKey button,#bwKeyBtn,#bwOne{font:bold 15px Georgia,serif;color:#16213e;background:#fffdf6;border:1.5px solid #16213e;border-radius:20px;padding:8px 13px;margin:3px 2px}#bwBtn,#bwKeyBtn,#bwOne{margin:0}#bwKey button.on{background:#16213e;color:#fff}#bw{position:absolute;left:8px;right:8px;bottom:8px;z-index:9;max-height:46vh;overflow:auto;background:#f5ead2;border:2px solid #16213e;border-radius:16px;padding:12px 14px;font:15px Georgia,serif;color:#16213e;box-shadow:0 4px 18px rgba(0,0,0,.3)}#bw button,#bwBtn{font:bold 15px Georgia,serif;color:#16213e;background:#fffdf6;border:1.5px solid #16213e;border-radius:20px;padding:8px 13px;margin:3px 2px}#bw button.on{background:#16213e;color:#fff}#bw h3{margin:0 34px 6px 0;font-size:18px}#bwX{position:absolute;right:8px;top:6px}#bw ol{padding-left:20px;margin:6px 0}#bw li{margin:4px 0}.bwk i{display:inline-block;width:14px;height:6px;border-radius:3px;margin-right:4px;vertical-align:middle}.bwWarn{width:42px;height:42px;cursor:pointer;filter:drop-shadow(0 2px 3px rgba(0,0,0,.4))}.bwI{display:inline-block;width:30px;height:30px;vertical-align:middle;margin-right:6px}';
   document.head.appendChild(st);
   var open=document.createElement('button');open.id='bwBtn';open.textContent='\uD83E\uDD7E Build my walk';document.body.appendChild(open);
   var box=document.createElement('div');box.id='bw';box.hidden=true;document.body.appendChild(box);
@@ -131,7 +131,6 @@ function add(){
       else h+='<p><b>Watch for</b></p><ol>'+hills.spots.map(function(w){return '<li><span class="bwI">'+(w.up?CLIMB:DROP)+'</span>'+(w.up?'Steep climb':'Quick drop')+' about '+(w.metres/1000).toFixed(1)+' km in, for '+w.length+' m</li>'}).join('')+'</ol>';
       h+='<p><small>Signposts and distances are from the city\u2019s trail map. Lines and hill warnings are estimates, so check the ground as you go.</small></p>';
     }
-    h+='<div>'+Object.keys(NAMES).map(function(k){return '<span class="bwk"><i style="background:'+COLORS[k]+'"></i>'+NAMES[k]+'</span>'}).join('')+'</div>';
     box.innerHTML=h;
   }
   function draw(move){
@@ -144,10 +143,38 @@ function add(){
   }
   function build(){note='';loops=findLoops(start,want);which=0;if(Math.abs(loops[0].km-want)>want*.2)note='I couldn\u2019t find '+want+' km from there, so this is the closest.';draw(true)}
   function nearestPost(ll){return Object.keys(D.nodes).filter(function(n){return /^\d|^TH$/.test(n)}).sort(function(a,b){return metres(D.nodes[a],ll)-metres(D.nodes[b],ll)})[0]}
-  open.onclick=function(){box.hidden=false;open.hidden=true;$('bar').style.visibility='hidden';show()};
+  // Legend: tap a trail to light it up on its own.
+  var keyBtn=document.createElement('button');keyBtn.id='bwKeyBtn';keyBtn.textContent='\uD83C\uDFA8 Trails';document.body.appendChild(keyBtn);
+  var key=document.createElement('div');key.id='bwKey';key.hidden=true;document.body.appendChild(key);
+  var one=document.createElement('button');one.id='bwOne';one.hidden=true;document.body.appendChild(one);
+  var sel=null;
+  function paint(){
+    function pick(on,off){return sel?['case',['==',['get','name'],NAMES[sel]],on,off]:on}
+    map.setPaintProperty('birch','line-opacity',pick(1,.15));
+    map.setPaintProperty('birch','line-width',sel?pick(6,3.5):3.5);
+    map.setPaintProperty('birch-edge','line-opacity',pick(1,.15));
+    map.setPaintProperty('birch-edge','line-width',sel?pick(10,6):6);
+    map.setPaintProperty('birch-name','text-opacity',pick(1,0));
+    one.hidden=!sel;if(sel)one.innerHTML='<i style="background:'+COLORS[sel]+'"></i>'+NAMES[sel]+', '+D.total[sel]+' km &nbsp;\u2715';
+  }
+  function closeKey(){key.hidden=true;keyBtn.hidden=false;open.hidden=false;$('bar').style.visibility=''}
+  keyBtn.onclick=function(){
+    key.innerHTML='<button id="bwKX">\u2715</button><h3>Tap a trail</h3>'+Object.keys(NAMES).map(function(k){return '<button class="bwk'+(sel===k?' on':'')+'" data-t="'+k+'"><i style="background:'+COLORS[k]+'"></i>'+NAMES[k]+' <small>'+D.total[k]+' km</small></button>'}).join('')+'<button data-t="" class="bwk">Show all trails</button>';
+    key.hidden=false;keyBtn.hidden=true;open.hidden=true;one.hidden=true;$('bar').style.visibility='hidden'};
+  key.addEventListener('click',function(e){
+    var b=e.target.closest('button');if(!b)return;
+    if(b.id==='bwKX'){closeKey();paint();return}
+    sel=b.dataset.t||null;closeKey();
+    now=null;clearMarks();map.getSource('birchwalk').setData(fc([]));
+    paint();
+    if(sel){var c=[].concat.apply([],D.edges.filter(function(x){return String(x[2])===sel}).map(function(x){return x[4]})),xs=c.map(function(v){return v[0]}),ys=c.map(function(v){return v[1]});
+      map.fitBounds([[Math.min.apply(0,xs),Math.min.apply(0,ys)],[Math.max.apply(0,xs),Math.max.apply(0,ys)]],{padding:{top:150,left:40,right:60,bottom:110},duration:600})}
+  });
+  one.onclick=function(){sel=null;paint()};
+  open.onclick=function(){sel=null;paint();keyBtn.hidden=true;box.hidden=false;open.hidden=true;$('bar').style.visibility='hidden';show()};
   box.addEventListener('click',function(e){
     var b=e.target.closest('button');if(!b)return;
-    if(b.id==='bwX'){box.hidden=true;open.hidden=false;$('bar').style.visibility='';choosing=false;return}
+    if(b.id==='bwX'){box.hidden=true;open.hidden=false;keyBtn.hidden=false;$('bar').style.visibility='';choosing=false;return}
     if(b.dataset.km){want=+b.dataset.km;build()}
     else if(b.dataset.next){which=(which+1)%loops.length;draw(true)}
     else if(b.dataset.s==='TH'){start='TH';build()}
