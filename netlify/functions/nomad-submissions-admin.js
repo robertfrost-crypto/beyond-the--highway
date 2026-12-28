@@ -69,6 +69,15 @@ const __bthHandler = async function (event) {
           await sb('bth_content?on_conflict=key', { method: 'POST', headers: WRITE(), body: JSON.stringify({ key: 'gem_photos', data: gd }) });
         }
       }
+      if (row.kind === 'gem_tip') {
+        const tp = await sb('bth_content?key=eq.gem_tips&select=data');
+        const td = tp && tp[0] && tp[0].data && typeof tp[0].data === 'object' ? tp[0].data : {};
+        if (Array.isArray(td[row.place])) {
+          td[row.place] = td[row.place].filter(x => x && x.sid !== id);
+          if (!td[row.place].length) delete td[row.place];
+          await sb('bth_content?on_conflict=key', { method: 'POST', headers: WRITE(), body: JSON.stringify({ key: 'gem_tips', data: td }) });
+        }
+      }
       if (row.kind === 'gem_story') {
         await dropFromStories(id);
         const cur = await sb('bth_content?key=eq.community_gems&select=data');
@@ -139,6 +148,22 @@ const __bthHandler = async function (event) {
       list.push({ sid: id, src: row.image_url, by: row.credit_name || '' });
       gd[row.place] = list;
       await sb('bth_content?on_conflict=key', { method: 'POST', headers: WRITE(), body: JSON.stringify({ key: 'gem_photos', data: gd }) });
+      await sb(`nomad_submissions?id=eq.${id}`, { method: 'PATCH', headers: Object.assign({ Prefer: 'return=minimal' }, H()), body: JSON.stringify({ status: 'published', decided_at: new Date().toISOString() }) });
+      return reply(200, { ok: true, status: 'published' });
+    }
+    if (b.action === 'tip_ok') {
+      // A visitor's story about what to expect: approving shows it on that gem or trail.
+      const id = parseInt(b.id, 10);
+      if (!id) return reply(400, { error: 'Bad request' });
+      const rows = await sb(`nomad_submissions?id=eq.${id}&select=id,kind,story,place,credit_name`);
+      const row = rows && rows[0];
+      if (!row || row.kind !== 'gem_tip' || !/^[a-z0-9-]{1,60}$/i.test(row.place || '') || !row.story) return reply(404, { error: 'Not found' });
+      const tp = await sb('bth_content?key=eq.gem_tips&select=data');
+      const td = tp && tp[0] && tp[0].data && typeof tp[0].data === 'object' ? tp[0].data : {};
+      const list = (Array.isArray(td[row.place]) ? td[row.place] : []).filter(x => x && x.sid !== id);
+      list.push({ sid: id, text: row.story, by: row.credit_name || '' });
+      td[row.place] = list;
+      await sb('bth_content?on_conflict=key', { method: 'POST', headers: WRITE(), body: JSON.stringify({ key: 'gem_tips', data: td }) });
       await sb(`nomad_submissions?id=eq.${id}`, { method: 'PATCH', headers: Object.assign({ Prefer: 'return=minimal' }, H()), body: JSON.stringify({ status: 'published', decided_at: new Date().toISOString() }) });
       return reply(200, { ok: true, status: 'published' });
     }
