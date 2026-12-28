@@ -1,6 +1,6 @@
 // Beyond the Highway — service worker
 // Bump CACHE whenever you redeploy new content so installed users get the update prompt.
-const CACHE = 'bth-v121';
+const CACHE = 'bth-v122';
 
 // Cached for offline. Spoke pages are added here as they're built.
 const ASSETS = [
@@ -8,7 +8,7 @@ const ASSETS = [
   'journey.js', 'install-guide.js', 'hub-links.js', 'assets/bus.webp', 'aurora-bg.jpg',
   'icon2-180.png', 'icon2-192.png', 'icon2-512.png',
   'onnow-icon2-180.png', 'onnow-icon2-192.png',
-  'stories.html', 'trails.html', 'mystery-tours.html', 'tours.html', 'bth-add.js',
+  'stories.html', 'trails.html', 'mystery-tours.html', 'tours.html', 'bth-add.js', 'pin-tip.js',
   'places.html', 'place-directory.js', 'sports.html', 'facilities.html',
   'local-hub.html', 'events.html', 'local-business.html', 'local-business-hero.jpg',
   'local-news.html', 'oil-barons.html', 'share-story.html', 'nomad-app.html', 'manifest-nomad.json', 'nomad-icon-180.png', 'nomad-icon-192.png',

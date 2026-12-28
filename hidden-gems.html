@@ -117,7 +117,7 @@ body.gemreading .bth-snap{display:none!important}
   <div id="gemsApp" style="display:none">
     <div id="gemsChips" class="gchips"></div>
     <div class="gscore"><div class="gscore-top"><b id="gsText">0 of 0 found</b><span id="gsArea"></span></div><div class="gbar"><i id="gsBar"></i></div></div>
-    <div class="gmapwrap"><div id="gmap"></div><div class="gwalk"><button type="button" id="btnStart">&#128205; Mark my start</button><button type="button" id="btnTrack">&#128099; Record my walk</button><button type="button" id="btnClear" style="display:none">Clear</button><p id="gTrackInfo"></p></div><div id="gmapMsg" class="gmapmsg"></div><button type="button" class="gbig" id="btnBig" aria-pressed="false">&#10530; Full screen</button></div>
+    <div class="gmapwrap"><div id="gmap"></div><div class="gwalk"><button type="button" id="btnStart">&#128205; Drop my pin</button><button type="button" id="btnTrack">&#128099; Record my walk</button><button type="button" id="btnClear" style="display:none">Clear</button><p id="gTrackInfo"></p></div><div id="gmapMsg" class="gmapmsg"></div><button type="button" class="gbig" id="btnBig" aria-pressed="false">&#10530; Full screen</button></div>
     <div class="gtools">
       <button type="button" class="gbtn" id="btnRoute" style="display:none">Show the route</button>
     </div>
@@ -423,6 +423,8 @@ function startGems(){
       map.addLayer({ id: 'track-line', type: 'line', source: 'track', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#e8412c', 'line-width': 4, 'line-opacity': 0.9 } });
       fitArea(); if(currentRoute()) toggleRoute(true);
       showStart();
+      /* Opened from the drop a pin reminder: go straight to the full screen map. */
+      if(/[?&]walk=/.test(location.search)) setBig(true);
       /* Opened from a trail's "Show on map". */
       var want = /[?&]show=([^&#]{1,60})/.exec(location.search);
       if(want){ var wg = shown.filter(function(g){ return g.id === decodeURIComponent(want[1]); })[0]; if(wg) showOnMap(wg); }
@@ -457,15 +459,16 @@ function startGems(){
   $('btnRoute').onclick = function(){ toggleRoute(!routeOn); };
   /* Full screen map and back again. */
   /* Opened from a trail: closing the map goes back to that trail. */
-  var backTo = (function(){ var t = /[?&]back=([a-z0-9-]{1,80})/i.exec(location.search), g = /[?&]show=([a-z0-9-]{1,60})/i.exec(location.search); return t ? 'trails.html#' + t[1] + (g ? '~' + g[1] : '') : ''; })();
+  var backTo = (function(){ var t = /[?&]back=([a-z0-9-]{1,80})/i.exec(location.search), g = /[?&]show=([a-z0-9-]{1,60})/i.exec(location.search); if(t) return 'trails.html#' + t[1] + (g ? '~' + g[1] : '');
+    var w = /[?&]walk=(trails|mystery|tours)\b/.exec(location.search); return w ? ({ trails: 'trails.html', mystery: 'mystery-tours.html', tours: 'tours.html' })[w[1]] : ''; })();
   function setBig(on){
     if(!on && backTo){
-      if(watchId !== null && !window.confirm('Going back to the trail stops recording your walk. Go back?')) return;
+      if(watchId !== null && !window.confirm('Leaving the map stops recording your walk. Go back?')) return;
       location.replace(backTo); return;
     }
     var w = document.querySelector('.gmapwrap');
     w.classList.toggle('big', on); document.body.classList.toggle('mapbig', on);
-    $('btnBig').innerHTML = on ? (backTo ? '\u2190 Back to the trail' : '\u2715 Close map') : '\u2922 Full screen';
+    $('btnBig').innerHTML = on ? (backTo ? (/[?&]walk=(mystery|tours)/.test(location.search) ? '\u2190 Back to tours' : '\u2190 Back to the trail') : '\u2715 Close map') : '\u2922 Full screen';
     $('btnBig').setAttribute('aria-pressed', on ? 'true' : 'false');
     if(map) setTimeout(function(){ map.resize(); }, 60);
   }
@@ -538,7 +541,7 @@ function startGems(){
     say('Finding you...');
     navigator.geolocation.getCurrentPosition(function(pos){
       var p = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-      setStart(p); say('Start marked. It stays on the map until you tap Clear.');
+      setStart(p); say('Pin dropped. It stays on the map until you tap Clear.');
       if(map) try{ map.easeTo({ center: [p.lng, p.lat], zoom: Math.max(map.getZoom(), 15), duration: 600 }); }catch(e){}
     }, function(e){ say(geoErr(e)); }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
   };
