@@ -55,6 +55,13 @@
 .gmapwrap.big .gbig{bottom:calc(30px + env(safe-area-inset-bottom));font-size:16px;padding:12px 22px}
 .gmapwrap.big .mapboxgl-ctrl-top-right{top:env(safe-area-inset-top)}
 body.mapbig{overflow:hidden}
+.gwalk{position:absolute;left:8px;top:8px;right:54px;z-index:4;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none}
+.gwalk button{pointer-events:auto;padding:9px 12px;border-radius:999px;border:1px solid #cbd5e1;background:#fff;color:#101a3a;font:700 13px var(--sans);box-shadow:0 3px 10px rgba(16,26,58,.28);cursor:pointer}
+.gwalk button.on{background:#e8412c;border-color:#e8412c;color:#fff}
+.gwalk p{pointer-events:auto;flex-basis:100%;margin:0;width:fit-content;background:rgba(255,253,245,.96);border:1px solid #e2c36a;border-radius:10px;padding:6px 10px;font:600 12px/1.35 var(--sans);color:#101a3a}
+.gwalk p:empty{display:none}
+.gmapwrap.big .gwalk{top:calc(env(safe-area-inset-top,0px) + 8px)}
+.gstart{width:34px;height:34px;border-radius:50%;background:#1f9d55;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;font-size:17px;cursor:pointer}
 .gem{scroll-margin-top:calc(36vh + 40px)}
 body.gemreading .gmapwrap,body.gemreading .gtools,body.gemreading .gscore,body.gemreading #gemsChips,body.gemreading #gemsIntro,body.gemreading .ghotel,body.gemreading .gem:not(.open){display:none}
 body.gemreading .gem.open{margin-top:8px;scroll-margin-top:60px}
@@ -110,13 +117,10 @@ body.gemreading .bth-snap{display:none!important}
   <div id="gemsApp" style="display:none">
     <div id="gemsChips" class="gchips"></div>
     <div class="gscore"><div class="gscore-top"><b id="gsText">0 of 0 found</b><span id="gsArea"></span></div><div class="gbar"><i id="gsBar"></i></div></div>
-    <div class="gmapwrap"><div id="gmap"></div><div id="gmapMsg" class="gmapmsg"></div><button type="button" class="gbig" id="btnBig" aria-pressed="false">&#10530; Full screen</button></div>
+    <div class="gmapwrap"><div id="gmap"></div><div class="gwalk"><button type="button" id="btnStart">&#128205; Mark my start</button><button type="button" id="btnTrack">&#128099; Record my walk</button><button type="button" id="btnClear" style="display:none">Clear</button><p id="gTrackInfo"></p></div><div id="gmapMsg" class="gmapmsg"></div><button type="button" class="gbig" id="btnBig" aria-pressed="false">&#10530; Full screen</button></div>
     <div class="gtools">
       <button type="button" class="gbtn" id="btnRoute" style="display:none">Show the route</button>
-      <button type="button" class="gbtn" id="btnTrack">Record my walk</button>
-      <button type="button" class="gbtn" id="btnClear" style="display:none">Clear my track</button>
     </div>
-    <p class="gtrackinfo" id="gTrackInfo"></p>
     <div id="gemsList"></div>
     <div class="gpromo"><b>&#9993; Save your journey</b><p>Snap a photo at a story spot, add a few words, and turn it into a postcard you can share. Your photos and postcards are kept in your scrapbook.</p><a class="gbtn solid" href="stories.html#scrapbook">Open the postcard maker</a></div>
     <p class="gfine">Your location is only read when you tap a button here. It is never sent to us. Your found gems and walk are saved on this phone only.</p>
@@ -418,6 +422,7 @@ function startGems(){
       map.addSource('track', { type: 'geojson', data: lineFeature(track) });
       map.addLayer({ id: 'track-line', type: 'line', source: 'track', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#e8412c', 'line-width': 4, 'line-opacity': 0.9 } });
       fitArea(); if(currentRoute()) toggleRoute(true);
+      showStart();
       /* Opened from a trail's "Show on map". */
       var want = /[?&]show=([^&#]{1,60})/.exec(location.search);
       if(want){ var wg = shown.filter(function(g){ return g.id === decodeURIComponent(want[1]); })[0]; if(wg) showOnMap(wg); }
@@ -454,7 +459,10 @@ function startGems(){
   /* Opened from a trail: closing the map goes back to that trail. */
   var backTo = (function(){ var t = /[?&]back=([a-z0-9-]{1,80})/i.exec(location.search), g = /[?&]show=([a-z0-9-]{1,60})/i.exec(location.search); return t ? 'trails.html#' + t[1] + (g ? '~' + g[1] : '') : ''; })();
   function setBig(on){
-    if(!on && backTo){ location.replace(backTo); return; }
+    if(!on && backTo){
+      if(watchId !== null && !window.confirm('Going back to the trail stops recording your walk. Go back?')) return;
+      location.replace(backTo); return;
+    }
     var w = document.querySelector('.gmapwrap');
     w.classList.toggle('big', on); document.body.classList.toggle('mapbig', on);
     $('btnBig').innerHTML = on ? (backTo ? '\u2190 Back to the trail' : '\u2715 Close map') : '\u2922 Full screen';
@@ -483,36 +491,59 @@ function startGems(){
   }
   $('btnBig').onclick = function(){ setBig(!document.querySelector('.gmapwrap').classList.contains('big')); };
 
-  /* ---- record my walk ---- */
-  var lastPt = null;
+  /* ---- mark my start and record my walk ---- */
+  var lastPt = null, startPt = sget('bth_gems_start', null), startMk = null, wake = null;
+  function say(t){ $('gTrackInfo').textContent = t; }
   function trackKm(){ var m = 0; for(var i = 1; i < track.length; i++) m += dist({ lat: track[i-1][1], lng: track[i-1][0] }, { lat: track[i][1], lng: track[i][0] }); return m; }
+  function showStart(){
+    if(startMk){ startMk.remove(); startMk = null; }
+    if(!map || !startPt || !window.mapboxgl) return;
+    var el = document.createElement('div'); el.className = 'gstart'; el.textContent = '\uD83C\uDFC1'; el.title = 'Where you started';
+    var pop = new mapboxgl.Popup({ offset: 22, closeButton: false, focusAfterOpen: false }).setHTML('<div class="gpop"><b>Your starting point</b><a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&travelmode=walking&destination=' + (+startPt.lat) + ',' + (+startPt.lng) + '">Walk me back</a></div>');
+    startMk = new mapboxgl.Marker({ element: el }).setLngLat([startPt.lng, startPt.lat]).setPopup(pop).addTo(map);
+  }
+  function setStart(p){ startPt = { lat: p.lat, lng: p.lng }; sset('bth_gems_start', startPt); showStart(); showTrack(); }
   function showTrack(){
     if(map && map.getSource && map.getSource('track')) map.getSource('track').setData(lineFeature(track));
-    $('btnClear').style.display = track.length ? '' : 'none';
-    if(track.length > 1 && watchId === null) $('gTrackInfo').textContent = 'Your walk: ' + fmt(trackKm()) + '.';
+    $('btnClear').style.display = (track.length || startPt) ? '' : 'none';
+    if(track.length > 1 && watchId === null) say('Your walk: ' + fmt(trackKm()) + '.');
   }
+  /* Ask the phone to keep the screen on, because a web page stops recording once it sleeps. */
+  function keepAwake(){ if(watchId === null || !navigator.wakeLock) return; navigator.wakeLock.request('screen').then(function(w){ wake = w; }).catch(function(){}); }
+  function letSleep(){ if(wake){ try{ wake.release(); }catch(e){} wake = null; } }
+  document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'visible') keepAwake(); });
   function startTrack(){
-    if(!navigator.geolocation){ $('gTrackInfo').textContent = 'This browser cannot read your location.'; return; }
-    $('btnTrack').textContent = 'Stop recording';
-    $('gTrackInfo').textContent = 'Recording. Keep this page open and your screen on while you walk.';
+    if(!navigator.geolocation){ say('This browser cannot read your location.'); return; }
+    $('btnTrack').textContent = 'Stop recording'; $('btnTrack').className = 'on';
+    say('Recording. Keep this page open and your screen on.');
     watchId = navigator.geolocation.watchPosition(function(pos){
       var p = { lat: pos.coords.latitude, lng: pos.coords.longitude };
       here = p; hereHotel = false;
       if((pos.coords.accuracy || 0) > 50) return;
+      if(!startPt) setStart(p);
       if(lastPt && dist(lastPt, p) < 10) return;
       lastPt = p; track.push([p.lng, p.lat]);
       if(track.length > 3000) track = track.slice(-3000);
       sset('bth_gems_track', track); showTrack();
-      $('gTrackInfo').textContent = 'Recording: ' + fmt(trackKm()) + ' so far. Keep this page open.';
-    }, function(e){ if(e && e.code === 1){ $('gTrackInfo').textContent = geoErr(e); stopTrack(); } }, { enableHighAccuracy: true, maximumAge: 2000, timeout: 60000 });
+      say(fmt(trackKm()) + ' walked, ' + fmt(dist(startPt, p)) + ' from your start. Keep this page open.');
+    }, function(e){ if(e && e.code === 1){ say(geoErr(e)); stopTrack(); } }, { enableHighAccuracy: true, maximumAge: 2000, timeout: 60000 });
+    keepAwake();
   }
   function stopTrack(){
     if(watchId !== null){ navigator.geolocation.clearWatch(watchId); watchId = null; }
-    $('btnTrack').textContent = 'Record my walk'; lastPt = null; showTrack();
-    if(!track.length) $('gTrackInfo').textContent = '';
+    letSleep(); $('btnTrack').textContent = '\uD83D\uDC63 Record my walk'; $('btnTrack').className = ''; lastPt = null; showTrack();
   }
+  $('btnStart').onclick = function(){
+    if(!navigator.geolocation){ say('This browser cannot read your location.'); return; }
+    say('Finding you...');
+    navigator.geolocation.getCurrentPosition(function(pos){
+      var p = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+      setStart(p); say('Start marked. It stays on the map until you tap Clear.');
+      if(map) try{ map.easeTo({ center: [p.lng, p.lat], zoom: Math.max(map.getZoom(), 15), duration: 600 }); }catch(e){}
+    }, function(e){ say(geoErr(e)); }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
+  };
   $('btnTrack').onclick = function(){ if(watchId === null) startTrack(); else stopTrack(); };
-  $('btnClear').onclick = function(){ track = []; sset('bth_gems_track', track); showTrack(); $('gTrackInfo').textContent = 'Track cleared.'; };
+  $('btnClear').onclick = function(){ if(!window.confirm('Clear your starting point and your walk?')) return; stopTrack(); track = []; startPt = null; sset('bth_gems_track', track); sset('bth_gems_start', null); showStart(); showTrack(); say('Cleared.'); };
 
   /* ---- opened from a hotel page: closest gems first, measured from the hotel ---- */
   var HOT = window.__HOTEL;
