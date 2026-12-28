@@ -227,17 +227,23 @@
     var no = el('button', 'no', live ? 'Remove photo' : 'Dismiss'); no.onclick = function () { removeFor(r, row); }; row.appendChild(no);
     c.appendChild(row); c.appendChild(msg); return c;
   }
+  function pinLink(r) {
+    var a = el('a', '', '\uD83D\uDCCD See the pin they placed'); a.href = 'https://www.google.com/maps/search/?api=1&query=' + Number(r.lat) + ',' + Number(r.lng); a.target = '_blank'; a.rel = 'noopener'; return a;
+  }
   function tipCard(r) {
     var c = el('div', 'card f'), row = el('div', 'row'), msg = el('div', 'err'), live = r.status === 'published';
-    c.appendChild(el('p', 'q', 'Visitor story for: ' + (r.title || r.place)));
+    var trail = r.kind === 'trail_tip';
+    c.appendChild(el('p', 'q', (trail ? 'New trail: ' : 'Visitor story for: ') + (r.title || r.place)));
+    if (trail && r.place) c.appendChild(el('p', 'meta', r.place));
     c.appendChild(el('p', 'meta', new Date(r.created_at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + (r.credit_name ? ' . From ' + r.credit_name : ' . No name given')));
     var tags = el('div', 'who'); tag(tags, live ? 'many' : 'unclear', live ? 'Showing on the page' : 'Waiting for your okay'); c.appendChild(tags);
     var text = el('p', '', r.story); text.style.whiteSpace = 'pre-line'; c.appendChild(text);
-    if (!live) { var ok = el('button', 'ok', 'Approve story'); ok.onclick = function () { Array.prototype.forEach.call(row.querySelectorAll('button'), function (b) { b.disabled = true; }); call({ action: 'tip_ok', id: r.id }).then(function (x) { if (!x.ok) { msg.textContent = (x.j && x.j.error) || 'That did not work. Try again.'; Array.prototype.forEach.call(row.querySelectorAll('button'), function (b) { b.disabled = false; }); return; } load(true); }); }; row.appendChild(ok); }
-    var no = el('button', 'no', live ? 'Remove story' : 'Dismiss'); no.onclick = function () { removeFor(r, row); }; row.appendChild(no);
+    if (r.lat != null && r.lng != null) c.appendChild(pinLink(r));
+    if (!live) { var ok = el('button', 'ok', trail ? 'Approve trail' : 'Approve story'); ok.onclick = function () { Array.prototype.forEach.call(row.querySelectorAll('button'), function (b) { b.disabled = true; }); call({ action: trail ? 'trail_ok' : 'tip_ok', id: r.id }).then(function (x) { if (!x.ok) { msg.textContent = (x.j && x.j.error) || 'That did not work. Try again.'; Array.prototype.forEach.call(row.querySelectorAll('button'), function (b) { b.disabled = false; }); return; } load(true); }); }; row.appendChild(ok); }
+    var no = el('button', 'no', live ? (trail ? 'Remove trail' : 'Remove story') : 'Dismiss'); no.onclick = function () { removeFor(r, row); }; row.appendChild(no);
     c.appendChild(row); c.appendChild(msg); return c;
   }
-  function card(r, allowAct) { return r.kind === 'gem_story' ? gemCard(r, allowAct) : r.kind === 'gem_photo' ? photoCard(r, allowAct) : r.kind === 'gem_tip' ? tipCard(r) : plain(r, allowAct); }
+  function card(r, allowAct) { return r.kind === 'gem_story' ? gemCard(r, allowAct) : r.kind === 'gem_photo' ? photoCard(r, allowAct) : r.kind === 'gem_tip' || r.kind === 'trail_tip' ? tipCard(r) : plain(r, allowAct); }
   function removeFor(r, row) {
     if (!window.confirm('Are you sure you want to delete this? It will be removed completely, including any recording or photo, and cannot be brought back.')) return;
     if (!window.confirm('Delete it for good?')) return;

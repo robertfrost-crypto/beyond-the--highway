@@ -69,6 +69,13 @@ const __bthHandler = async function (event) {
           await sb('bth_content?on_conflict=key', { method: 'POST', headers: WRITE(), body: JSON.stringify({ key: 'gem_photos', data: gd }) });
         }
       }
+      if (row.kind === 'trail_tip') {
+        const ct = await sb('bth_content?key=eq.community_trails&select=data');
+        const cd = ct && ct[0] && ct[0].data && typeof ct[0].data === 'object' ? ct[0].data : {};
+        if (Array.isArray(cd.items) && cd.items.some(x => x && x.sid === id)) {
+          await sb('bth_content?on_conflict=key', { method: 'POST', headers: WRITE(), body: JSON.stringify({ key: 'community_trails', data: Object.assign({}, cd, { items: cd.items.filter(x => x && x.sid !== id) }) }) });
+        }
+      }
       if (row.kind === 'gem_tip') {
         const tp = await sb('bth_content?key=eq.gem_tips&select=data');
         const td = tp && tp[0] && tp[0].data && typeof tp[0].data === 'object' ? tp[0].data : {};
@@ -151,17 +158,32 @@ const __bthHandler = async function (event) {
       await sb(`nomad_submissions?id=eq.${id}`, { method: 'PATCH', headers: Object.assign({ Prefer: 'return=minimal' }, H()), body: JSON.stringify({ status: 'published', decided_at: new Date().toISOString() }) });
       return reply(200, { ok: true, status: 'published' });
     }
+    if (b.action === 'trail_ok') {
+      // A trail a visitor sent in: approving adds it to the Trails list.
+      const id = parseInt(b.id, 10);
+      if (!id) return reply(400, { error: 'Bad request' });
+      const rows = await sb(`nomad_submissions?id=eq.${id}&select=id,kind,title,story,place,credit_name,lat,lng`);
+      const row = rows && rows[0];
+      if (!row || row.kind !== 'trail_tip' || !row.title || !row.story) return reply(404, { error: 'Not found' });
+      const ct = await sb('bth_content?key=eq.community_trails&select=data');
+      const cd = ct && ct[0] && ct[0].data && typeof ct[0].data === 'object' ? ct[0].data : {};
+      const items = (Array.isArray(cd.items) ? cd.items : []).filter(x => x && x.sid !== id);
+      items.push({ sid: id, name: row.title, area: row.place || '', note: row.story, by: row.credit_name || '', lat: row.lat, lng: row.lng });
+      await sb('bth_content?on_conflict=key', { method: 'POST', headers: WRITE(), body: JSON.stringify({ key: 'community_trails', data: Object.assign({}, cd, { items }) }) });
+      await sb(`nomad_submissions?id=eq.${id}`, { method: 'PATCH', headers: Object.assign({ Prefer: 'return=minimal' }, H()), body: JSON.stringify({ status: 'published', decided_at: new Date().toISOString() }) });
+      return reply(200, { ok: true, status: 'published' });
+    }
     if (b.action === 'tip_ok') {
       // A visitor's story about what to expect: approving shows it on that gem or trail.
       const id = parseInt(b.id, 10);
       if (!id) return reply(400, { error: 'Bad request' });
-      const rows = await sb(`nomad_submissions?id=eq.${id}&select=id,kind,story,place,credit_name`);
+      const rows = await sb(`nomad_submissions?id=eq.${id}&select=id,kind,story,place,credit_name,lat,lng`);
       const row = rows && rows[0];
       if (!row || row.kind !== 'gem_tip' || !/^[a-z0-9-]{1,60}$/i.test(row.place || '') || !row.story) return reply(404, { error: 'Not found' });
       const tp = await sb('bth_content?key=eq.gem_tips&select=data');
       const td = tp && tp[0] && tp[0].data && typeof tp[0].data === 'object' ? tp[0].data : {};
       const list = (Array.isArray(td[row.place]) ? td[row.place] : []).filter(x => x && x.sid !== id);
-      list.push({ sid: id, text: row.story, by: row.credit_name || '' });
+      list.push(Object.assign({ sid: id, text: row.story, by: row.credit_name || '' }, row.lat != null && row.lng != null ? { lat: Number(row.lat), lng: Number(row.lng) } : {}));
       td[row.place] = list;
       await sb('bth_content?on_conflict=key', { method: 'POST', headers: WRITE(), body: JSON.stringify({ key: 'gem_tips', data: td }) });
       await sb(`nomad_submissions?id=eq.${id}`, { method: 'PATCH', headers: Object.assign({ Prefer: 'return=minimal' }, H()), body: JSON.stringify({ status: 'published', decided_at: new Date().toISOString() }) });

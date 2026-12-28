@@ -15,7 +15,12 @@ const __bthHandler = async function (event) {
   if (!/^[a-z0-9-]{1,60}$/i.test(gem)) return reply(400, { error: 'Bad request' });
   // Either a photo, or a short written story about what to expect.
   const isTip = typeof b.tip === 'string';
-  const kind = isTip ? 'gem_tip' : 'gem_photo';
+  const isTrail = isTip && !!b.trail && typeof b.trail === 'object';
+  const kind = isTrail ? 'trail_tip' : isTip ? 'gem_tip' : 'gem_photo';
+  if (isTrail && clean(b.title, 80).length < 3) return reply(400, { error: 'Add the trail name.' });
+  // An optional pin, only if it is somewhere in the north.
+  const lat = Number(b.lat), lng = Number(b.lng);
+  const pin = b.lat != null && b.lng != null && lat >= 53 && lat <= 61 && lng >= -121 && lng <= -104 ? { lat: Math.round(lat * 1e6) / 1e6, lng: Math.round(lng * 1e6) / 1e6 } : {};
   let buf = null, tip = '';
   if (isTip) {
     tip = String(b.tip).replace(/\r/g, '').replace(/[\u0000-\u0009\u000b-\u001f\u007f<>]/g, ' ').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim().slice(0, 1000);
@@ -36,7 +41,7 @@ const __bthHandler = async function (event) {
     const waiting = await fetch(`${SB}/rest/v1/nomad_submissions?kind=eq.${kind}&status=eq.new&select=id`, { headers: H() }).then(r => r.json());
     if (Array.isArray(waiting) && waiting.length >= 40) return reply(429, { error: 'We are reviewing a batch right now. Try again tomorrow.' });
     if (isTip) {
-      const t = await fetch(`${SB}/rest/v1/nomad_submissions`, { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json', Prefer: 'return=minimal' }, H()), body: JSON.stringify({ kind, place: gem, title: clean(b.title, 120), story: tip, credit_name: clean(b.name, 40), status: 'new', ok_to_publish: true, ip_hash: ipHash }) });
+      const t = await fetch(`${SB}/rest/v1/nomad_submissions`, { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json', Prefer: 'return=minimal' }, H()), body: JSON.stringify(Object.assign({ kind, place: isTrail ? clean(b.trail.area, 80) : gem, title: clean(b.title, 120), story: tip, credit_name: clean(b.name, 40), status: 'new', ok_to_publish: true, ip_hash: ipHash }, pin)) });
       if (!t.ok) return reply(502, { error: 'Could not save that. Try again.' });
       return reply(200, { ok: true });
     }
