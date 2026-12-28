@@ -211,7 +211,7 @@ var data=fetch(SB+'/rest/v1/bth_content?key=eq.places_items&select=data',{header
   places=((a[0]&&a[0].data)||[]).filter(function(i){var x=+i.lng,y=+i.lat;return !i.tempClosed&&!DIR.listOnly(i)&&!/^(Realtors|Handcrafted|Trophies)/i.test(i.category||'')&&isFinite(x)&&isFinite(y)&&!!x&&!!y});
   return addGems();
 }).then(function(){
-  if(ROSS)places=places.filter(function(i){return i.gem&&+i.lng>-111.452&&+i.lng<-111.405&&+i.lat>56.719&&+i.lat<56.7305});
+  if(ROSS)places=places.filter(function(i){return i.gem&&+i.lng>-111.505&&+i.lng<-111.405&&+i.lat>56.690&&+i.lat<56.7305});
   else if(BIRCH)places=places.filter(function(i){return i.gem&&+i.lng>-111.469&&+i.lng<-111.41&&+i.lat>56.732&&+i.lat<56.752});
   var tales=window.PIN_STORIES||{};places.forEach(function(i){if(!i.gem&&tales[i.title])i.pinStory=tales[i.title]});
   groups=[];places.forEach(function(i,n){i._n=n;var ll=[+i.lng,+i.lat];
@@ -442,4 +442,4 @@ document.addEventListener('click', requestWakeLock, { once: true });
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') requestWakeLock();
 });
-</script><script src="explore-3d.js"></script><script>if(BIRCH){var bt=document.createElement("script");bt.src=ROSS?"rosshaven-trails.js?v=3":"birchwood-trails.js?v=15";document.body.appendChild(bt)}</script></body></html>
+</script><script src="explore-3d.js"></script><script>if(BIRCH){var bt=document.createElement("script");bt.src=ROSS?"rosshaven-trails.js?v=4":"birchwood-trails.js?v=15";document.body.appendChild(bt)}</script></body></html>
