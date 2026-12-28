@@ -942,7 +942,7 @@ function categories(){const present=Array.from(new Set(items.map(i=>i.category||
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));}
 function normalizeUrl(u){u=(u||'').trim(); if(!u) return ''; if(/^https?:\/\//i.test(u)) return u; if(/^\/\//.test(u)) return 'https:'+u; return 'https://'+u;}
 function iconFor(c){return ICONS[c]||ICONS.Other;}
-function ourMapBtn(it){return window.DIR&&DIR.onMap(it)?`<a class="btn" data-track="ourmap" href="map.html?pin=${encodeURIComponent(it.title||'')}">Show on map</a>`:'';}
+function ourMapBtn(it){return window.DIR&&DIR.onMap(it)?`<a class="btn" data-track="ourmap" href="downtown-3d.html?from=places&pin=${encodeURIComponent(it.title||'')}">Show on map</a>`:'';}
 function mapsLink(it){
   const d=window.DIR&&DIR.dest(it); if(d) return d;
   const m=(it.map||'').trim(); if(m) return m;

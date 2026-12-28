@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<title>Fort McMurray 3D test</title>
+<title>Beyond the Highway 3D map</title>
 <link href="https://api.mapbox.com/mapbox-gl-js/v3.7.0/mapbox-gl.css" rel="stylesheet">
 <script src="https://api.mapbox.com/mapbox-gl-js/v3.7.0/mapbox-gl.js"></script>
 <style>
@@ -30,17 +30,20 @@ html,body,#map{margin:0;height:100%;width:100%}body{font-family:Georgia,serif;co
 #close{position:fixed;top:calc(10px + env(safe-area-inset-top));right:12px;z-index:51;width:42px;height:42px;border-radius:50%;border:1.5px solid #101a3a;background:#fffdf5;font-size:24px;line-height:1;color:#101a3a;cursor:pointer}
 .mapboxgl-popup-content{background:#fffdf5!important;border:1.5px solid #e2c36a;border-radius:12px;box-shadow:inset 0 0 26px 2px rgba(242,177,52,.55),0 10px 18px -8px rgba(16,26,58,.4)!important;font-family:Georgia,serif;color:#101a3a;max-height:230px;overflow:auto}
 .mapboxgl-popup-tip{border-top-color:#fffdf5!important;border-bottom-color:#fffdf5!important}
+#back{position:fixed;top:calc(10px + env(safe-area-inset-top));left:10px;z-index:10;padding:9px 14px;border:1.5px solid #101a3a;border-radius:12px;background:#fffdf5;color:#101a3a;font:bold 14px Georgia,serif;text-decoration:none;box-shadow:0 2px 8px rgba(16,26,58,.3)}
+.start{font-size:28px;cursor:pointer;filter:drop-shadow(0 2px 3px rgba(0,0,0,.4))}
 .pop b{display:block;font-size:15px}.pop small{display:block;color:#555}.pop a{font-weight:bold;color:#2a56e0;margin-right:10px}.pop div+div{border-top:1px solid #e2c36a;margin-top:6px;padding-top:6px}
 </style></head><body>
 <div id="map"></div>
+<a id="back" href="index.html">&larr; Back</a>
 <script src="remote.js"></script>
 <script src="place-directory.js"></script>
 <div id="full" role="dialog" aria-modal="true"><button id="close" type="button" aria-label="Close">×</button><div class="sheet" id="sheet"></div></div>
-<div class="panel"><div id="info">Loading the town...</div><div class="row"><button id="walk" disabled>Walk with Nomad</button><button id="spin">Turn the view</button><button id="top">Flat / 3D</button></div><div class="row" style="margin-top:8px"><button id="grp">Group pins</button><button id="town">Whole town</button><button id="dt">Downtown</button></div><div class="row" style="margin-top:8px"><button id="explore">Explore with Nomad</button><button onclick="openRemote()">Remote Adventures</button></div><div class="row" style="margin-top:8px"><button id="rec">Record my path</button><button id="clr">Clear my path</button></div></div>
+<div class="panel"><div id="info">Loading the town...</div><div class="row"><button id="walk" disabled>Walk with Nomad</button><button id="spin">Turn the view</button><button id="top">Flat / 3D</button></div><div class="row" style="margin-top:8px"><button id="grp">Group pins</button><button id="town">Whole town</button><button id="dt">Downtown</button></div><div class="row" style="margin-top:8px"><button id="explore">Explore with Nomad</button><button onclick="openRemote()">Remote Adventures</button></div><div class="row" style="margin-top:8px"><button id="startPin">Drop start pin</button><button id="rec">Record my path</button><button id="clr">Clear</button></div></div>
 <script>
 mapboxgl.accessToken='pk.eyJ1IjoiYmV5b25kdGhlaHd5IiwiYSI6ImNtczkwOXh0azBqbmsyeHB4NHNqanA1dG8ifQ.-kQIDXdfDz9OYH-J-nhvIA';
 var SB='https://ceipylnjdidjqidamkpw.supabase.co',KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNlaXB5bG5qZGlkanFpZGFta3B3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODMyOTQ1MjAsImV4cCI6MjA5ODg3MDUyMH0.TGZYRcjscN3ysRfTT5iHSl2pTOIhvMF6dCd-elm7L7g';
-var BOX={w:-111.75,e:-111.1,s:56.55,n:56.92},HOME=[-111.3805,56.7265];
+var TOWN={w:-111.52,e:-111.28,s:56.65,n:56.80},HOME=[-111.3805,56.7265];
 function $(i){return document.getElementById(i)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function icon(c){c=c||'';return /hidden gem/i.test(c)?'💎':/caf|coffee/i.test(c)?'☕':/restaurant|dining|food|eat/i.test(c)?'🍽️':/pub|bar|brew|night/i.test(c)?'🍸':/hotel|stay|accom/i.test(c)?'🛏️':/shop|store|retail/i.test(c)?'🛍️':/art|museum|histor|heritage|attraction/i.test(c)?'🏛️':/park|trail|recreat|outdoor/i.test(c)?'🌳':'📍'}
@@ -168,7 +171,7 @@ function addPins(){
 }
 fetch(SB+'/rest/v1/bth_content?key=eq.places_cards&select=data',{headers:{apikey:KEY,Authorization:'Bearer '+KEY}}).then(function(r){return r.json()}).then(function(a){((a[0]&&a[0].data)||[]).forEach(function(c){if(c&&c.id)cards[c.id]=c})}).catch(function(){});
 var data=fetch(SB+'/rest/v1/bth_content?key=eq.places_items&select=data',{headers:{apikey:KEY,Authorization:'Bearer '+KEY}}).then(function(r){return r.json()}).then(function(a){
-  places=((a[0]&&a[0].data)||[]).filter(function(i){var x=+i.lng,y=+i.lat;return !i.tempClosed&&!DIR.listOnly(i)&&!/^(Realtors|Handcrafted|Trophies)/i.test(i.category||'')&&x>BOX.w&&x<BOX.e&&y>BOX.s&&y<BOX.n});
+  places=((a[0]&&a[0].data)||[]).filter(function(i){var x=+i.lng,y=+i.lat;return !i.tempClosed&&!DIR.listOnly(i)&&!/^(Realtors|Handcrafted|Trophies)/i.test(i.category||'')&&isFinite(x)&&isFinite(y)&&!!x&&!!y});
   return addGems();
 }).then(function(){
   groups=[];places.forEach(function(i,n){i._n=n;var ll=[+i.lng,+i.lat];
@@ -180,7 +183,7 @@ map.on('load',function(){
   loaded=true;parchment();
   var label=map.getStyle().layers.filter(function(l){return l.type==='symbol'&&l.layout&&l.layout['text-field']})[0];
   map.addLayer({id:'bld',type:'fill-extrusion',source:'composite','source-layer':'building',minzoom:14,filter:['==',['get','extrude'],'true'],paint:{'fill-extrusion-color':['case',['boolean',['feature-state','known'],false],'#e0a83a','#d8c49a'],'fill-extrusion-height':['coalesce',['get','height'],6],'fill-extrusion-base':['coalesce',['get','min_height'],0],'fill-extrusion-opacity':0.92}},label&&label.id);
-  data.then(function(){addPins();$('info').innerHTML='<b>'+places.length+' places</b> from your listings and Hidden Gems. Gold buildings match a listing. Tap a pin or a building.';paintKnown();map.once('idle',paintKnown);$('walk').disabled=groups.length<2}).catch(function(){$('info').textContent='The map loaded, but your listings did not. Reload to try again.'});
+  data.then(function(){addPins();$('info').innerHTML='<b>'+places.length+' places</b> from your listings and Hidden Gems. Gold buildings match a listing. Tap a pin or a building.';paintKnown();map.once('idle',paintKnown);$('walk').disabled=groups.length<2;showTarget()}).catch(function(){$('info').textContent='The map loaded, but your listings did not. Reload to try again.'});
   map.on('moveend',function(){if(grouped&&!walking)addPins();map.once('idle',paintKnown)});
   map.on('click','bld',function(e){
     var g=known[e.features[0].id];
@@ -226,8 +229,8 @@ $('top').onclick=function(){map.easeTo({pitch:map.getPitch()>20?0:60,duration:70
 
 // The path they have walked. It comes from the phone's own GPS and stays on this phone.
 var track=[],watchId=null,lastPt=null;
-try{track=JSON.parse(localStorage.getItem('bth_3d_track'))||[]}catch(e){}
-function keep(){try{localStorage.setItem('bth_3d_track',JSON.stringify(track))}catch(e){}}
+try{track=JSON.parse(localStorage.getItem('bth_gems_track'))||[]}catch(e){}
+function keep(){try{localStorage.setItem('bth_gems_track',JSON.stringify(track))}catch(e){}}
 function km(){for(var i=1,m=0;i<track.length;i++)m+=d(track[i-1],track[i]);return m<1000?Math.round(m||0)+' m':(m/1000).toFixed(1)+' km'}
 function showTrack(){
   if(!loaded)return;
@@ -248,8 +251,68 @@ $('rec').onclick=function(){
     keep();showTrack();$('info').textContent='Recording: '+km()+' so far.';
   },function(e){if(e&&e.code===1){stopTrack();$('info').textContent='Location is turned off for this page. Allow it in your phone settings, then try again.'}},{enableHighAccuracy:true,maximumAge:2000,timeout:60000});
 };
-$('clr').onclick=function(){track=[];lastPt=null;keep();showTrack();$('info').textContent='Your path is cleared.'};
+$('clr').onclick=function(){if(!window.confirm('Clear your starting point and your path?'))return;stopTrack();track=[];startPt=null;keep();keepStart();showStart();showTrack();$('info').textContent='Cleared.'};
+// Starting point. Shared with the Hidden Gems map, so it shows on both.
+var startPt=null,startMk=null;
+try{startPt=JSON.parse(localStorage.getItem('bth_gems_start'))}catch(e){}
+function keepStart(){try{localStorage.setItem('bth_gems_start',JSON.stringify(startPt))}catch(e){}}
+function showStart(){
+  if(startMk){startMk.remove();startMk=null}
+  if(!startPt||!isFinite(startPt.lat))return;
+  var el=document.createElement('div');el.className='start';el.textContent='🏁';el.title='Where you started';
+  startMk=mk(el,[startPt.lng,startPt.lat]).setPopup(new mapboxgl.Popup({offset:20,closeButton:false}).setHTML('<div class="pop"><b>Your starting point</b><a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&travelmode=walking&destination='+(+startPt.lat)+','+(+startPt.lng)+'">Walk me back</a></div>')).addTo(map);
+}
+$('startPin').onclick=function(){
+  if(!navigator.geolocation){$('info').textContent='This browser cannot read your location.';return}
+  $('info').textContent='Finding you...';
+  navigator.geolocation.getCurrentPosition(function(pos){
+    startPt={lat:pos.coords.latitude,lng:pos.coords.longitude};keepStart();showStart();
+    map.easeTo({center:[startPt.lng,startPt.lat],zoom:Math.max(map.getZoom(),15),duration:600});
+    $('info').textContent='Start pin dropped. It stays until you tap Clear.';
+  },function(){$('info').textContent='Could not read your location. Check that it is allowed for this page.'},{enableHighAccuracy:true,timeout:20000,maximumAge:0});
+};
+showStart();
 map.on('load',showTrack);
+
+// Landscape for places outside town: hills, contour lines, forest and trails. Off in town.
+var wildOn=false,WILD=['wild-wood','wild-shade','wild-contour','wild-trail'];
+function addWild(){
+  if(map.getSource('dem'))return;
+  map.addSource('dem',{type:'raster-dem',url:'mapbox://mapbox.mapbox-terrain-dem-v1',tileSize:512,maxzoom:14});
+  map.addSource('land',{type:'vector',url:'mapbox://mapbox.mapbox-terrain-v2'});
+  var under=map.getLayer('bld')?'bld':undefined,hide={visibility:'none'};
+  map.addLayer({id:'wild-wood',type:'fill',source:'land','source-layer':'landcover',layout:hide,paint:{'fill-color':'#8fa66a','fill-opacity':0.35}},under);
+  map.addLayer({id:'wild-shade',type:'hillshade',source:'dem',layout:hide,paint:{'hillshade-shadow-color':'#7a6236','hillshade-exaggeration':0.6}},under);
+  map.addLayer({id:'wild-contour',type:'line',source:'land','source-layer':'contour',minzoom:11,layout:hide,paint:{'line-color':'#a98c55','line-opacity':0.45,'line-width':0.8}},under);
+  map.addLayer({id:'wild-trail',type:'line',source:'composite','source-layer':'road',filter:['match',['get','class'],['path','track'],true,false],layout:hide,paint:{'line-color':'#8a4b14','line-width':2.2,'line-dasharray':[2,1.5]}},under);
+}
+function wild(){
+  if(!loaded)return;
+  var c=map.getCenter(),out=c.lng<TOWN.w||c.lng>TOWN.e||c.lat<TOWN.s||c.lat>TOWN.n;
+  if(out===wildOn)return;
+  wildOn=out;
+  try{addWild();WILD.forEach(function(id){map.setLayoutProperty(id,'visibility',out?'visible':'none')});map.setTerrain(out?{source:'dem',exaggeration:1.4}:null)}catch(e){}
+}
+map.on('load',wild);map.on('moveend',wild);
+
+// Opened by a "Show on map" button: go straight to that spot, anywhere, with a way back.
+var Q=new URLSearchParams(location.search);
+(function(){
+  var from=Q.get('from'),at=Q.get('at')||'',a=$('back');
+  var to={trails:['trails.html','Trails'],matcheetawin:['trails.html','Trails'],driving:['tours.html','Tours'],murals:['tours.html','Tours'],tours:['tours.html','Tours'],places:['places.html','Places']}[from];
+  if(!to){a.href='index.html';a.textContent='\u2190 Beyond the Highway';return}
+  var hash=from==='matcheetawin'?'matcheetawin-discovery-trails':(from==='driving'||from==='murals')?from:at;
+  a.href=to[0]+(hash?'#'+encodeURIComponent(hash):'');a.textContent='\u2190 Back to '+to[1];
+})();
+function showTarget(){
+  var pin=(Q.get('pin')||'').trim().toLowerCase(),gem=Q.get('gem');
+  if(!pin&&!gem)return;
+  var hit=places.filter(function(i){return gem?!!(i.gem&&i.gem.id===gem):String(i.title||'').trim().toLowerCase()===pin})[0];
+  if(!hit){$('info').textContent='That spot is not on the map yet.';return}
+  var ll=[+hit.lng,+hit.lat];
+  map.jumpTo({center:ll,zoom:15.5,pitch:60});wild();
+  new mapboxgl.Popup({offset:30,maxWidth:'250px',closeButton:true,focusAfterOpen:false}).setLngLat(ll).setHTML(popHTML({items:[hit]})).addTo(map);
+}
 
 // Same screen-awake setting as Family Adventure Builder.
 // Keep the screen awake while this page is open — the main reason someone's
