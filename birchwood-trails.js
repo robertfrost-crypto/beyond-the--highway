@@ -8,7 +8,7 @@ function add(){
   map.addLayer({id:'birch-name',type:'symbol',source:'birch',minzoom:14,layout:{'symbol-placement':'line','text-field':['get','name'],'text-size':20,'text-font':['DIN Pro Bold','Arial Unicode MS Bold'],'symbol-spacing':250},paint:{'text-color':'#000000','text-halo-color':'#ffffff','text-halo-width':3}});
   map.on('click','birch',function(e){var p=e.features[0].properties;
     new mapboxgl.Popup({closeButton:true,focusAfterOpen:false}).setLngLat(e.lngLat).setHTML('<b>'+p.name+' Trail</b><br>'+p.km+' km, Birchwood Trails<br><small>Line is approximate</small>').addTo(map)});
-  if(!new URLSearchParams(location.search).get('pin'))map.fitBounds([[-111.4685,56.7325],[-111.4270,56.7500]],{padding:30,pitch:40,duration:0});
+  if(!new URLSearchParams(location.search).get('pin'))map.jumpTo({center:[-111.4398,56.7354],zoom:16,pitch:50});
   document.getElementById('info').textContent='Trail preview. Tap a line for its name.';
 }
 if(loaded)add();else map.once('load',add);
