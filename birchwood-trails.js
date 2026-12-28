@@ -152,6 +152,38 @@ function add(){
   }
   map.on('idle',function(){clearTimeout(timer);timer=setTimeout(snap,300)});
 
+  // downtown-3d.html?trails=birchwood&paths=1 saves the map's footpaths to a file,
+  // so the trail lines can be fitted to them properly.
+  if(/[?&]paths=1/.test(location.search))(function(){
+    var b=document.createElement('button');b.id='bwPaths';b.textContent='Collect path file';
+    b.style.cssText='position:absolute;left:12px;right:12px;bottom:90px;z-index:12;font:bold 18px Georgia,serif;padding:14px;border-radius:24px;border:2px solid #16213e;background:#ffe9a8;color:#16213e';
+    document.body.appendChild(b);var file=null;
+    b.onclick=function(){
+      if(file){
+        if(navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file]}).catch(function(){});return}
+        var a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;document.body.appendChild(a);a.click();a.remove();return;
+      }
+      var all=Object.values(D.nodes).concat([].concat.apply([],D.raw)),x=all.map(function(p){return p[0]}),y=all.map(function(p){return p[1]});
+      var spots=[],found={};for(var j=Math.min.apply(0,y);j<Math.max.apply(0,y)+.004;j+=.008)for(var i=Math.min.apply(0,x);i<Math.max.apply(0,x)+.006;i+=.012)spots.push([i,j]);
+      var n=0;b.disabled=true;
+      (function next(){
+        if(n===spots.length){
+          var lines=Object.keys(found);b.disabled=false;
+          if(!lines.length){b.textContent='No paths found. Tap to try again';return}
+          file=new File(['['+lines.join(',')+']'],'birchwood-paths.json',{type:'application/json'});
+          b.textContent='Save or share the file ('+lines.length+' pieces)';return;
+        }
+        b.textContent='Reading the map, '+(n+1)+' of '+spots.length+'\u2026';
+        map.jumpTo({center:spots[n],zoom:15.2,pitch:0,bearing:0});
+        var moved=false;function read(){if(moved)return;moved=true;
+          try{map.querySourceFeatures('composite',{sourceLayer:'road',filter:['==',['get','class'],'path']}).forEach(function(f){var g=f.geometry;(g.type==='LineString'?[g.coordinates]:g.coordinates).forEach(function(c){found[JSON.stringify(c.map(function(p){return [+p[0].toFixed(6),+p[1].toFixed(6)]}))]=1})})}catch(e){}
+          n++;next();
+        }
+        map.once('idle',read);setTimeout(read,5000);
+      })();
+    };
+  })();
+
   // The walk builder.
   var st=document.createElement('style');
   st.textContent='#bwBtn{position:absolute;left:12px;top:62px;z-index:6}#bwKeyBtn,#bwOne{position:absolute;left:12px;top:110px;z-index:6}#bwOne{top:158px}#bwOne i{display:inline-block;width:18px;height:8px;border-radius:4px;margin-right:6px}#bwBtn[hidden],#bwKeyBtn[hidden],#bwOne[hidden],#bwKey[hidden],#bw[hidden]{display:none}#bwKey{position:absolute;left:8px;right:8px;bottom:8px;z-index:9;max-height:60vh;overflow:auto;background:#f5ead2;border:2px solid #16213e;border-radius:16px;padding:12px 14px;font:15px Georgia,serif;color:#16213e;box-shadow:0 4px 18px rgba(0,0,0,.3)}#bwKey h3{margin:0 0 8px;font-size:18px}#bwKX{position:absolute;right:8px;top:6px}#bwKey button,#bwKeyBtn,#bwOne{font:bold 15px Georgia,serif;color:#16213e;background:#fffdf6;border:1.5px solid #16213e;border-radius:20px;padding:8px 13px;margin:3px 2px}#bwBtn,#bwKeyBtn,#bwOne{margin:0}#bwKey button.on{background:#16213e;color:#fff}#bw{position:absolute;left:8px;right:8px;bottom:8px;z-index:9;max-height:46vh;overflow:auto;background:#f5ead2;border:2px solid #16213e;border-radius:16px;padding:12px 14px;font:15px Georgia,serif;color:#16213e;box-shadow:0 4px 18px rgba(0,0,0,.3)}#bw button,#bwBtn{font:bold 15px Georgia,serif;color:#16213e;background:#fffdf6;border:1.5px solid #16213e;border-radius:20px;padding:8px 13px;margin:3px 2px}#bw button.on{background:#16213e;color:#fff}#bw h3{margin:0 34px 6px 0;font-size:18px}#bwX{position:absolute;right:8px;top:6px}#bw ol{padding-left:20px;margin:6px 0}#bw li{margin:4px 0}.bwk i{display:inline-block;width:14px;height:6px;border-radius:3px;margin-right:4px;vertical-align:middle}.bwWarn{width:42px;height:42px;cursor:pointer;filter:drop-shadow(0 2px 3px rgba(0,0,0,.4))}.bwI{display:inline-block;width:30px;height:30px;vertical-align:middle;margin-right:6px}';
