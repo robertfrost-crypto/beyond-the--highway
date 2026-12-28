@@ -457,6 +457,9 @@ function startGems(){
       map.addSource('track', { type: 'geojson', data: lineFeature(track) });
       map.addLayer({ id: 'track-line', type: 'line', source: 'track', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#e8412c', 'line-width': 4, 'line-opacity': 0.9 } });
       fitArea(); if(currentRoute()) toggleRoute(true);
+      /* Opened from a trail's "Show on map". */
+      var want = /[?&]show=([^&#]{1,60})/.exec(location.search);
+      if(want){ var wg = shown.filter(function(g){ return g.id === decodeURIComponent(want[1]); })[0]; if(wg) showOnMap(wg); }
     });
     labelPins(); renderScore();
   }
