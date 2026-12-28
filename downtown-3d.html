@@ -92,7 +92,7 @@ function moveMe(lng,lat,acc,speed){
 function showMe(){if(meEl)meEl.style.display=walking?'none':''}
 var places=[],groups=[],known={},loaded=false;
 // The Birchwood Trails map: the same map with nothing from town on it.
-var BIRCH=/[?&]trails=preview/.test(location.search);
+var BIRCH=/[?&]trails=(birchwood|preview)/.test(location.search);
 if(BIRCH){document.title='Birchwood Trails map';document.head.insertAdjacentHTML('beforeend','<style>#oSearch,#grp,#town,#dt,#explore,#remote,#walk{display:none!important}</style>')}
 map.on('error',function(e){if(!loaded)$('info').textContent='The map could not load: '+((e.error&&e.error.message)||'unknown error')});
 function parchment(){
@@ -441,4 +441,4 @@ document.addEventListener('click', requestWakeLock, { once: true });
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') requestWakeLock();
 });
-</script><script src="explore-3d.js"></script><script>if(/[?&]trails=preview/.test(location.search)){var bt=document.createElement("script");bt.src="birchwood-trails.js?v=8";document.body.appendChild(bt)}</script></body></html>
+</script><script src="explore-3d.js"></script><script>if(BIRCH){var bt=document.createElement("script");bt.src="birchwood-trails.js?v=9";document.body.appendChild(bt)}</script></body></html>
