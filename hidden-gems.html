@@ -48,6 +48,12 @@
 .gbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold),#e2972a);transition:width .4s}
 .gmapwrap{position:sticky;top:8px;z-index:5;border-radius:18px;overflow:hidden;border:1px solid var(--line);box-shadow:var(--shadow)}
 #gmap{width:100%;height:36vh;min-height:230px;background:var(--tint)}
+.gbig{position:absolute;left:50%;transform:translateX(-50%);bottom:10px;z-index:6;display:flex;align-items:center;gap:6px;white-space:nowrap;padding:9px 16px;border-radius:999px;border:1px solid #cbd5e1;background:#fff;color:#101a3a;font:700 14px var(--sans);box-shadow:0 4px 14px rgba(16,26,58,.28);cursor:pointer}
+.gmapwrap.big{position:fixed;top:0;left:0;right:0;bottom:0;z-index:2147483646;border:0;border-radius:0}
+.gmapwrap.big #gmap{height:100%;min-height:0}
+.gmapwrap.big .gbig{bottom:calc(30px + env(safe-area-inset-bottom));font-size:16px;padding:12px 22px}
+.gmapwrap.big .mapboxgl-ctrl-top-right{top:env(safe-area-inset-top)}
+body.mapbig{overflow:hidden}
 .gem{scroll-margin-top:calc(36vh + 40px)}
 body.gemreading .gmapwrap,body.gemreading .gtools,body.gemreading .gscore,body.gemreading #gemsChips,body.gemreading #gemsIntro,body.gemreading .ghotel,body.gemreading .gem:not(.open){display:none}
 body.gemreading .gem.open{margin-top:8px;scroll-margin-top:60px}
@@ -102,7 +108,7 @@ body.gemreading .gem.open .gimg img{height:240px}
   <div id="gemsApp" style="display:none">
     <div id="gemsChips" class="gchips"></div>
     <div class="gscore"><div class="gscore-top"><b id="gsText">0 of 0 found</b><span id="gsArea"></span></div><div class="gbar"><i id="gsBar"></i></div></div>
-    <div class="gmapwrap"><div id="gmap"></div><div id="gmapMsg" class="gmapmsg"></div></div>
+    <div class="gmapwrap"><div id="gmap"></div><div id="gmapMsg" class="gmapmsg"></div><button type="button" class="gbig" id="btnBig" aria-pressed="false">&#10530; Full screen</button></div>
     <div class="gtools">
       <button type="button" class="gbtn" id="btnRoute" style="display:none">Show the route</button>
       <button type="button" class="gbtn" id="btnTrack">Record my walk</button>
@@ -471,6 +477,15 @@ function startGems(){
     $('gTrackInfo').textContent = r.name + ': ' + pts.map(function(g){ return g.title; }).join(', then ') + '.';
   }
   $('btnRoute').onclick = function(){ toggleRoute(!routeOn); };
+  /* Full screen map and back again. */
+  function setBig(on){
+    var w = document.querySelector('.gmapwrap');
+    w.classList.toggle('big', on); document.body.classList.toggle('mapbig', on);
+    $('btnBig').innerHTML = on ? '\u2715 Close map' : '\u2922 Full screen';
+    $('btnBig').setAttribute('aria-pressed', on ? 'true' : 'false');
+    if(map) setTimeout(function(){ map.resize(); }, 60);
+  }
+  $('btnBig').onclick = function(){ setBig(!document.querySelector('.gmapwrap').classList.contains('big')); };
 
   /* ---- record my walk ---- */
   var lastPt = null;
