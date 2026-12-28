@@ -157,21 +157,33 @@ function add(){
     map.setPaintProperty('birch-name','text-opacity',pick(1,0));
     one.hidden=!sel;if(sel)one.innerHTML='<i style="background:'+COLORS[sel]+'"></i>'+NAMES[sel]+', '+D.total[sel]+' km &nbsp;\u2715';
   }
+  // Steep stretches on one trail. A trail can be walked either way, so each one says which way is up.
+  var asked=0;
+  function slopes(){
+    var mine=++asked,k=sel;clearMarks();if(!k)return;
+    var head=one.innerHTML;one.innerHTML=head+'<small> &middot; checking hills\u2026</small>';
+    Promise.all(D.edges.filter(function(e){return String(e[2])===k}).map(function(e){var pts=every(e[4],10);return Promise.all(pts.map(height)).then(function(h){return steep(pts,h).spots.map(function(w){w.to=w.up?e[1]:e[0];return w})})})).then(function(a){
+      if(mine!==asked)return;
+      var spots=[].concat.apply([],a);
+      spots.forEach(function(w){mark(w.at,CLIMB,'<b>Steep stretch</b><br>About '+w.length+' m, uphill heading to '+pt(w.to)+'. Downhill the other way. Estimate.')});
+      one.innerHTML=head+'<small> &middot; '+(spots.length?spots.length+' steep spot'+(spots.length>1?'s':''):'no steep spots showing')+'</small>';
+    }).catch(function(){if(mine===asked)one.innerHTML=head+'<small> &middot; couldn\u2019t check hills</small>'});
+  }
   function closeKey(){key.hidden=true;keyBtn.hidden=false;open.hidden=false;$('bar').style.visibility=''}
   keyBtn.onclick=function(){
     key.innerHTML='<button id="bwKX">\u2715</button><h3>Tap a trail</h3>'+Object.keys(NAMES).map(function(k){return '<button class="bwk'+(sel===k?' on':'')+'" data-t="'+k+'"><i style="background:'+COLORS[k]+'"></i>'+NAMES[k]+' <small>'+D.total[k]+' km</small></button>'}).join('')+'<button data-t="" class="bwk">Show all trails</button>';
     key.hidden=false;keyBtn.hidden=true;open.hidden=true;one.hidden=true;$('bar').style.visibility='hidden'};
   key.addEventListener('click',function(e){
     var b=e.target.closest('button');if(!b)return;
-    if(b.id==='bwKX'){closeKey();paint();return}
+    if(b.id==='bwKX'){closeKey();paint();slopes();return}
     sel=b.dataset.t||null;closeKey();
-    now=null;clearMarks();map.getSource('birchwalk').setData(fc([]));
-    paint();
+    now=null;map.getSource('birchwalk').setData(fc([]));
+    paint();slopes();
     if(sel){var c=[].concat.apply([],D.edges.filter(function(x){return String(x[2])===sel}).map(function(x){return x[4]})),xs=c.map(function(v){return v[0]}),ys=c.map(function(v){return v[1]});
       map.fitBounds([[Math.min.apply(0,xs),Math.min.apply(0,ys)],[Math.max.apply(0,xs),Math.max.apply(0,ys)]],{padding:{top:150,left:40,right:60,bottom:110},duration:600})}
   });
-  one.onclick=function(){sel=null;paint()};
-  open.onclick=function(){sel=null;paint();keyBtn.hidden=true;box.hidden=false;open.hidden=true;$('bar').style.visibility='hidden';show()};
+  one.onclick=function(){sel=null;paint();slopes()};
+  open.onclick=function(){sel=null;paint();slopes();keyBtn.hidden=true;box.hidden=false;open.hidden=true;$('bar').style.visibility='hidden';show()};
   box.addEventListener('click',function(e){
     var b=e.target.closest('button');if(!b)return;
     if(b.id==='bwX'){box.hidden=true;open.hidden=false;keyBtn.hidden=false;$('bar').style.visibility='';choosing=false;return}
