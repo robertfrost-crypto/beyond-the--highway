@@ -55,6 +55,8 @@
 .gmapwrap.big .gbig{bottom:calc(30px + env(safe-area-inset-bottom));font-size:16px;padding:12px 22px}
 .gmapwrap.big .mapboxgl-ctrl-top-right{top:env(safe-area-inset-top)}
 body.mapbig{overflow:hidden}
+.mapboxgl-popup-content .mapboxgl-popup-close-button{top:4px;right:4px;width:34px;height:34px;padding:0;border-radius:50%;border:1px solid #e2c36a;background:#fff;color:#101a3a;font:400 22px/1 system-ui,sans-serif;cursor:pointer}
+.mapboxgl-popup-content .gpop b{padding-right:34px}
 .gwalk{position:absolute;left:8px;top:8px;right:54px;z-index:4;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none}
 .gwalk button{pointer-events:auto;padding:9px 12px;border-radius:999px;border:1px solid #cbd5e1;background:#fff;color:#101a3a;font:700 13px var(--sans);box-shadow:0 3px 10px rgba(16,26,58,.28);cursor:pointer}
 .gwalk button.on{background:#e8412c;border-color:#e8412c;color:#fff}
@@ -399,7 +401,7 @@ function startGems(){
     shown.forEach(function(g){
       var el = document.createElement('div'); el.className = 'gpin' + (found[g.id] ? ' found' : '');
       el.setAttribute('data-ic', gemIcon(g)); el.innerHTML = '<i><span>' + gemIcon(g) + '</span></i>';
-      var pop = new mapboxgl.Popup({ offset: 30, maxWidth: '240px', closeButton: false, focusAfterOpen: false });
+      var pop = new mapboxgl.Popup({ offset: 30, maxWidth: '240px', closeButton: true, focusAfterOpen: false });
       pop.on('open', function(){
         var place = g.desc && g.desc.length <= 70 ? g.desc : ((AREAS.filter(function(a){ return a.id === g.area; })[0] || {}).name || '');
         pop.setHTML('<div class="gpop"><b>' + esc(g.title) + '</b><span>' + esc(place) + (here ? ' &middot; ' + fmt(dist(here, g)) + ' away' : '') + '</span><a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=' + (g.addr ? encodeURIComponent(g.addr) : g.lat + ',' + g.lng) + '">Directions</a><button type="button" class="gpstory">Read the story</button></div>');
@@ -502,7 +504,7 @@ function startGems(){
     if(startMk){ startMk.remove(); startMk = null; }
     if(!map || !startPt || !window.mapboxgl) return;
     var el = document.createElement('div'); el.className = 'gstart'; el.textContent = '\uD83C\uDFC1'; el.title = 'Where you started';
-    var pop = new mapboxgl.Popup({ offset: 22, closeButton: false, focusAfterOpen: false }).setHTML('<div class="gpop"><b>Your starting point</b><a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&travelmode=walking&destination=' + (+startPt.lat) + ',' + (+startPt.lng) + '">Walk me back</a></div>');
+    var pop = new mapboxgl.Popup({ offset: 22, closeButton: true, focusAfterOpen: false }).setHTML('<div class="gpop"><b>Your starting point</b><a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&travelmode=walking&destination=' + (+startPt.lat) + ',' + (+startPt.lng) + '">Walk me back</a></div>');
     startMk = new mapboxgl.Marker({ element: el }).setLngLat([startPt.lng, startPt.lat]).setPopup(pop).addTo(map);
   }
   function setStart(p){ startPt = { lat: p.lat, lng: p.lng }; sset('bth_gems_start', startPt); showStart(); showTrack(); }
