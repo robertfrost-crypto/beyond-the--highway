@@ -90,7 +90,7 @@ function add(){
   var hillBtn=document.createElement('button');hillBtn.id='bwKeyBtn';hillBtn.textContent='\u26F0\uFE0F Steep hills';document.body.appendChild(hillBtn);
   var box=document.createElement('div');box.id='bw';box.hidden=true;document.body.appendChild(box);
   function nearest(ll){return MAIN.slice().sort(function(a,b){return metres(D.nodes[a],ll)-metres(D.nodes[b],ll)})[0]}
-  var spots=[nearest([-111.4185,56.7243]),nearest([-111.4600,56.7112])],picked=false,start=spots[0],want=3,loops=[],which=0,now=null,marks=[],choosing=false,note='',hills=null,avoid=false,hard=null,turn=0,all=false;
+  var spots=[nearest([-111.4185,56.7243]),nearest([-111.4600,56.7112]),nearest([-111.4480,56.7190])],picked=false,start=spots[0],want=3,loops=[],which=0,now=null,marks=[],choosing=false,note='',hills=null,avoid=false,hard=null,turn=0,all=false;
   function clearMarks(){marks.forEach(function(m){m.remove()});marks=[]}
   function mark(ll,text,info){var el=document.createElement('div');el.className='bwWarn';el.innerHTML=text;var m=new mapboxgl.Marker({element:el}).setLngLat(ll).setPopup(new mapboxgl.Popup({offset:18,closeButton:true,focusAfterOpen:false}).setHTML(info)).addTo(map);marks.push(m)}
   function fit(c,bottom){var xs=c.map(function(p){return p[0]}),ys=c.map(function(p){return p[1]});map.fitBounds([[Math.min.apply(0,xs),Math.min.apply(0,ys)],[Math.max.apply(0,xs),Math.max.apply(0,ys)]],{padding:{top:170,left:40,right:60,bottom:bottom},duration:600})}
@@ -125,7 +125,7 @@ function add(){
     var mine=++turn;
     function go(fail){
       if(mine!==turn||box.hidden)return;
-      note=fail||'';if(!picked){start=spots[0];if(findLoops(start,want,null)[0].outback&&!findLoops(spots[1],want,null)[0].outback)start=spots[1]}loops=findLoops(start,want,avoid?hard:null);which=0;if(Math.abs(loops[0].km-want)>want*.2)note+=' I couldn\u2019t find '+want+' km from there, so this is the closest.';draw();
+      note=fail||'';if(!picked){start=spots[0];spots.some(function(n){var ok=!findLoops(n,want,null)[0].outback;if(ok)start=n;return ok})}loops=findLoops(start,want,avoid?hard:null);which=0;if(Math.abs(loops[0].km-want)>want*.2)note+=' I couldn\u2019t find '+want+' km from there, so this is the closest.';draw();
     }
     if(avoid&&!hard){note='Checking the hills\u2026';show();grades().then(function(){go()},function(){go('I couldn\u2019t check the hills just now, so this walk may include steep ones.')})}else go();
   }
