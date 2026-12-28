@@ -11,5 +11,5 @@ function add(){
   if(!new URLSearchParams(location.search).get('pin'))map.fitBounds([[-111.4685,56.7325],[-111.4270,56.7500]],{padding:30,pitch:40,duration:0});
   document.getElementById('info').textContent='Trail preview. Tap a line for its name.';
 }
-if(map.loaded())add();else map.once('load',add);
+if(loaded)add();else map.once('load',add);
 })();
