@@ -6,7 +6,11 @@ window.TRAIL_STORIES = [{ id:'drive-matcheetawin', trail:'matcheetawin-discovery
     { id:'drive-bison-viewpoint', trail:'matcheetawin-discovery-trails', title:'Wood Bison Viewpoint, a short drive away', lat:57.0014434, lng:-111.5906443,
     pin:'downtown-3d.html?pin=Wood%20Bison%20Viewpoint&from=matcheetawin',
     story:'Heading back into Fort McMurray, turn right off Highway 63. There is a nice sized parking lot with a few picnic benches where you can sit.\n\nThe field the bison roam is large, so they may not be in view. There is a watering hole close to the viewpoint though, so if you are patient, chances are the bison might wander up for a drink and give you a chance to see them.\n\nThe signs at the viewpoint explain that Syncrude and the Fort McKay First Nation started the wood bison project in 1993. About a dozen bison live in the pasture around the viewpoint, and the main ranch is about 3 km to the north.\n\nYou can also look out over the former East Mine, an area of about 11 square kilometres that has been in reclamation since the late 1990s.',
-    img:'assets/drive/bison-herd.webp' }];
+    img:'assets/drive/bison-herd.webp' },
+    { id:'doug-barnes-cabin', trail:'birchwood-trails-system', title:'Start at the Doug Barnes Cabin', lat:56.733483, lng:-111.438642,
+    pin:'downtown-3d.html?trails=birchwood&from=trails',
+    story:'The Doug Barnes cabin, 190 Tamarack Way, is a good place to start on the Birchwood Trails. It is home to the Ptarmigan Nordic Ski Club, and you can rent skis on the lower level.\n\nWalkers are welcome on the trails in winter too. While you are there, look for Amy Keller-Rempp\u2019s wolf artwork, Winter Solstice: The Longest Hunt, right out front.',
+    img:'assets/gems/doug-barnes-cabin.webp', photos:[{ src:'assets/gems/birchwood-winter-trail.webp', cap:'Winter on the Birchwood Trails' }] }];
 /* Which pin on the 3D map opens which story. */
 window.PIN_STORIES = {
   'Gateway Hill Trails': window.TRAIL_STORIES[0],
