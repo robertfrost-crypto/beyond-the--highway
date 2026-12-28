@@ -89,21 +89,66 @@ function add(){
   map.on('click','birch',function(e){if(picking||choosing)return;var p=e.features[0].properties;
     new mapboxgl.Popup({closeButton:true,focusAfterOpen:false}).setLngLat(e.lngLat).setHTML('<b>'+p.name+' Trail</b><br>'+p.km+' km on the city map<br><small>Line is approximate</small>').addTo(map)});
 
-  // Sit the lines on the map's own footpaths where one runs close by.
-  var moved={},nodeMoved={},timer=null;
-  function nearest(p,paths){var best=18,hit=null;paths.forEach(function(c){for(var i=1;i<c.length;i++){var a=c[i-1],b=c[i],dx=(b[0]-a[0])*61100,dy=(b[1]-a[1])*111320,px=(p[0]-a[0])*61100,py=(p[1]-a[1])*111320,t=Math.max(0,Math.min(1,(px*dx+py*dy)/(dx*dx+dy*dy||1))),d=Math.hypot(px-t*dx,py-t*dy);if(d<best){best=d;hit=[a[0]+t*(b[0]-a[0]),a[1]+t*(b[1]-a[1])]}}});return hit}
+  // Run each trail section along the map's own footpaths. A section is only moved when one
+  // unbroken path follows the traced line; otherwise the traced line stays as it is.
+  var done={},nodeSet={},timer=null;
+  function xy(p){return [p[0]*61100,p[1]*111320]}
+  function ll(q){return [q[0]/61100,q[1]/111320]}
+  function near(p,a,b){var dx=b[0]-a[0],dy=b[1]-a[1],t=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/(dx*dx+dy*dy||1))),q=[a[0]+t*dx,a[1]+t*dy];return {q:q,d:Math.hypot(p[0]-q[0],p[1]-q[1])}}
+  function off(p,line){var best=1e9;for(var i=1;i<line.length;i++)best=Math.min(best,near(p,line[i-1],line[i]).d);return best}
+  function length(line){var t=0;for(var i=1;i<line.length;i++)t+=Math.hypot(line[i][0]-line[i-1][0],line[i][1]-line[i-1][1]);return t}
+  function network(paths){
+    var V=[],adj=[],grid={};
+    function id(q){var x=Math.round(q[0]/3),y=Math.round(q[1]/3);for(var i=x-1;i<=x+1;i++)for(var k=y-1;k<=y+1;k++){var c=grid[i+','+k]||[];for(var n=0;n<c.length;n++)if(Math.hypot(V[c[n]][0]-q[0],V[c[n]][1]-q[1])<2.5)return c[n]}V.push(q);adj.push({});(grid[x+','+y]=grid[x+','+y]||[]).push(V.length-1);return V.length-1}
+    paths.forEach(function(c){for(var i=1;i<c.length;i++){var a=id(xy(c[i-1])),b=id(xy(c[i]));if(a!==b){adj[a][b]=1;adj[b][a]=1}}});
+    return {V:V,adj:adj};
+  }
+  // Where a signpost belongs: a fork in the paths close by, else the nearest path.
+  function spot(net,p){
+    var best=35,hit=null;
+    net.V.forEach(function(v,i){if(Object.keys(net.adj[i]).length<3)return;var d=Math.hypot(v[0]-p[0],v[1]-p[1]);if(d<best){best=d;hit=v}});
+    if(hit)return hit;
+    best=25;net.V.forEach(function(v,i){Object.keys(net.adj[i]).forEach(function(k){var r=near(p,v,net.V[k]);if(r.d<best){best=r.d;hit=r.q}})});
+    return hit;
+  }
+  function route(net,A,B,trace){
+    var V=net.V.slice(),adj=net.adj.map(function(o){return Object.assign({},o)});
+    function add(q){
+      var best=4,pair=null;net.V.forEach(function(v,i){Object.keys(net.adj[i]).forEach(function(k){var r=near(q,v,net.V[k]);if(r.d<best){best=r.d;pair=[i,+k]}})});
+      if(!pair)return -1;var n=V.length;V.push(q);adj.push({});pair.forEach(function(v){adj[n][v]=1;adj[v][n]=1});return n;
+    }
+    var s=add(A),t=add(B);if(s<0||t<0||s===t)return null;
+    var ok={},dist={},prev={},seen={},open=[s];dist[s]=0;
+    function fine(i){if(ok[i]===undefined)ok[i]=off(V[i],trace)<30;return ok[i]}
+    while(open.length){
+      var bi=0;for(var i=1;i<open.length;i++)if(dist[open[i]]<dist[open[bi]])bi=i;
+      var u=open.splice(bi,1)[0];if(u===t)break;if(seen[u])continue;seen[u]=1;
+      Object.keys(adj[u]).forEach(function(k){k=+k;if(seen[k]||(k!==t&&!fine(k)))return;
+        var d=Math.hypot(V[k][0]-V[u][0],V[k][1]-V[u][1]),m=off([(V[k][0]+V[u][0])/2,(V[k][1]+V[u][1])/2],trace),c=dist[u]+d*(1+m*m/400);
+        if(dist[k]===undefined||c<dist[k]){dist[k]=c;prev[k]=u;open.push(k)}});
+    }
+    if(dist[t]===undefined)return null;
+    var out=[],n=t;while(n!==undefined){out.unshift(V[n]);n=prev[n]}
+    return length(out)<=length(trace)*1.3+30?out:null;
+  }
+  function match(paths){
+    var net=network(paths),changed=false;
+    D.edges.forEach(function(e,i){
+      if(done[i])return;
+      var trace=D.raw[i].map(xy);
+      var A=nodeSet[e[0]]?xy(D.nodes[e[0]]):spot(net,trace[0]),B=nodeSet[e[1]]?xy(D.nodes[e[1]]):spot(net,trace[trace.length-1]);
+      if(!A||!B)return;
+      var line=route(net,A,B,trace);if(!line)return;
+      D.nodes[e[0]]=ll(A);D.nodes[e[1]]=ll(B);nodeSet[e[0]]=nodeSet[e[1]]=1;
+      done[i]=line.map(ll);changed=true;
+    });
+    if(changed)D.edges.forEach(function(e,i){e[4]=[D.nodes[e[0]]].concat((done[i]||D.raw[i]).slice(1,-1),[D.nodes[e[1]]])});
+    return changed;
+  }
   function snap(){
     if(map.getZoom()<14)return;
     var paths=[];try{map.querySourceFeatures('composite',{sourceLayer:'road',filter:['==',['get','class'],'path']}).forEach(function(f){var g=f.geometry;(g.type==='LineString'?[g.coordinates]:g.coordinates).forEach(function(c){paths.push(c)})})}catch(e){return}
-    if(!paths.length)return;
-    var changed=false;
-    Object.keys(D.nodes).forEach(function(n){if(nodeMoved[n])return;var h=nearest(D.nodes[n],paths);if(h){D.nodes[n]=h;nodeMoved[n]=1;changed=true}});
-    D.edges.forEach(function(e,i){
-      var c=moved[i]||(moved[i]=every(D.raw[i],12).concat([D.raw[i][D.raw[i].length-1]]).map(function(p){return {p:p,on:false}}));
-      c.forEach(function(v){if(v.on)return;var h=nearest(v.p,paths);if(h){v.p=h;v.on=true;changed=true}});
-      e[4]=[D.nodes[e[0]]].concat(c.slice(1,-1).map(function(v){return v.p}),[D.nodes[e[1]]]);
-    });
-    if(changed){map.getSource('birch').setData(trails());map.getSource('birchposts').setData(posts());if(now&&!busy)draw(false)}
+    if(paths.length&&match(paths)){map.getSource('birch').setData(trails());map.getSource('birchposts').setData(posts());if(now&&!busy)draw(false)}
   }
   map.on('idle',function(){clearTimeout(timer);timer=setTimeout(snap,300)});
 
