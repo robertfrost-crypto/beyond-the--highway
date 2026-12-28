@@ -91,6 +91,9 @@ function moveMe(lng,lat,acc,speed){
 // One Nomad at a time: during a preview walk the guide has the stage.
 function showMe(){if(meEl)meEl.style.display=walking?'none':''}
 var places=[],groups=[],known={},loaded=false;
+// The Birchwood Trails map: the same map with nothing from town on it.
+var BIRCH=/[?&]trails=preview/.test(location.search);
+if(BIRCH){document.title='Birchwood Trails map';document.head.insertAdjacentHTML('beforeend','<style>#oSearch,#grp,#town,#dt,#explore,#remote,#walk{display:none!important}</style>')}
 map.on('error',function(e){if(!loaded)$('info').textContent='The map could not load: '+((e.error&&e.error.message)||'unknown error')});
 function parchment(){
   map.getStyle().layers.forEach(function(l){
@@ -208,6 +211,7 @@ var data=fetch(SB+'/rest/v1/bth_content?key=eq.places_items&select=data',{header
   places=((a[0]&&a[0].data)||[]).filter(function(i){var x=+i.lng,y=+i.lat;return !i.tempClosed&&!DIR.listOnly(i)&&!/^(Realtors|Handcrafted|Trophies)/i.test(i.category||'')&&isFinite(x)&&isFinite(y)&&!!x&&!!y});
   return addGems();
 }).then(function(){
+  if(BIRCH)places=places.filter(function(i){return i.gem&&+i.lng>-111.469&&+i.lng<-111.415&&+i.lat>56.732&&+i.lat<56.752});
   var tales=window.PIN_STORIES||{};places.forEach(function(i){if(!i.gem&&tales[i.title])i.pinStory=tales[i.title]});
   groups=[];places.forEach(function(i,n){i._n=n;var ll=[+i.lng,+i.lat];
     var h=DIR.hubOf(i);if(h){var hg=groups.filter(function(g){return g.hub===h})[0];if(hg)hg.items.push(i);else groups.push({ll:h.ll,hub:h,items:[i]});return}
@@ -364,7 +368,7 @@ var msgTimer;
 new MutationObserver(function(){clearTimeout(msgTimer);var t=$('info').textContent;if(t&&!/^(Loading|Recording|Tap the map|The map)/.test(t))msgTimer=setTimeout(function(){$('info').textContent=''},5000)}).observe($('info'),{childList:true});
 setInterval(function(){var t=walking?'Stop Nomad':watchId!==null?'Stop recording':'';$('stopNow').textContent=t;$('stopNow').style.display=t?'block':'none'},500);
 $('stopNow').onclick=function(){if(walking)rest();else stopTrack()};
-$('info').textContent='Loading the town...';
+$('info').textContent=BIRCH?'Loading the trails...':'Loading the town...';
 
 // Landscape for places outside town: hills, contour lines, forest and trails. Off in town.
 var wildOn=false,WILD=['wild-wood','wild-shade','wild-contour','wild-trail'];
@@ -437,4 +441,4 @@ document.addEventListener('click', requestWakeLock, { once: true });
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') requestWakeLock();
 });
-</script><script src="explore-3d.js"></script><script>if(/[?&]trails=preview/.test(location.search)){var bt=document.createElement("script");bt.src="birchwood-trails.js?v=5";document.body.appendChild(bt)}</script></body></html>
+</script><script src="explore-3d.js"></script><script>if(/[?&]trails=preview/.test(location.search)){var bt=document.createElement("script");bt.src="birchwood-trails.js?v=6";document.body.appendChild(bt)}</script></body></html>

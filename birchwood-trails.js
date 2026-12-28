@@ -64,6 +64,10 @@ function height(p){
     return -10000+(t.d[i]*65536+t.d[i+1]*256+t.d[i+2])*.1;
   });
 }
+var PEAK='<svg viewBox="0 0 48 48" width="100%" height="100%"><circle cx="24" cy="24" r="22" fill="#f5ead2" stroke="#c9a227" stroke-width="3.5"/>';
+var CLIMB=PEAK+'<path d="M7 37 21 17l5 7 4-5 11 18z" fill="#4a5d4e" stroke="#16213e" stroke-width="1.5" stroke-linejoin="round"/><path d="M16.500 23.500 21 17l4.500 6.300-3-1-2 2-1.500-2z" fill="#fff"/><path d="M21 17V6" stroke="#16213e" stroke-width="2"/><path d="M22 6l11 3.500L22 13z" fill="#d7261e"/></svg>';
+var DROP=PEAK+'<path d="M7 37V13l8 5 5 1 21 18z" fill="#4a5d4e" stroke="#16213e" stroke-width="1.5" stroke-linejoin="round"/><path d="M7 13l8 5 5 1-4 2-3-2-3 2-3-2z" fill="#fff"/><g stroke="#d7261e" stroke-width="2.800" stroke-linecap="round" fill="none"><path d="M30 14l-2 7 6 2-1 6"/><path d="M28 17l8 2"/></g><circle cx="32.500" cy="10.500" r="3.200" fill="#d7261e"/><path d="M24 24l19 12" stroke="#16213e" stroke-width="2.200" stroke-linecap="round"/></svg>';
+var STAR=PEAK+'<path d="M24 10l4 9 10 1-7.500 7 2 10-8.500-5-8.500 5 2-10-7.500-7 10-1z" fill="#c9a227" stroke="#16213e" stroke-width="1.5"/></svg>';
 function add(){
   var join={'line-join':'round','line-cap':'round'},$=function(i){return document.getElementById(i)};
   function fc(f){return {type:'FeatureCollection',features:f}}
@@ -71,6 +75,7 @@ function add(){
   function point(c,p){return {type:'Feature',properties:p,geometry:{type:'Point',coordinates:c}}}
   function trails(){return fc(D.edges.map(function(e){return line(e[4],{name:NAMES[e[2]],color:COLORS[e[2]],km:D.total[e[2]]})}))}
   function posts(){return fc(Object.keys(D.nodes).filter(function(n){return /^\d/.test(n)}).map(function(n){return point(D.nodes[n],{n:n})}))}
+  map.getStyle().layers.forEach(function(l){if(/^(poi|transit)/.test(l.id))map.setLayoutProperty(l.id,'visibility','none')});
   map.addSource('birch',{type:'geojson',data:trails()});
   map.addSource('birchposts',{type:'geojson',data:posts()});
   map.addSource('birchwalk',{type:'geojson',data:fc([])});
@@ -104,13 +109,13 @@ function add(){
 
   // The walk builder.
   var st=document.createElement('style');
-  st.textContent='#bwBtn{position:absolute;left:12px;top:62px;z-index:6}#bw{position:absolute;left:8px;right:8px;bottom:8px;z-index:9;max-height:46vh;overflow:auto;background:#f5ead2;border:2px solid #16213e;border-radius:16px;padding:12px 14px;font:15px Georgia,serif;color:#16213e;box-shadow:0 4px 18px rgba(0,0,0,.3)}#bw button,#bwBtn{font:bold 15px Georgia,serif;color:#16213e;background:#fffdf6;border:1.5px solid #16213e;border-radius:20px;padding:8px 13px;margin:3px 2px}#bw button.on{background:#16213e;color:#fff}#bw h3{margin:0 34px 6px 0;font-size:18px}#bwX{position:absolute;right:8px;top:6px}#bw ol{padding-left:20px;margin:6px 0}#bw li{margin:4px 0}.bwk{display:inline-block;margin:3px 10px 0 0;white-space:nowrap;font-size:14px}.bwk i{display:inline-block;width:14px;height:6px;border-radius:3px;margin-right:4px;vertical-align:middle}.bwWarn{background:#ffdf5c;border:2px solid #16213e;border-radius:50%;width:26px;height:26px;text-align:center;line-height:24px;font-size:14px;cursor:pointer}';
+  st.textContent='#bwBtn{position:absolute;left:12px;top:62px;z-index:6}#bw{position:absolute;left:8px;right:8px;bottom:8px;z-index:9;max-height:46vh;overflow:auto;background:#f5ead2;border:2px solid #16213e;border-radius:16px;padding:12px 14px;font:15px Georgia,serif;color:#16213e;box-shadow:0 4px 18px rgba(0,0,0,.3)}#bw button,#bwBtn{font:bold 15px Georgia,serif;color:#16213e;background:#fffdf6;border:1.5px solid #16213e;border-radius:20px;padding:8px 13px;margin:3px 2px}#bw button.on{background:#16213e;color:#fff}#bw h3{margin:0 34px 6px 0;font-size:18px}#bwX{position:absolute;right:8px;top:6px}#bw ol{padding-left:20px;margin:6px 0}#bw li{margin:4px 0}.bwk{display:inline-block;margin:3px 10px 0 0;white-space:nowrap;font-size:14px}.bwk i{display:inline-block;width:14px;height:6px;border-radius:3px;margin-right:4px;vertical-align:middle}.bwWarn{width:42px;height:42px;cursor:pointer;filter:drop-shadow(0 2px 3px rgba(0,0,0,.4))}.bwI{display:inline-block;width:30px;height:30px;vertical-align:middle;margin-right:6px}';
   document.head.appendChild(st);
   var open=document.createElement('button');open.id='bwBtn';open.textContent='\uD83E\uDD7E Build my walk';document.body.appendChild(open);
   var box=document.createElement('div');box.id='bw';box.hidden=true;document.body.appendChild(box);
   var start='TH',want=4,loops=[],which=0,now=null,marks=[],choosing=false,busy=false,note='',hills=null;
   function clearMarks(){marks.forEach(function(m){m.remove()});marks=[]}
-  function mark(ll,text,info){var el=document.createElement('div');el.className='bwWarn';el.textContent=text;var m=new mapboxgl.Marker({element:el}).setLngLat(ll).setPopup(new mapboxgl.Popup({offset:18,closeButton:true,focusAfterOpen:false}).setHTML(info)).addTo(map);marks.push(m)}
+  function mark(ll,text,info){var el=document.createElement('div');el.className='bwWarn';el.innerHTML=text;var m=new mapboxgl.Marker({element:el}).setLngLat(ll).setPopup(new mapboxgl.Popup({offset:18,closeButton:true,focusAfterOpen:false}).setHTML(info)).addTo(map);marks.push(m)}
   function show(){
     var h='<button id="bwX">\u2715</button><h3>Nomad\u2019s walk builder</h3>';
     h+='<div>How far?<br>'+[2,3,4,5,6,8].map(function(k){return '<button data-km="'+k+'"'+(k===want?' class="on"':'')+'>'+k+' km</button>'}).join('')+'</div>';
@@ -123,7 +128,7 @@ function add(){
       if(hills===undefined)h+='<p>Checking the hills\u2026</p>';
       else if(hills===null)h+='<p>I couldn\u2019t check the hills just now.</p>';
       else if(!hills.spots.length)h+='<p>No steep stretches showing on this one.</p>';
-      else h+='<p><b>Watch for</b></p><ol>'+hills.spots.map(function(w){return '<li>'+(w.up?'\u2B06 Steep climb':'\u2B07 Quick drop')+' about '+(w.metres/1000).toFixed(1)+' km in, for '+w.length+' m</li>'}).join('')+'</ol>';
+      else h+='<p><b>Watch for</b></p><ol>'+hills.spots.map(function(w){return '<li><span class="bwI">'+(w.up?CLIMB:DROP)+'</span>'+(w.up?'Steep climb':'Quick drop')+' about '+(w.metres/1000).toFixed(1)+' km in, for '+w.length+' m</li>'}).join('')+'</ol>';
       h+='<p><small>Signposts and distances are from the city\u2019s trail map. Lines and hill warnings are estimates, so check the ground as you go.</small></p>';
     }
     h+='<div>'+Object.keys(NAMES).map(function(k){return '<span class="bwk"><i style="background:'+COLORS[k]+'"></i>'+NAMES[k]+'</span>'}).join('')+'</div>';
@@ -134,8 +139,8 @@ function add(){
     map.getSource('birchwalk').setData(fc([line(now.coords)]));
     if(move){var xs=now.coords.map(function(c){return c[0]}),ys=now.coords.map(function(c){return c[1]});
       map.fitBounds([[Math.min.apply(0,xs),Math.min.apply(0,ys)],[Math.max.apply(0,xs),Math.max.apply(0,ys)]],{padding:{top:120,left:40,right:60,bottom:Math.round(innerHeight*.48)},duration:600})}
-    var mine=now,pts=every(now.coords,10);clearMarks();mark(D.nodes[start],'\u2605','<b>Start and finish</b>');hills=undefined;busy=true;show();
-    Promise.all(pts.map(height)).then(function(h){if(mine!==now)return;hills=steep(pts,h);hills.spots.forEach(function(w){mark(w.at,w.up?'\u2B06':'\u2B07','<b>'+(w.up?'Steep climb':'Quick drop')+'</b><br>About '+w.length+' m. Estimate.')})}).catch(function(){if(mine===now)hills=null}).then(function(){if(mine===now){busy=false;show()}});
+    var mine=now,pts=every(now.coords,10);clearMarks();mark(D.nodes[start],STAR,'<b>Start and finish</b>');hills=undefined;busy=true;show();
+    Promise.all(pts.map(height)).then(function(h){if(mine!==now)return;hills=steep(pts,h);hills.spots.forEach(function(w){mark(w.at,w.up?CLIMB:DROP,'<b>'+(w.up?'Steep climb':'Quick drop')+'</b><br>About '+w.length+' m. Estimate.')})}).catch(function(){if(mine===now)hills=null}).then(function(){if(mine===now){busy=false;show()}});
   }
   function build(){note='';loops=findLoops(start,want);which=0;if(Math.abs(loops[0].km-want)>want*.2)note='I couldn\u2019t find '+want+' km from there, so this is the closest.';draw(true)}
   function nearestPost(ll){return Object.keys(D.nodes).filter(function(n){return /^\d|^TH$/.test(n)}).sort(function(a,b){return metres(D.nodes[a],ll)-metres(D.nodes[b],ll)})[0]}
