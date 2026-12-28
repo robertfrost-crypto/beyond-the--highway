@@ -187,7 +187,7 @@ function startGems(){
   $('gemsApp').style.display = 'block';
 
   /* ---- state ---- */
-  var curArea = 'all', here = null, hereHotel = false, map = null, markers = {}, routeOn = false, routeCache = {}, watchId = null;
+  var curArea = 'all', here = null, hereHotel = false, map = null, pins = {}, markers = {}, routeOn = false, routeCache = {}, watchId = null;
 
   function inScope(g){ return curArea === 'all' || g.area === curArea; }
   function trailOrder(){ var a = AREAS.filter(function(x){ return x.id === curArea; })[0]; return a && a.order ? a.order : null; }
@@ -242,6 +242,7 @@ function startGems(){
         '<div class="gfound">✓ You found this gem</div>' +
         '<div class="grow"><button type="button" class="gbtn solid gcheckin">I’m here</button>' +
         '<button type="button" class="gbtn gtoggle">Read the story</button>' +
+        '<button type="button" class="gbtn gshow">Show on map</button>' +
         '<a class="gbtn" href="' + dir + '" target="_blank" rel="noopener">Directions</a></div>' +
         (ADMIN && g.cardId ? '<div class="gadmin"><button type="button" class="gbtn gadj">Adjust photo</button><div class="gadjbar"><div>Drag the photo to choose what shows.</div><label><input type="checkbox" class="gadjfull"> Show the whole photo</label><div><button type="button" class="gbtn solid gadjsave">Save</button><button type="button" class="gbtn gadjcancel">Cancel</button></div><div class="gadjmsg"></div></div></div>' : '') +
         '<div class="gcheck"></div>' +
@@ -261,6 +262,7 @@ function startGems(){
         try { el.scrollIntoView({ block: 'start' }); } catch (e) {}
       };
       el.querySelector('.gclose').onclick = function(){ el.querySelector('.gtoggle').click(); try { window.scrollTo(0, 0); } catch (e) {} };
+      el.querySelector('.gshow').onclick = function(){ showOnMap(g); };
       el.querySelector('.gcheckin').onclick = function(){ checkIn(g, el); };
       setupAddPhoto(g, el);
       if(ADMIN && g.cardId) setupAdjust(g, el);
@@ -427,8 +429,8 @@ function startGems(){
   function initMap(){
     mapboxgl.accessToken = TOKEN;
     var c = shown[0];
-    map = new mapboxgl.Map({ container: 'gmap', style: 'mapbox://styles/mapbox/outdoors-v12', center: [c.lng, c.lat], zoom: 14 });
-    map.addControl(new mapboxgl.NavigationControl({ showCompass: false }), 'top-right');
+    map = new mapboxgl.Map({ container: 'gmap', style: 'mapbox://styles/mapbox/outdoors-v12', center: [c.lng, c.lat], zoom: 14, pitch: 55 });
+    map.addControl(new mapboxgl.NavigationControl({ visualizePitch: true }), 'top-right');
     map.addControl(new mapboxgl.GeolocateControl({ positionOptions: { enableHighAccuracy: true }, trackUserLocation: true, showUserHeading: true }), 'top-right');
     shown.forEach(function(g){
       var el = document.createElement('div'); el.className = 'gpin' + (found[g.id] ? ' found' : '');
@@ -440,9 +442,16 @@ function startGems(){
       });
       el.addEventListener('click', function(){ selectGem(g.id); try{ map.easeTo({ center: [g.lng, g.lat], offset: [0, 55], duration: 500 }); }catch(e){} });
       markers[g.id] = el;
-      new mapboxgl.Marker({ element: el, anchor: 'bottom' }).setLngLat([g.lng, g.lat]).setPopup(pop).addTo(map);
+      pins[g.id] = new mapboxgl.Marker({ element: el, anchor: 'bottom' }).setLngLat([g.lng, g.lat]).setPopup(pop).addTo(map);
     });
     map.on('load', function(){
+      /* 3D: hills from Mapbox terrain, and raised buildings. The compass button flattens it again. */
+      try{
+        map.addSource('dem', { type: 'raster-dem', url: 'mapbox://mapbox.mapbox-terrain-dem-v1', tileSize: 512, maxzoom: 14 });
+        map.setTerrain({ source: 'dem', exaggeration: 1.4 });
+        map.addLayer({ id: '3d-buildings', source: 'composite', 'source-layer': 'building', filter: ['==', 'extrude', 'true'], type: 'fill-extrusion', minzoom: 14,
+          paint: { 'fill-extrusion-color': '#d9cdb8', 'fill-extrusion-height': ['get', 'height'], 'fill-extrusion-base': ['get', 'min_height'], 'fill-extrusion-opacity': 0.85 } });
+      }catch(e){}
       map.addSource('route', { type: 'geojson', data: emptyLine() });
       map.addLayer({ id: 'route-line', type: 'line', source: 'route', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#f2b134', 'line-width': 6, 'line-opacity': 0.95 } });
       map.addSource('track', { type: 'geojson', data: lineFeature(track) });
@@ -456,7 +465,7 @@ function startGems(){
     var list = shown.filter(inScope); if(!list.length) return;
     var b = new mapboxgl.LngLatBounds([list[0].lng, list[0].lat], [list[0].lng, list[0].lat]);
     list.forEach(function(g){ b.extend([g.lng, g.lat]); });
-    try{ map.fitBounds(b, { padding: 50, maxZoom: 16, duration: 700 }); }catch(e){}
+    try{ map.fitBounds(b, { padding: 50, maxZoom: 16, pitch: 55, duration: 700 }); }catch(e){}
   }
 
   /* ---- suggested route (follows real trails using walking directions) ---- */
@@ -484,6 +493,16 @@ function startGems(){
     $('btnBig').innerHTML = on ? '\u2715 Close map' : '\u2922 Full screen';
     $('btnBig').setAttribute('aria-pressed', on ? 'true' : 'false');
     if(map) setTimeout(function(){ map.resize(); }, 60);
+  }
+  function showOnMap(g){
+    if(!map) return;
+    if(document.body.classList.contains('gemreading')){ var t = document.querySelector('.gem.open .gtoggle'); if(t) t.click(); }
+    setBig(true);
+    setTimeout(function(){
+      map.resize();
+      try{ map.flyTo({ center: [g.lng, g.lat], zoom: 16, pitch: 55, offset: [0, 70], duration: 900 }); }catch(e){}
+      Object.keys(pins).forEach(function(id){ var pp = pins[id].getPopup(); if(pp && pp.isOpen() !== (id === g.id)) pins[id].togglePopup(); });
+    }, 120);
   }
   $('btnBig').onclick = function(){ setBig(!document.querySelector('.gmapwrap').classList.contains('big')); };
 
