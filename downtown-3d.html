@@ -33,13 +33,30 @@ html,body,#map{margin:0;height:100%;width:100%}body{font-family:Georgia,serif;co
 #back{position:fixed;top:calc(10px + env(safe-area-inset-top));left:10px;z-index:10;padding:9px 14px;border:1.5px solid #101a3a;border-radius:12px;background:#fffdf5;color:#101a3a;font:bold 14px Georgia,serif;text-decoration:none;box-shadow:0 2px 8px rgba(16,26,58,.3)}
 .start{font-size:28px;cursor:pointer;filter:drop-shadow(0 2px 3px rgba(0,0,0,.4))}
 .pop b{display:block;font-size:15px}.pop small{display:block;color:#555}.pop a{font-weight:bold;color:#2a56e0;margin-right:10px}.pop div+div{border-top:1px solid #e2c36a;margin-top:6px;padding-top:6px}
+.panel[hidden]{display:none}.panel{z-index:12}
+.ph{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}.ph b{font-size:16px}.panel .px{flex:none;width:36px;height:36px;border-radius:50%;border:1.5px solid #101a3a;background:#fff;font-size:20px;color:#101a3a}
+.panel .row+.row{margin-top:8px}.panel small{display:block;margin-top:8px;color:#555}
+#bar{position:fixed;left:0;right:0;bottom:calc(34px + env(safe-area-inset-bottom));display:flex;justify-content:center;gap:8px;z-index:11;pointer-events:none}
+#bar button,#stopNow{pointer-events:auto;padding:10px 14px;border-radius:999px;border:1.5px solid #101a3a;background:#fffdf5;color:#101a3a;font:bold 14px Georgia,serif;box-shadow:0 2px 8px rgba(16,26,58,.3)}
+#info{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom));z-index:11;max-width:84%;width:max-content;padding:8px 14px;border-radius:12px;background:#101a3a;color:#fff;font-size:13px;text-align:center}
+#info:empty{display:none}
+#stopNow{display:none;position:fixed;left:10px;top:calc(62px + env(safe-area-inset-top));z-index:10;border-color:#d7261e;color:#d7261e}
+#pSearch{bottom:auto;top:calc(10px + env(safe-area-inset-top));z-index:13;max-height:62%;overflow:auto}
+#q{flex:1;min-width:0;padding:11px 12px;border:1px solid #c9b889;border-radius:12px;font-size:16px}
+#chips{display:flex;flex-wrap:wrap;gap:6px}#chips button{padding:7px 11px;border-radius:999px;border:1px solid #c98a1c;background:#fff;font:14px Georgia,serif;color:#101a3a}#chips button.on{background:#ffe6a3;font-weight:bold}
+#res button{display:block;width:100%;text-align:left;border:0;border-top:1px solid #e2c36a;background:none;padding:10px 2px;font:bold 15px Georgia,serif;color:#101a3a;margin-top:0}#res small{margin:0;font-weight:normal}#res{margin-top:8px}
 </style></head><body>
 <div id="map"></div>
 <a id="back" href="index.html">&larr; Back</a>
 <script src="remote.js"></script>
 <script src="place-directory.js"></script>
 <div id="full" role="dialog" aria-modal="true"><button id="close" type="button" aria-label="Close">×</button><div class="sheet" id="sheet"></div></div>
-<div class="panel"><div id="info">Loading the town...</div><div class="row"><button id="walk" disabled>Walk with Nomad</button><button id="spin">Turn the view</button><button id="top">Flat / 3D</button></div><div class="row" style="margin-top:8px"><button id="grp">Group pins</button><button id="town">Whole town</button><button id="dt">Downtown</button></div><div class="row" style="margin-top:8px"><button id="explore">Explore with Nomad</button><button onclick="openRemote()">Remote Adventures</button></div><div class="row" style="margin-top:8px"><button id="startPin">Drop start pin</button><button id="rec">Record my path</button><button id="clr">Clear</button></div></div>
+<div id="info" role="status"></div>
+<button type="button" id="stopNow"></button>
+<div id="bar"><button type="button" id="oSearch">🔍 Search</button><button type="button" id="oPin">📍 Pin</button><button type="button" id="oSet">⚙️ Settings</button></div>
+<div class="panel" id="pSet" hidden><div class="ph"><b>Settings</b><button type="button" class="px" aria-label="Close">×</button></div><div class="row"><button id="walk" disabled>Walk with Nomad</button><button id="spin">Turn the view</button><button id="top">Flat / 3D</button></div><div class="row"><button id="grp">Group pins</button><button id="town">Whole town</button><button id="dt">Downtown</button></div><div class="row"><button id="explore">Explore with Nomad</button><button id="remote" onclick="openRemote()">Remote Adventures</button></div><div class="row"><button id="rec">Record my path</button><button id="clr">Clear pins and path</button></div></div>
+<div class="panel" id="pPin" hidden><div class="ph"><b>Drop a pin</b><button type="button" class="px" aria-label="Close">×</button></div><div class="row"><button id="startPin">Where I am</button><button id="pick">Pick a spot</button></div><small>Pins stay on this phone only.</small></div>
+<div class="panel" id="pSearch" hidden><div class="ph"><input id="q" type="search" placeholder="Search a place or restaurant" autocomplete="off" aria-label="Search"><button type="button" class="px" aria-label="Close">×</button></div><div id="chips"></div><div id="res"></div></div>
 <script>
 mapboxgl.accessToken='pk.eyJ1IjoiYmV5b25kdGhlaHd5IiwiYSI6ImNtczkwOXh0azBqbmsyeHB4NHNqanA1dG8ifQ.-kQIDXdfDz9OYH-J-nhvIA';
 var SB='https://ceipylnjdidjqidamkpw.supabase.co',KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNlaXB5bG5qZGlkanFpZGFta3B3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODMyOTQ1MjAsImV4cCI6MjA5ODg3MDUyMH0.TGZYRcjscN3ysRfTT5iHSl2pTOIhvMF6dCd-elm7L7g';
@@ -157,9 +174,10 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
 $('close').onclick=function(){var a=$('sheet').querySelector&&$('sheet').querySelector('audio');if(a)a.pause();$('full').style.display='none'};
 function addPins(){
   marks.forEach(function(m){m.remove()});marks=[];
-  if(!grouped){groups.forEach(addPin);return}
+  var list=shown();
+  if(!grouped){list.forEach(addPin);return}
   var bunches=[];
-  groups.forEach(function(g){var p=map.project(g.ll),hit=bunches.filter(function(b){return Math.abs(b.p.x-p.x)<46&&Math.abs(b.p.y-p.y)<46})[0];
+  list.forEach(function(g){var p=map.project(g.ll),hit=bunches.filter(function(b){return Math.abs(b.p.x-p.x)<46&&Math.abs(b.p.y-p.y)<46})[0];
     if(hit){hit.items=hit.items.concat(g.items);hit.spots++}else bunches.push({p:p,ll:g.ll,items:g.items.slice(),spots:1})});
   bunches.forEach(function(b){
     if(b.items.length===1)return addPin(b);
@@ -183,9 +201,10 @@ map.on('load',function(){
   loaded=true;parchment();
   var label=map.getStyle().layers.filter(function(l){return l.type==='symbol'&&l.layout&&l.layout['text-field']})[0];
   map.addLayer({id:'bld',type:'fill-extrusion',source:'composite','source-layer':'building',minzoom:14,filter:['==',['get','extrude'],'true'],paint:{'fill-extrusion-color':['case',['boolean',['feature-state','known'],false],'#e0a83a','#d8c49a'],'fill-extrusion-height':['coalesce',['get','height'],6],'fill-extrusion-base':['coalesce',['get','min_height'],0],'fill-extrusion-opacity':0.92}},label&&label.id);
-  data.then(function(){addPins();$('info').innerHTML='<b>'+places.length+' places</b> from your listings and Hidden Gems. Gold buildings match a listing. Tap a pin or a building.';paintKnown();map.once('idle',paintKnown);$('walk').disabled=groups.length<2;showTarget()}).catch(function(){$('info').textContent='The map loaded, but your listings did not. Reload to try again.'});
+  data.then(function(){addPins();$('info').textContent='';paintKnown();map.once('idle',paintKnown);$('walk').disabled=groups.length<2;showTarget()}).catch(function(){$('info').textContent='The map loaded, but your listings did not. Reload to try again.'});
   map.on('moveend',function(){if(grouped&&!walking)addPins();map.once('idle',paintKnown)});
   map.on('click','bld',function(e){
+    if(picking)return;
     var g=known[e.features[0].id];
     if(g&&isDir(g)){openDir(g);return}
     new mapboxgl.Popup({closeButton:false,maxWidth:'250px'}).setLngLat(e.lngLat).setHTML(g?popHTML(g):'<div class="pop"><b>Not named yet</b><small>This building fills in as the listings grow.</small></div>').addTo(map);
@@ -251,7 +270,7 @@ $('rec').onclick=function(){
     keep();showTrack();$('info').textContent='Recording: '+km()+' so far.';
   },function(e){if(e&&e.code===1){stopTrack();$('info').textContent='Location is turned off for this page. Allow it in your phone settings, then try again.'}},{enableHighAccuracy:true,maximumAge:2000,timeout:60000});
 };
-$('clr').onclick=function(){if(!window.confirm('Clear your starting point and your path?'))return;stopTrack();track=[];startPt=null;keep();keepStart();showStart();showTrack();$('info').textContent='Cleared.'};
+$('clr').onclick=function(){if(!window.confirm('Clear your pins and your path?'))return;stopTrack();track=[];startPt=null;pins=[];keep();keepStart();keepPins();showStart();showPins();showTrack();$('info').textContent='Cleared.'};
 // Starting point. Shared with the Hidden Gems map, so it shows on both.
 var startPt=null,startMk=null;
 try{startPt=JSON.parse(localStorage.getItem('bth_gems_start'))}catch(e){}
@@ -260,7 +279,7 @@ function showStart(){
   if(startMk){startMk.remove();startMk=null}
   if(!startPt||!isFinite(startPt.lat))return;
   var el=document.createElement('div');el.className='start';el.textContent='🏁';el.title='Where you started';
-  startMk=mk(el,[startPt.lng,startPt.lat]).setPopup(new mapboxgl.Popup({offset:20,closeButton:false}).setHTML('<div class="pop"><b>Your starting point</b><a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&travelmode=walking&destination='+(+startPt.lat)+','+(+startPt.lng)+'">Walk me back</a></div>')).addTo(map);
+  startMk=mk(el,[startPt.lng,startPt.lat]).setPopup(new mapboxgl.Popup({offset:20,closeButton:false}).setHTML('<div class="pop"><b>Your starting point</b><a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&travelmode=walking&destination='+(+startPt.lat)+','+(+startPt.lng)+'">Walk me back</a><button type="button" class="see rm" data-i="start">Remove</button></div>')).addTo(map);
 }
 $('startPin').onclick=function(){
   if(!navigator.geolocation){$('info').textContent='This browser cannot read your location.';return}
@@ -273,6 +292,62 @@ $('startPin').onclick=function(){
 };
 showStart();
 map.on('load',showTrack);
+
+// Pins dropped by hand on a chosen spot.
+var pins=[],pinMks=[],picking=false;
+try{pins=JSON.parse(localStorage.getItem('bth_map_pins'))||[]}catch(e){}
+function keepPins(){try{localStorage.setItem('bth_map_pins',JSON.stringify(pins))}catch(e){}}
+function showPins(){
+  pinMks.forEach(function(m){m.remove()});
+  pinMks=pins.map(function(p,n){var el=document.createElement('div');el.className='start';el.textContent='📌';
+    return mk(el,[+p.lng,+p.lat],{anchor:'bottom'}).setPopup(new mapboxgl.Popup({offset:28,closeButton:false}).setHTML('<div class="pop"><b>Your pin</b><a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination='+(+p.lat)+','+(+p.lng)+'">Take me there</a><button type="button" class="see rm" data-i="'+n+'">Remove</button></div>')).addTo(map)});
+}
+showPins();
+document.addEventListener('click',function(e){
+  var b=e.target.closest&&e.target.closest('.rm');if(!b)return;e.stopPropagation();
+  var i=b.getAttribute('data-i');
+  if(i==='start'){startPt=null;keepStart();showStart()}else{pins.splice(+i,1);keepPins();showPins()}
+  var pop=b.closest('.mapboxgl-popup');if(pop)pop.remove();
+},true);
+$('pick').onclick=function(){closeAll();picking=true;$('info').textContent='Tap the map where you want the pin.'};
+map.on('click',function(e){
+  if(!picking)return;
+  pins.push({lat:e.lngLat.lat,lng:e.lngLat.lng});keepPins();showPins();$('info').textContent='Pin dropped. Tap it to get there or remove it.';
+  setTimeout(function(){picking=false},0);
+});
+
+// The screen stays clear: everything opens from three small buttons.
+function closeAll(){['pSet','pPin','pSearch'].forEach(function(i){$(i).hidden=true});$('bar').style.display='flex'}
+function openPanel(i){closeAll();picking=false;$('info').textContent='';$(i).hidden=false;if(i!=='pSearch')$('bar').style.display='none'}
+$('oSet').onclick=function(){openPanel('pSet')};
+$('oPin').onclick=function(){openPanel('pPin')};
+$('oSearch').onclick=function(){openPanel('pSearch');results()};
+[].forEach.call(document.querySelectorAll('.px'),function(b){b.onclick=closeAll});
+['walk','town','dt','top','spin','grp','explore','remote','rec','clr','startPin'].forEach(function(i){$(i).addEventListener('click',closeAll)});
+var FILTERS=[['All',null],['Food',function(i){return /^(Restaurants|Fine Dining|Fast Food|Pizza)/i.test(i.category||'')}],['Coffee',function(i){return /^Caf/i.test(i.category||'')}],['Shopping',function(i){return /shop|store|retail|mall|boutique/i.test(i.category||'')}],['Stay',function(i){return /hotel|accom|lodg|camp|stay/i.test(i.category||'')}],['Trails & parks',function(i){return /^(Trails|Parks|Provincial|Lakes)/i.test(i.category||'')}],['Hidden Gems',function(i){return !!i.hiddenGem}]];
+var filt=0;
+function shown(){var f=FILTERS[filt][1];if(!f)return groups;return groups.map(function(g){return{ll:g.ll,hub:g.hub,items:g.items.filter(f)}}).filter(function(g){return g.items.length})}
+function goTo(i){
+  closeAll();var ll=[+i.lng,+i.lat];map.jumpTo({center:ll,zoom:16,pitch:60});wild();
+  new mapboxgl.Popup({offset:30,maxWidth:'250px',closeButton:true,focusAfterOpen:false}).setLngLat(ll).setHTML(popHTML({items:[i]})).addTo(map);
+}
+function results(){
+  var box=$('res'),q=$('q').value.trim().toLowerCase(),f=FILTERS[filt][1];box.innerHTML='';
+  if(!q&&!f)return;
+  var hits=places.filter(function(i){return (!f||f(i))&&(!q||(i.title+' '+i.category+' '+(i.summary||'')).toLowerCase().indexOf(q)>-1)})
+    .sort(function(a,b){var x=String(a.title).toLowerCase(),y=String(b.title).toLowerCase();return (y.indexOf(q)===0)-(x.indexOf(q)===0)||x.localeCompare(y)});
+  hits.slice(0,40).forEach(function(i){var b=document.createElement('button');b.type='button';b.innerHTML=esc(i.title)+'<small>'+esc(i.category)+'</small>';b.onclick=function(){goTo(i)};box.appendChild(b)});
+  if(!hits.length)box.textContent='Nothing found. Try another word.';
+}
+FILTERS.forEach(function(f,n){var b=document.createElement('button');b.type='button';b.textContent=f[0];if(!n)b.className='on';
+  b.onclick=function(){filt=n;[].forEach.call($('chips').children,function(c,m){c.className=m===n?'on':''});if(loaded)addPins();results()};$('chips').appendChild(b)});
+$('q').oninput=results;
+// Short messages fade on their own. Walking and recording keep a Stop button showing.
+var msgTimer;
+new MutationObserver(function(){clearTimeout(msgTimer);var t=$('info').textContent;if(t&&!/^(Loading|Recording|Tap the map|The map)/.test(t))msgTimer=setTimeout(function(){$('info').textContent=''},5000)}).observe($('info'),{childList:true});
+setInterval(function(){var t=walking?'Stop Nomad':watchId!==null?'Stop recording':'';$('stopNow').textContent=t;$('stopNow').style.display=t?'block':'none'},500);
+$('stopNow').onclick=function(){if(walking)rest();else stopTrack()};
+$('info').textContent='Loading the town...';
 
 // Landscape for places outside town: hills, contour lines, forest and trails. Off in town.
 var wildOn=false,WILD=['wild-wood','wild-shade','wild-contour','wild-trail'];
