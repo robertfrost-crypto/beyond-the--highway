@@ -8,7 +8,8 @@ function pt(n){return SIDE[n]||'marker '+n}
 var ADJ={};D.edges.forEach(function(e,i){(ADJ[e[0]]=ADJ[e[0]]||[]).push([e[1],i]);(ADJ[e[1]]=ADJ[e[1]]||[]).push([e[0],i])});
 function home(start){var d={},q=[start];d[start]=0;while(q.length){q.sort(function(a,b){return d[a]-d[b]});var n=q.shift();ADJ[n].forEach(function(a){var v=d[n]+D.edges[a[1]][3];if(d[a[0]]===undefined||v<d[a[0]]){d[a[0]]=v;if(q.indexOf(a[0])<0)q.push(a[0])}})}return d}
 // Loops from the start signpost that come within reach of the asked distance, best first.
-function findLoops(start,km){
+// With hard (steep metres for each section) the gentlest walks come first.
+function findLoops(start,km,hard){
   var back=home(start),out=[],seen={},used={},path=[],n=0,hi=km*1.2,lo=km*.8;used[start]=1;
   function go(at,len){
     if(++n>600000)return;
@@ -21,7 +22,7 @@ function findLoops(start,km){
     }
   }
   go(start,0);
-  out.forEach(function(r){var t=0,p;r.edges.forEach(function(i){var k=D.edges[i][2];if(k!==p)t++;p=k});r.score=Math.abs(r.km-km)/km+t*.015});
+  out.forEach(function(r){var t=0,p;r.edges.forEach(function(i){var k=D.edges[i][2];if(k!==p)t++;p=k});r.score=Math.abs(r.km-km)/km+t*.015+(hard?steepness(r,hard)/10:0)});
   out.sort(function(a,b){return a.score-b.score});
   var pick=[];out.some(function(r){if(!pick.some(function(o){return r.edges.filter(function(i){return o.edges.indexOf(i)>-1}).length>r.edges.length*.75}))pick.push(r);return pick.length>=6});
   if(pick.length)return pick;
@@ -30,6 +31,7 @@ function findLoops(start,km){
   (function walk(at,len,p){if(best===null||Math.abs(len*2-km)<Math.abs(best.len*2-km))best={len:len,p:p.slice()};if(len*2>=km)return;ADJ[at].forEach(function(a){if(trail[a[1]])return;trail[a[1]]=1;p.push(a[1]);walk(a[0],len+D.edges[a[1]][3],p);p.pop();trail[a[1]]=0})})(start,0,[]);
   return [{edges:best.p.concat(best.p.slice().reverse()),km:best.len*2,outback:true}];
 }
+function steepness(loop,hard){return loop.edges.reduce(function(t,i){return t+hard[i]},0)}
 // Put the edges in walking order: coordinates, plus one instruction per change of trail.
 function follow(start,loop){
   var at=start,coords=[],steps=[],along=0,last=null;
@@ -94,16 +96,18 @@ function add(){
   document.head.appendChild(st);
   var open=document.createElement('button');open.id='bwBtn';open.textContent='\uD83E\uDD7E Build my walk';document.body.appendChild(open);
   var box=document.createElement('div');box.id='bw';box.hidden=true;document.body.appendChild(box);
-  var start='TH',want=4,loops=[],which=0,now=null,marks=[],choosing=false,busy=false,note='',hills=null;
+  var start='TH',want=4,loops=[],which=0,now=null,marks=[],choosing=false,busy=false,note='',hills=null,avoid=false,hard=null,turn=0;
   function clearMarks(){marks.forEach(function(m){m.remove()});marks=[]}
   function mark(ll,text,info){var el=document.createElement('div');el.className='bwWarn';el.innerHTML=text;var m=new mapboxgl.Marker({element:el}).setLngLat(ll).setPopup(new mapboxgl.Popup({offset:18,closeButton:true,focusAfterOpen:false}).setHTML(info)).addTo(map);marks.push(m)}
   function show(){
     var h='<button id="bwX">\u2715</button><h3>Nomad\u2019s walk builder</h3>';
     h+='<div>How far?<br>'+[2,3,4,5,6,8].map(function(k){return '<button data-km="'+k+'"'+(k===want?' class="on"':'')+'>'+k+' km</button>'}).join('')+'</div>';
+    h+='<div><button data-flat="1"'+(avoid?' class="on"':'')+'>'+(avoid?'\u2713 ':'')+'Avoid steep hills</button></div>';
     h+='<div>Start: <b>'+(start==='TH'?'Doug Barnes cabin':pt(start))+'</b><br><button data-s="TH">Cabin</button><button data-s="me">Nearest to me</button><button data-s="tap">Tap a signpost</button></div>';
     if(note)h+='<p>'+note+'</p>';
     if(now){var l=loops[which];
       h+='<p><b>'+l.km.toFixed(1)+' km '+(l.outback?'there and back':'loop')+'</b>, about '+Math.round(l.km*15)+' minutes of walking.'+(hills?' Roughly '+hills.climb+' m of climbing.':'')+'</p>';
+      if(avoid&&hard&&steepness(l,hard))h+='<p>This one still has some steep bits. I couldn\u2019t fully avoid them at this distance from here.</p>';
       if(loops.length>1)h+='<button data-next="1">Show another loop</button>';
       h+='<ol>'+now.steps.map(function(s){return '<li>At '+pt(s.from)+', take <b style="color:'+COLORS[s.k]+'">'+NAMES[s.k]+'</b>'+(s.via?' past '+pt(s.via):'')+' to '+pt(s.to)+' ('+s.km.toFixed(1)+' km)</li>'}).join('')+'</ol>';
       if(hills===undefined)h+='<p>Checking the hills\u2026</p>';
@@ -122,7 +126,16 @@ function add(){
     var mine=now,pts=every(now.coords,10);clearMarks();mark(D.nodes[start],STAR,'<b>Start and finish</b>');hills=undefined;busy=true;show();
     Promise.all(pts.map(height)).then(function(h){if(mine!==now)return;hills=steep(pts,h);hills.spots.forEach(function(w){mark(w.at,w.up?CLIMB:DROP,'<b>'+(w.up?'Steep climb':'Quick drop')+'</b><br>About '+w.length+' m. Estimate.')})}).catch(function(){if(mine===now)hills=null}).then(function(){if(mine===now){busy=false;show()}});
   }
-  function build(){note='';loops=findLoops(start,want);which=0;if(Math.abs(loops[0].km-want)>want*.2)note='I couldn\u2019t find '+want+' km from there, so this is the closest.';draw(true)}
+  // Steep metres on every section, worked out once.
+  function grades(){return Promise.all(D.edges.map(function(e){var pts=every(e[4],10);return Promise.all(pts.map(height)).then(function(h){return steep(pts,h).spots.reduce(function(t,w){return t+w.length},0)})})).then(function(a){hard=a})}
+  function build(){
+    var mine=++turn;
+    function go(fail){
+      if(mine!==turn||box.hidden)return;
+      note=fail||'';loops=findLoops(start,want,avoid?hard:null);which=0;if(Math.abs(loops[0].km-want)>want*.2)note+=' I couldn\u2019t find '+want+' km from there, so this is the closest.';draw(true);
+    }
+    if(avoid&&!hard){note='Checking the hills\u2026';show();grades().then(function(){go()},function(){go('I couldn\u2019t check the hills just now, so this walk may include steep ones.')})}else go();
+  }
   function nearestPost(ll){return Object.keys(D.nodes).filter(function(n){return /^\d|^TH$/.test(n)}).sort(function(a,b){return metres(D.nodes[a],ll)-metres(D.nodes[b],ll)})[0]}
   // Legend: tap a trail to light it up on its own.
   var keyBtn=document.createElement('button');keyBtn.id='bwKeyBtn';keyBtn.textContent='\uD83C\uDFA8 Trails';document.body.appendChild(keyBtn);
@@ -169,6 +182,7 @@ function add(){
     var b=e.target.closest('button');if(!b)return;
     if(b.id==='bwX'){box.hidden=true;open.hidden=false;keyBtn.hidden=false;$('bar').style.visibility='';choosing=false;return}
     if(b.dataset.km){want=+b.dataset.km;build()}
+    else if(b.dataset.flat){avoid=!avoid;build()}
     else if(b.dataset.next){which=(which+1)%loops.length;draw(true)}
     else if(b.dataset.s==='TH'){start='TH';build()}
     else if(b.dataset.s==='tap'){choosing=true;note='Tap a signpost circle on the map.';show()}
