@@ -5,7 +5,7 @@ function add(){
   var join={'line-join':'round','line-cap':'round'};
   map.addLayer({id:'birch-edge',type:'line',source:'birch',layout:join,paint:{'line-color':'#fff8e6','line-width':6}});
   map.addLayer({id:'birch',type:'line',source:'birch',layout:join,paint:{'line-color':['get','color'],'line-width':3.5}});
-  map.addLayer({id:'birch-name',type:'symbol',source:'birch',minzoom:14,layout:{'symbol-placement':'line','text-field':['get','name'],'text-size':15,'text-font':['DIN Pro Bold','Arial Unicode MS Bold'],'symbol-spacing':250},paint:{'text-color':'#000000','text-halo-color':'#ffffff','text-halo-width':2.5}});
+  map.addLayer({id:'birch-name',type:'symbol',source:'birch',minzoom:14,layout:{'symbol-placement':'line','text-field':['get','name'],'text-size':20,'text-font':['DIN Pro Bold','Arial Unicode MS Bold'],'symbol-spacing':250},paint:{'text-color':'#000000','text-halo-color':'#ffffff','text-halo-width':3}});
   map.on('click','birch',function(e){var p=e.features[0].properties;
     new mapboxgl.Popup({closeButton:true,focusAfterOpen:false}).setLngLat(e.lngLat).setHTML('<b>'+p.name+' Trail</b><br>'+p.km+' km, Birchwood Trails<br><small>Line is approximate</small>').addTo(map)});
   if(!new URLSearchParams(location.search).get('pin'))map.fitBounds([[-111.4685,56.7325],[-111.4270,56.7500]],{padding:30,pitch:40,duration:0});
