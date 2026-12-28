@@ -895,6 +895,7 @@ map.addControl(geolocate, 'bottom-right');
 const SHOW_PIN = new URLSearchParams(location.search).get('pin');
 // Opened from a tour: the back arrow returns to that tour.
 const FROM_TOUR = new URLSearchParams(location.search).get('from');
+if (FROM_TOUR === 'matcheetawin') { const h = document.querySelector('.homeBtn'); h.href = 'trails.html#matcheetawin-discovery-trails'; h.title = 'Back to the trail'; }
 if (FROM_TOUR === 'murals' || FROM_TOUR === 'driving') { const h = document.querySelector('.homeBtn'); h.href = 'tours.html#' + FROM_TOUR; h.title = 'Back to the tour'; }
 if (!SHOW_PIN) setTimeout(() => geolocate.trigger(), 300);
 
