@@ -775,7 +775,7 @@ function renderCatBanner(){
     if(cs.length>1){
       sb.innerHTML=cs.map(c=>`<button type="button" class="chip ${c===filter?'active':''}" data-sib="${esc(c)}">${esc(c)}</button>`).join('');
       sb.classList.add('on');
-      sb.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{filter=b.dataset.sib; render(); const bn=document.getElementById('catBanner'); if(bn) bn.scrollIntoView({behavior:'smooth',block:'start'});});
+      sb.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{ if(b.dataset.sib==='Trails'){ location.href='trails.html?from=places'; return; } filter=b.dataset.sib; render(); const bn=document.getElementById('catBanner'); if(bn) bn.scrollIntoView({behavior:'smooth',block:'start'});});
     } else { sb.innerHTML=''; sb.classList.remove('on'); }
   }
   const ac=document.getElementById('areaChips');
@@ -1002,7 +1002,7 @@ function renderChips(){
   if(extras.length){out+=`<div class="chipgroup-label">More</div>`;
     extras.forEach(c=>{out+=`<button class="chip ${c===filter?'active':''}" data-filter="${esc(c)}">${esc(c)}</button>`;});}
   $('chips').innerHTML=out;
-  $('chips').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{filter=b.dataset.filter; render(); var bn=document.getElementById('catBanner'); var d=(bn&&bn.classList.contains('show'))?bn:document.getElementById('cards'); if(d) d.scrollIntoView({behavior:'smooth',block:'start'});});
+  $('chips').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{ if(b.dataset.filter==='Trails'){ location.href='trails.html?from=places'; return; } filter=b.dataset.filter; render(); var bn=document.getElementById('catBanner'); var d=(bn&&bn.classList.contains('show'))?bn:document.getElementById('cards'); if(d) d.scrollIntoView({behavior:'smooth',block:'start'});});
   const sel=$('fCategory'); if(sel) sel.innerHTML = categories().filter(c=>c!=='All').map(c=>`<option>${esc(c)}</option>`).join('') + '<option>Other</option>' + '<option value=\"__new__\">+ Add new category…</option>';
 }
 
@@ -1221,6 +1221,9 @@ function richDetails(it,card,ic,loc,maps,site,phone,tierBadge,editMode,prevIdx,n
     </div></div>`;
 }
 function render(){
+  /* Trails has its own page. A link or search that asks for the Trails category goes there. */
+  if(filter==='Trails'){ location.replace('trails.html?from=places'); return; }
+
   if(filter!=='Hotels & Stays') AREA='';
   renderChips();
   renderCatBanner();
