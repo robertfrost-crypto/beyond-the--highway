@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="community.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#d9e6fd">
+<title>Tours | Beyond the Highway</title>
+<meta name="description" content="Driving, walking and mystery tours around Fort McMurray and Wood Buffalo.">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#d9e6fd;color:#101a3a;font:16px/1.5 system-ui,sans-serif}
+main{max-width:620px;margin:0 auto;padding:14px 14px 90px}
+.back{display:inline-flex;padding:9px 14px;border:1px solid #111;border-radius:12px;background:#fff;color:#2a55e0;text-decoration:none;font-size:14px;font-weight:700}
+h1{font:700 28px Georgia,serif;margin:16px 2px 12px}
+.card{display:block;margin:0 0 14px;background:#fff;border:1px solid #111;border-radius:18px;overflow:hidden;box-shadow:0 10px 18px -10px rgba(16,26,58,.45);text-decoration:none;color:inherit}
+.card>summary,a.card{list-style:none;cursor:pointer}
+summary::-webkit-details-marker{display:none}
+.card img.top{display:block;width:100%;height:130px;object-fit:cover}
+.head{display:block;padding:10px 16px 14px}
+.head b{display:block;font:700 21px Georgia,serif}
+.head span{display:block;font-size:14px;opacity:.75}
+.body{padding:0 14px 6px}
+.tour{font:700 18px Georgia,serif;margin:2px 2px 8px}
+.stop{background:#fffdf5;border:1.5px solid #e2c36a;border-radius:14px;box-shadow:inset 0 0 22px 1px rgba(242,177,52,.4);padding:14px;margin-bottom:12px}
+.stop h3{margin:0 0 4px;font:700 17px Georgia,serif}
+.stop p{margin:0 0 10px;font-size:15px}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.btns a{padding:10px 14px;border-radius:11px;border:1px solid #2a55e0;background:#fff;color:#2a55e0;text-decoration:none;font-weight:700;font-size:14px}
+.btns a.solid{background:#2a55e0;color:#fff}
+.small{font-size:13px;opacity:.75;margin:0 2px 12px}
+</style>
+</head>
+<body><main>
+<a class="back" href="index.html">&larr;&nbsp;Beyond the Highway</a>
+<h1>Tours</h1>
+
+<details class="card" id="driving">
+<summary><img class="top" src="assets/cards/journey-sunset.webp" alt=""><span class="head"><b>Driving tours</b><span>Take the highway and stop along the way.</span></span></summary>
+<div class="body">
+<p class="tour">Highway 63 North Drive</p>
+<p class="small">We are still building this one. Slow down through the reduced speed zones, and check that a stop is open before you set out.</p>
+
+<div class="stop" data-add="drive-crane-lake" data-title="Crane Lake"><h3>Crane Lake</h3><p>A short walk from the parking lot to the water, with a rougher trail around the lake for the adventurous.</p>
+<div class="btns"><a class="solid" href="hidden-gems.html#gem-crane-lake">Read the story</a><a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=56.99858,-111.55528">Directions</a></div></div>
+
+<div class="stop" data-add="drive-giants-of-mining" data-title="Giants of Mining"><h3>Giants of Mining</h3><p>A free, self-guided look at some of the huge machines used in earlier oil sands mining.</p>
+<div class="btns"><a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=Syncrude+Giants+of+Mining+Exhibit+Fort+McMurray">Directions</a></div></div>
+
+<div class="stop" data-add="drive-bison-viewpoint" data-title="Wood Bison Viewpoint"><h3>Wood Bison Viewpoint</h3><p>Watch for the wood bison herd grazing on reclaimed land.</p>
+<div class="btns"><a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=Wood+Bison+Viewpoint+Highway+63+Fort+McMurray">Directions</a></div></div>
+
+<div class="stop" data-add="drive-matcheetawin" data-title="Bison statues and Matcheetawin Trails"><h3>Bison statues and Matcheetawin Discovery Trails</h3><p>The stone bison herd marks the start of the interpretive walking trails.</p>
+<div class="btns"><a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=Matcheetawin+Discovery+Trails+Fort+McMurray">Directions</a></div></div>
+</div>
+</details>
+
+<details class="card" id="walking">
+<summary><img class="top" src="assets/cards/trails.webp" alt=""><span class="head"><b>Walking tours</b><span>Short outings on foot, with local stories.</span></span></summary>
+<div class="body">
+<div class="stop"><h3>FireSmart Walk and Skywalk</h3><p>An easy family walk off Cornwall Drive with a lookout over the Conn Creek valley.</p>
+<div class="btns"><a class="solid" href="trails.html#firesmart-walk-skywalk">See the walk</a></div></div>
+<div class="stop"><h3>Birchwood Bridges: Raven and Grouse</h3><p>Down into the valley to two footbridges. Some climbs are steep.</p>
+<div class="btns"><a class="solid" href="trails.html#birchwood-bridges">See the walk</a></div></div>
+</div>
+</details>
+
+<a class="card" href="mystery-tours.html"><img class="top" src="assets/cards/mystery.webp" alt=""><span class="head"><b>Mystery tours</b><span>Turn a day out into an adventure.</span></span></a>
+</main>
+<script src="bth-add.js?v=2"></script>
+<script>
+document.querySelectorAll('.stop[data-add]').forEach(function(s){ BTHAdd(s,{id:s.getAttribute('data-add'),title:s.getAttribute('data-title'),photos:true}); });
+var open=location.hash&&document.getElementById(location.hash.slice(1)); if(open&&open.tagName==='DETAILS') open.open=true;
+</script>
+</body>
+</html>
