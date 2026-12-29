@@ -178,7 +178,7 @@ function add(){
   // &area=parsons collects Parsons Creek and the Sparrow Hawk pond instead.
   var fileName='rosshaven-paths.json';
   if(q.get('area')==='parsons'){W=-111.490;E=-111.400;S=56.740;N=56.795;fileName='parsons-paths.json';map.jumpTo({center:[-111.445,56.765],zoom:13,pitch:0})}
-  var b=document.createElement('button');b.id='rhPaths';b.textContent='Collect path file';
+  var b=document.createElement('button');b.id='rhPaths';b.textContent=fileName==='parsons-paths.json'?'Collect Parsons Creek file':'Collect path file';
   b.style.cssText='position:absolute;left:12px;right:12px;bottom:90px;z-index:12;font:bold 18px Georgia,serif;padding:14px;border-radius:24px;border:2px solid #16213e;background:#ffe9a8;color:#16213e';
   document.body.appendChild(b);var file=null;
   b.onclick=function(){
