@@ -217,7 +217,7 @@
 </head>
 <body>
 <div class="wrap">
-  <div class="ver" id="verTag">v165 &middot; Dec 29</div>
+  <div class="ver" id="verTag">v166 &middot; Dec 29</div>
 
   <header class="topbar">
     <div class="brandmark" aria-hidden="true">
@@ -447,15 +447,13 @@
           nw && nw.addEventListener('statechange', function(){
             if (nw.state === 'installed' && navigator.serviceWorker.controller){
               document.getElementById('updateBar').classList.add('show');
-              document.getElementById('updateBtn').onclick = function(){ nw.postMessage('skipWaiting'); };
+              document.getElementById('updateBtn').onclick = function(){ nw.postMessage('skipWaiting'); location.reload(); };
             }
           });
         });
       });
-      var refreshing = false;
-      navigator.serviceWorker.addEventListener('controllerchange', function(){
-        if (refreshing) return; refreshing = true; location.reload();
-      });
+      // No automatic reload here: it made the page flash on a first visit and after each update.
+      // Pages load fresh from the network anyway, and the Refresh button above reloads on request.
     });
   }
 
