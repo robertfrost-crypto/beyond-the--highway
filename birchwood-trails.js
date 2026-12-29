@@ -200,9 +200,9 @@ function add(){
   });
   map.on('click',function(e){if(!choosing)return;var ll=[e.lngLat.lng,e.lngLat.lat],n=nearestPost(ll);if(metres(D.nodes[n],ll)>150)return;choosing=false;start=n;build()});
   map.jumpTo({center:[-111.4398,56.7354],zoom:16,pitch:50});
-  var q=new URLSearchParams(location.search),show=(q.get('show')||'').split(',').filter(function(k){return NAMES[k]});
+  var q=new URLSearchParams(location.search),wanted=(q.get('show')||'').split(',').filter(function(k){return NAMES[k]});
   if(q.get('from')==='trails'){var at=q.get('at');$('back').href='trails.html'+(at?'#'+encodeURIComponent(at):'')}
-  if(show.length){sel=show;paint();slopes();frame()}
+  if(wanted.length){sel=wanted;paint();slopes();frame()}
 }
 
 if(loaded)add();else map.once('load',add);
