@@ -52,7 +52,7 @@ html,body,#map{margin:0;height:100%;width:100%}body{font-family:Georgia,serif;co
 <a id="back" href="index.html">&larr; Back</a>
 <script src="remote.js"></script>
 <script src="place-directory.js"></script>
-<script src="pin-stories.js?v=5"></script>
+<script src="pin-stories.js?v=6"></script>
 <div id="full" role="dialog" aria-modal="true"><button id="close" type="button" aria-label="Close">×</button><div class="sheet" id="sheet"></div></div>
 <div id="info" role="status"></div>
 <button type="button" id="stopNow"></button>
@@ -92,7 +92,7 @@ function moveMe(lng,lat,acc,speed){
 function showMe(){if(meEl)meEl.style.display=walking?'none':''}
 var places=[],groups=[],known={},loaded=false;
 // The Birchwood Trails map: the same map with nothing from town on it.
-var ROSS=/[?&]trails=rosshaven/.test(location.search),BIRCH=ROSS||/[?&]trails=(birchwood|preview)/.test(location.search);
+var ROSS=/[?&]trails=rosshaven/.test(location.search),ROUTE=/[?&]trails=(parsons|sparrow)/.test(location.search),BIRCH=ROSS||ROUTE||/[?&]trails=(birchwood|preview)/.test(location.search);
 if(BIRCH){document.title=ROSS?'Ross Haven Trails map':'Birchwood Trails map';document.head.insertAdjacentHTML('beforeend','<style>#oSearch,#grp,#town,#dt,#explore,#remote,#walk{display:none!important}</style>')}
 // Trail maps: Back and Build my walk share the top line, the next button sits underneath.
 function tidyTop(){document.head.insertAdjacentHTML('beforeend','<style>body #back,body #bwBtn,body #bwKeyBtn,body #bwOne{font-size:13px!important;padding:0 10px!important;height:34px;box-sizing:border-box;margin:0}body #back{line-height:31px}body #bwBtn{top:calc(10px + env(safe-area-inset-top))!important}body #bwKeyBtn,body #bwOne{left:10px!important;top:calc(50px + env(safe-area-inset-top))!important}body #bwOne{top:calc(90px + env(safe-area-inset-top))!important}</style>');(function find(){var k=document.getElementById('back'),w=document.getElementById('bwBtn');if(!k||!w){setTimeout(find,200);return}function place(){var r=k.getBoundingClientRect(),n=w.offsetWidth;if(n)w.style.left=Math.max(r.right+6,(innerWidth-n)/2)+'px'}place();if(window.ResizeObserver){var o=new ResizeObserver(place);o.observe(k);o.observe(w)}addEventListener('resize',place)})()}
@@ -213,7 +213,7 @@ var data=fetch(SB+'/rest/v1/bth_content?key=eq.places_items&select=data',{header
   places=((a[0]&&a[0].data)||[]).filter(function(i){var x=+i.lng,y=+i.lat;return !i.tempClosed&&!DIR.listOnly(i)&&!/^(Realtors|Handcrafted|Trophies)/i.test(i.category||'')&&isFinite(x)&&isFinite(y)&&!!x&&!!y});
   return addGems();
 }).then(function(){
-  if(ROSS)places=[];
+  if(ROSS||ROUTE)places=[];
   else if(BIRCH)places=places.filter(function(i){return i.gem&&+i.lng>-111.469&&+i.lng<-111.41&&+i.lat>56.732&&+i.lat<56.752});
   var tales=window.PIN_STORIES||{};places.forEach(function(i){if(!i.gem&&tales[i.title])i.pinStory=tales[i.title]});
   groups=[];places.forEach(function(i,n){i._n=n;var ll=[+i.lng,+i.lat];
@@ -446,4 +446,4 @@ document.addEventListener('click', requestWakeLock, { once: true });
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') requestWakeLock();
 });
-</script><script src="explore-3d.js"></script><script src="admin-pin.js"></script><script src="trail-conditions.js?v=4"></script><script>if(BIRCH){var bt=document.createElement("script");bt.src=ROSS?"rosshaven-trails.js?v=12":"birchwood-trails.js?v=19";bt.onload=tidyTop;document.body.appendChild(bt)}</script></body></html>
+</script><script src="explore-3d.js"></script><script src="admin-pin.js"></script><script src="trail-conditions.js?v=4"></script><script>if(ROUTE){var rl=document.createElement("script");rl.src="route-lines.js?v=1";document.body.appendChild(rl)}else if(BIRCH){var bt=document.createElement("script");bt.src=ROSS?"rosshaven-trails.js?v=12":"birchwood-trails.js?v=19";bt.onload=tidyTop;document.body.appendChild(bt)}</script></body></html>
