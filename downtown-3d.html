@@ -56,7 +56,7 @@ html,body,#map{margin:0;height:100%;width:100%}body{font-family:Georgia,serif;co
 <div id="full" role="dialog" aria-modal="true"><button id="close" type="button" aria-label="Close">×</button><div class="sheet" id="sheet"></div></div>
 <div id="info" role="status"></div>
 <button type="button" id="stopNow"></button>
-<div id="bar"><button type="button" id="oSearch">🔍 Search</button><button type="button" id="oPin">📍 Pin</button><button type="button" id="oSet">⚙️ Settings</button></div>
+<div id="bar"><button type="button" id="oMe" hidden>🔵 Where am I</button><button type="button" id="oSearch">🔍 Search</button><button type="button" id="oPin">📍 Pin</button><button type="button" id="oSet">⚙️ Settings</button></div>
 <div class="panel" id="pSet" hidden><div class="ph"><b>Settings</b><button type="button" class="px" aria-label="Close">×</button></div><div class="row"><button id="walk" disabled>Walk with Nomad</button><button id="spin">Turn the view</button><button id="top">Flat / 3D</button></div><div class="row"><button id="grp">Group pins</button><button id="town">Whole town</button><button id="dt">Downtown</button></div><div class="row"><button id="explore">Explore with Nomad</button><button id="remote" onclick="openRemote()">Remote Adventures</button></div><div class="row"><button id="rec">Record my path</button><button id="clr">Clear pins and path</button></div></div>
 <div class="panel" id="pPin" hidden><div class="ph"><b>Drop a pin</b><button type="button" class="px" aria-label="Close">×</button></div><div class="row"><button id="startPin">Where I am</button><button id="pick">Pick a spot</button></div><small>Pins stay on this phone only.</small></div>
 <div class="panel" id="pSearch" hidden><div class="ph"><input id="q" type="search" placeholder="Search a place or restaurant" autocomplete="off" aria-label="Search"><button type="button" class="px" aria-label="Close">×</button></div><div id="chips"></div><div id="res"></div></div>
@@ -75,6 +75,8 @@ geo.on('geolocate',function(p){moveMe(p.coords.longitude,p.coords.latitude,p.coo
 // Nomad is the person: he stands on their blue dot and walks when they move.
 var me,meEl,mePos,meGlide,meStill;
 function moveMe(lng,lat,acc,speed){
+  // Trail maps show the plain blue dot, no Nomad.
+  if(BIRCH)return;
   var to=[lng,lat];
   if(!me){meEl=document.createElement('div');meEl.className='nomad me';meEl.innerHTML='<div><i></i></div>';mePos=to;me=new mapboxgl.Marker({element:meEl,anchor:'bottom'}).setLngLat(to).addTo(map);showMe();return}
   var from=mePos,far=d(from,to);showMe();
@@ -90,10 +92,13 @@ function moveMe(lng,lat,acc,speed){
 }
 // One Nomad at a time: during a preview walk the guide has the stage.
 function showMe(){if(meEl)meEl.style.display=walking?'none':''}
+function whereAmI(){if(geo._watchState!=='ACTIVE_LOCK'&&geo._watchState!=='WAITING_ACTIVE')geo.trigger()}
 var places=[],groups=[],known={},loaded=false;
 // The Birchwood Trails map: the same map with nothing from town on it.
 var ROSS=/[?&]trails=rosshaven/.test(location.search),ROUTE=/[?&]trails=(parsons|sparrow)/.test(location.search),BIRCH=ROSS||ROUTE||/[?&]trails=(birchwood|preview)/.test(location.search);
 if(BIRCH){document.title=ROSS?'Ross Haven Trails map':'Birchwood Trails map';document.head.insertAdjacentHTML('beforeend','<style>#oSearch,#grp,#town,#dt,#explore,#remote,#walk{display:none!important}</style>')}
+document.addEventListener('DOMContentLoaded',meButton);if(document.readyState!=='loading')meButton();
+function meButton(){var b=document.getElementById('oMe');if(!b||!BIRCH)return;b.hidden=false;b.onclick=whereAmI;geo.on('error',function(e){if(e&&e.code===1)alert('Location is turned off for this page. Allow it in your phone settings, then try again.')})}
 // Trail maps: Back and Build my walk share the top line, the next button sits underneath.
 function tidyTop(){document.head.insertAdjacentHTML('beforeend','<style>body #back,body #bwBtn,body #bwKeyBtn,body #bwOne{font-size:13px!important;padding:0 10px!important;height:34px;box-sizing:border-box;margin:0}body #back{line-height:31px}body #bwBtn{top:calc(10px + env(safe-area-inset-top))!important}body #bwKeyBtn,body #bwOne{left:10px!important;top:calc(50px + env(safe-area-inset-top))!important}body #bwOne{top:calc(90px + env(safe-area-inset-top))!important}</style>');(function find(){var k=document.getElementById('back'),w=document.getElementById('bwBtn');if(!k||!w){setTimeout(find,200);return}function place(){var r=k.getBoundingClientRect(),n=w.offsetWidth;if(n)w.style.left=Math.max(r.right+6,(innerWidth-n)/2)+'px'}place();if(window.ResizeObserver){var o=new ResizeObserver(place);o.observe(k);o.observe(w)}addEventListener('resize',place)})()}
 map.on('error',function(e){if(!loaded)$('info').textContent='The map could not load: '+((e.error&&e.error.message)||'unknown error')});
@@ -287,6 +292,7 @@ function stopTrack(){if(watchId!==null){navigator.geolocation.clearWatch(watchId
 $('rec').onclick=function(){
   if(watchId!==null){stopTrack();return}
   if(!navigator.geolocation){$('info').textContent='This browser cannot read your location.';return}
+  if(BIRCH)whereAmI();
   this.textContent='Stop recording';$('info').textContent='Recording. Keep this page open while you walk.';
   watchId=navigator.geolocation.watchPosition(function(pos){
     var p=[pos.coords.longitude,pos.coords.latitude];
