@@ -2,18 +2,18 @@
 (function(){
 var API='/.netlify/functions/trail-report';
 var T={icy:['\u2744\uFE0F','Icy',7],snow:['\uD83C\uDF28\uFE0F','Deep snow',7],muddy:['\uD83D\uDFE4','Muddy',5],flooded:['\uD83D\uDCA7','Flooded',10],wildlife:['\uD83D\uDC3E','Wildlife',2],obstruction:['\uD83D\uDEA7','Blocked',30],overgrown:['\uD83C\uDF3F','Overgrown',45],plants:['\uD83C\uDF44','Poisonous plants',60],eroded:['\u26F0\uFE0F','Washed out',90],closed:['\u26D4','Closed until further notice',0]};
-// The main town map only shows closures. The trail maps (or ?report=1) show everything and the button.
-var FULL=/[?&](trails=|report=1)/.test(location.search);
+// Trail maps only. The main town map shows no reports and no button.
+if(!/[?&]trails=/.test(location.search))return;
 function add(){
   var st=document.createElement('style');
   st.textContent='#tcBtn{position:absolute;right:10px;top:50%;transform:translateY(-50%);z-index:7;width:40px;height:40px;padding:0;font-size:19px;line-height:36px;text-align:center;border-radius:50%;border:2px solid #16213e;background:#fffdf6;color:#16213e}#tcBox{position:absolute;left:10px;right:10px;bottom:10px;z-index:20;background:#fffaf0;border:2px solid #16213e;border-radius:18px;padding:14px;font:15px Georgia,serif;color:#16213e;max-height:70%;overflow:auto}#tcBox button{font:600 14px Georgia,serif;margin:4px;padding:10px 12px;border-radius:12px;border:1px solid #16213e;background:#fff;color:#16213e}#tcBtn[hidden],#tcBox[hidden]{display:none}.tcMark{font-size:18px;width:34px;height:34px;line-height:34px;text-align:center;border-radius:50%;background:#ffe9a8;border:2px solid #b3261e;cursor:pointer}';
   document.head.appendChild(st);
-  var btn=document.createElement('button');btn.id='tcBtn';btn.textContent='\u26A0\uFE0F';btn.title='Report conditions';btn.setAttribute('aria-label','Report conditions');if(FULL)document.body.appendChild(btn);
+  var btn=document.createElement('button');btn.id='tcBtn';btn.textContent='\u26A0\uFE0F';btn.title='Report conditions';btn.setAttribute('aria-label','Report conditions');document.body.appendChild(btn);
   var box=document.createElement('div');box.id='tcBox';box.hidden=true;document.body.appendChild(box);
   var type=null,spot=null,pin=null,choosing=false;
   function date(d){return d.toLocaleDateString('en-CA',{month:'short',day:'numeric'})}
   function show(r){
-    var k=T[r.type];if(!k||(!FULL&&r.type!=='closed'))return;
+    var k=T[r.type];if(!k)return;
     var el=document.createElement('div');el.className='tcMark';el.textContent=k[0];
     var at=new Date(r.at),until=new Date(at.getTime()+k[2]*86400000);
     var tip=document.createElement('div');
