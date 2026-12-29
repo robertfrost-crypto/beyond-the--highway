@@ -42,6 +42,25 @@ function follow(start,loop){
   });
   return {coords:coords,steps:steps};
 }
+// Nearest marker along every way out of a marker, passing through unmarked forks.
+function nextMarkers(from){
+  var out=[];
+  ADJ[from].forEach(function(a){
+    var e=D.edges[a[1]],best={},seen={};seen[from]=1;
+    (function go(n,km){if(/^\d|^TH$/.test(n)){if(n!==from&&(!(n in best)||km<best[n]))best[n]=km;return}
+      seen[n]=1;ADJ[n].forEach(function(b){if(!seen[b[0]])go(b[0],km+D.edges[b[1]][3])});delete seen[n]})(a[0],e[3]);
+    var to=Object.keys(best).sort(function(x,y){return best[x]-best[y]})[0];if(!to)return;
+    out.push({k:e[2],to:to,km:best[to],way:heading(D.nodes[from],e[4])});
+  });
+  return out.sort(function(x,y){return x.km-y.km});
+}
+// Compass direction a trail leaves in, measured about 60 m along it.
+function heading(here,coords){
+  var c=metres(coords[0],here)<=metres(coords[coords.length-1],here)?coords:coords.slice().reverse(),p=c[c.length-1];
+  for(var i=1,L=0;i<c.length;i++){L+=metres(c[i-1],c[i]);if(L>=60){p=c[i];break}}
+  var deg=Math.atan2((p[0]-here[0])*61100,(p[1]-here[1])*111320)*180/Math.PI;
+  return ['north','north east','east','south east','south','south west','west','north west'][Math.round((deg+360)/45)%8];
+}
 function metres(a,b){return Math.hypot((a[0]-b[0])*61100,(a[1]-b[1])*111320)}
 function every(coords,step){var o=[coords[0]],left=step;for(var i=1;i<coords.length;i++){var a=coords[i-1],b=coords[i],L=metres(a,b),t=left;while(t<=L){o.push([a[0]+(b[0]-a[0])*t/L,a[1]+(b[1]-a[1])*t/L]);t+=step}left=t-L}return o}
 // Heights every 10 m along the walk. Returns the stretches steeper than about 1 in 10.
@@ -86,8 +105,14 @@ function add(){
   map.addLayer({id:'birch-name',type:'symbol',source:'birch',minzoom:14,layout:{'symbol-placement':'line','text-field':['get','name'],'text-size':20,'text-font':['DIN Pro Bold','Arial Unicode MS Bold'],'symbol-spacing':250},paint:{'text-color':'#000000','text-halo-color':'#ffffff','text-halo-width':3}});
   map.addLayer({id:'birchway',type:'symbol',source:'birchwalk',layout:{'symbol-placement':'line','text-field':'\u25B6','text-size':13,'symbol-spacing':70,'text-keep-upright':false,'text-allow-overlap':true},paint:{'text-color':'#000000','text-halo-color':'#ffc61a','text-halo-width':2}});
   map.addLayer({id:'birchpost',type:'circle',source:'birchposts',minzoom:14.5,paint:{'circle-radius':11,'circle-color':'#ffffff','circle-stroke-width':1.5,'circle-stroke-color':'#111111'}});
-  map.on('click','birch',function(e){if(picking||choosing)return;var p=e.features[0].properties;
+  map.on('click','birch',function(e){if(picking||choosing||postAt(e.point))return;var p=e.features[0].properties;
     new mapboxgl.Popup({closeButton:true,focusAfterOpen:false}).setLngLat(e.lngLat).setHTML('<b>'+p.name+' Trail</b><br>'+p.km+' km on the city map<br><small>Line is approximate</small>').addTo(map)});
+
+  // Tap a white dot to see how far it is to the next one along each trail.
+  function postAt(p){return map.queryRenderedFeatures([[p.x-8,p.y-8],[p.x+8,p.y+8]],{layers:['birchpost']})[0]}
+  map.on('click',function(e){if(picking||choosing)return;var f=postAt(e.point);if(!f)return;var n=f.properties.n;
+    new mapboxgl.Popup({offset:14,closeButton:true,focusAfterOpen:false,maxWidth:'250px'}).setLngLat(D.nodes[n]).setHTML('<b>To the next marker</b>'+nextMarkers(n).map(function(x){
+      return '<div style="margin-top:6px"><b style="color:'+COLORS[x.k]+'">'+NAMES[x.k]+'</b> heading '+x.way+': <b>'+x.km.toFixed(1)+' km</b>'+(x.to==='TH'?' to Doug Barnes cabin':'')+'</div>'}).join('')+'<small>Distances are approximate.</small>').addTo(map)});
 
   // Doug Barnes cabin, always marked. It sits just below its spot so it does not hide the trails starting there.
   var cab=document.createElement('button');cab.type='button';cab.setAttribute('aria-label','Doug Barnes cabin');
