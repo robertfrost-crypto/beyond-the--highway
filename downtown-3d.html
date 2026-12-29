@@ -211,7 +211,7 @@ var data=fetch(SB+'/rest/v1/bth_content?key=eq.places_items&select=data',{header
   places=((a[0]&&a[0].data)||[]).filter(function(i){var x=+i.lng,y=+i.lat;return !i.tempClosed&&!DIR.listOnly(i)&&!/^(Realtors|Handcrafted|Trophies)/i.test(i.category||'')&&isFinite(x)&&isFinite(y)&&!!x&&!!y});
   return addGems();
 }).then(function(){
-  if(ROSS)places=places.filter(function(i){return i.gem&&+i.lng>-111.505&&+i.lng<-111.405&&+i.lat>56.690&&+i.lat<56.7305});
+  if(ROSS)places=[];
   else if(BIRCH)places=places.filter(function(i){return i.gem&&+i.lng>-111.469&&+i.lng<-111.41&&+i.lat>56.732&&+i.lat<56.752});
   var tales=window.PIN_STORIES||{};places.forEach(function(i){if(!i.gem&&tales[i.title])i.pinStory=tales[i.title]});
   groups=[];places.forEach(function(i,n){i._n=n;var ll=[+i.lng,+i.lat];
@@ -223,6 +223,8 @@ map.on('load',function(){
   loaded=true;parchment();
   var label=map.getStyle().layers.filter(function(l){return l.type==='symbol'&&l.layout&&l.layout['text-field']})[0];
   map.addLayer({id:'bld',type:'fill-extrusion',source:'composite','source-layer':'building',minzoom:14,filter:['==',['get','extrude'],'true'],paint:{'fill-extrusion-color':['case',['boolean',['feature-state','known'],false],'#e0a83a','#d8c49a'],'fill-extrusion-height':['coalesce',['get','height'],6],'fill-extrusion-base':['coalesce',['get','min_height'],0],'fill-extrusion-opacity':0.92}},label&&label.id);
+  if(ROSS){map.getStyle().layers.forEach(function(l){if(l.id==='bld'||/building|poi|transit/.test(l.id))map.setLayoutProperty(l.id,'visibility','none')});
+    var lf=document.createElement('div');lf.textContent='Little Fishery River';lf.style.cssText='font:italic bold 14px Georgia,serif;color:#14456b;background:#f7ecd0;border:2px solid #d9bd6a;border-radius:12px;padding:4px 10px;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.25)';new mapboxgl.Marker({element:lf}).setLngLat([-111.4646,56.7145]).addTo(map)}
   data.then(function(){addPins();$('info').textContent='';paintKnown();map.once('idle',paintKnown);$('walk').disabled=groups.length<2;showTarget()}).catch(function(){$('info').textContent='The map loaded, but your listings did not. Reload to try again.'});
   map.on('moveend',function(){if(grouped&&!walking)addPins();map.once('idle',paintKnown)});
   map.on('click','bld',function(e){
