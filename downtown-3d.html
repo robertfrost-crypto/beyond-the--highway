@@ -19,7 +19,7 @@ html,body,#map{margin:0;height:100%;width:100%}body{font-family:Georgia,serif;co
 .nomad.go i{animation:nmStep .72s steps(1,end) infinite,nmBob .36s ease-in-out infinite}
 @keyframes nmStep{0%{background-position:0 0}25%{background-position:33.3333% 0}50%{background-position:66.6667% 0}75%,100%{background-position:100% 0}}
 @keyframes nmBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
-.me{z-index:4;pointer-events:none}.mapboxgl-user-location{z-index:5}
+.me{z-index:4;pointer-events:none}#nmBtn{position:fixed;right:10px;top:calc(50% + 28px);z-index:7;width:40px;height:40px;padding:0;border-radius:50%;border:2px solid #16213e;background:#fffdf5;overflow:hidden;box-shadow:0 2px 6px rgba(0,0,0,.3);opacity:.85}#nmBtn i{display:block;width:30px;height:40px;margin:2px auto 0;background:url(nomad-mascot.webp) 100% 0/400% 100% no-repeat}#nmBtn[aria-pressed=true]{opacity:1;background:#f8e29a;border-color:#9c7518;box-shadow:0 0 0 3px rgba(227,179,68,.45)}.mapboxgl-user-location{z-index:5}
 .pop .see{display:block;margin-top:6px;padding:7px 0 2px;border:0;background:none;font:bold 14px Georgia,serif;color:#2a56e0;text-decoration:underline;cursor:pointer}
 #full{position:fixed;inset:0;z-index:50;background:#efe3c4;overflow:auto;display:none;-webkit-overflow-scrolling:touch}
 #full .sheet{max-width:560px;margin:0 auto;min-height:100%;background:#fffdf5;box-shadow:inset 0 0 40px rgba(242,177,52,.4);padding-bottom:calc(40px + env(safe-area-inset-bottom))}
@@ -73,10 +73,11 @@ var geo=new mapboxgl.GeolocateControl({positionOptions:{enableHighAccuracy:true}
 map.addControl(geo,'top-right');
 geo.on('geolocate',function(p){moveMe(p.coords.longitude,p.coords.latitude,p.coords.accuracy,p.coords.speed)});
 // Nomad is the person: he stands on their blue dot and walks when they move.
-var me,meEl,mePos,meGlide,meStill;
+var me,meEl,mePos,meGlide,meStill,lastFix,nomadOn=false;
 function moveMe(lng,lat,acc,speed){
-  // Trail maps show the plain blue dot, no Nomad.
-  if(BIRCH)return;
+  // Trail maps show the plain blue dot unless Walk with Nomad is switched on.
+  lastFix=[lng,lat,acc,speed];
+  if(BIRCH&&!nomadOn)return;
   var to=[lng,lat];
   if(!me){meEl=document.createElement('div');meEl.className='nomad me';meEl.innerHTML='<div><i></i></div>';mePos=to;me=new mapboxgl.Marker({element:meEl,anchor:'bottom'}).setLngLat(to).addTo(map);showMe();return}
   var from=mePos,far=d(from,to);showMe();
@@ -92,13 +93,23 @@ function moveMe(lng,lat,acc,speed){
 }
 // One Nomad at a time: during a preview walk the guide has the stage.
 function showMe(){if(meEl)meEl.style.display=walking?'none':''}
+// Small on and off switch for the kids, off by default.
+function nomadSwitch(){
+  if(document.getElementById('nmBtn'))return;
+  var b=document.createElement('button');b.type='button';b.id='nmBtn';b.innerHTML='<i></i>';b.title='Walk with Nomad';b.setAttribute('aria-label','Walk with Nomad');b.setAttribute('aria-pressed','false');document.body.appendChild(b);
+  b.onclick=function(){
+    nomadOn=!nomadOn;b.setAttribute('aria-pressed',String(nomadOn));
+    if(nomadOn){whereAmI();if(lastFix)moveMe.apply(null,lastFix)}
+    else if(me){cancelAnimationFrame(meGlide);clearTimeout(meStill);me.remove();me=meEl=null}
+  };
+}
 function whereAmI(){if(geo._watchState!=='ACTIVE_LOCK'&&geo._watchState!=='WAITING_ACTIVE')geo.trigger()}
 var places=[],groups=[],known={},loaded=false;
 // The Birchwood Trails map: the same map with nothing from town on it.
 var ROSS=/[?&]trails=rosshaven/.test(location.search),ROUTE=/[?&]trails=(parsons|sparrow)/.test(location.search),BIRCH=ROSS||ROUTE||/[?&]trails=(birchwood|preview)/.test(location.search);
 if(BIRCH){document.title=ROSS?'Ross Haven Trails map':'Birchwood Trails map';document.head.insertAdjacentHTML('beforeend','<style>#oSearch,#grp,#town,#dt,#explore,#remote,#walk{display:none!important}</style>')}
 document.addEventListener('DOMContentLoaded',meButton);if(document.readyState!=='loading')meButton();
-function meButton(){var b=document.getElementById('oMe');if(!b||!BIRCH)return;b.hidden=false;b.onclick=whereAmI;geo.on('error',function(e){if(e&&e.code===1)alert('Location is turned off for this page. Allow it in your phone settings, then try again.')})}
+function meButton(){var b=document.getElementById('oMe');if(!b||!BIRCH)return;b.hidden=false;b.onclick=whereAmI;nomadSwitch();geo.on('error',function(e){if(e&&e.code===1)alert('Location is turned off for this page. Allow it in your phone settings, then try again.')})}
 // Trail maps: Back and Build my walk share the top line, the next button sits underneath.
 function tidyTop(){document.head.insertAdjacentHTML('beforeend','<style>body #back,body #bwBtn,body #bwKeyBtn,body #bwOne{font-size:13px!important;padding:0 10px!important;height:34px;box-sizing:border-box;margin:0}body #back{line-height:31px}body #bwBtn{top:calc(10px + env(safe-area-inset-top))!important}body #bwKeyBtn,body #bwOne{left:10px!important;top:calc(50px + env(safe-area-inset-top))!important}body #bwOne{top:calc(90px + env(safe-area-inset-top))!important}</style>');(function find(){var k=document.getElementById('back'),w=document.getElementById('bwBtn');if(!k||!w){setTimeout(find,200);return}function place(){var r=k.getBoundingClientRect(),n=w.offsetWidth;if(n)w.style.left=Math.max(r.right+6,(innerWidth-n)/2)+'px'}place();if(window.ResizeObserver){var o=new ResizeObserver(place);o.observe(k);o.observe(w)}addEventListener('resize',place)})()}
 map.on('error',function(e){if(!loaded)$('info').textContent='The map could not load: '+((e.error&&e.error.message)||'unknown error')});
