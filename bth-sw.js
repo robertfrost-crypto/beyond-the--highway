@@ -1,6 +1,6 @@
 // Beyond the Highway — service worker
 // Bump CACHE whenever you redeploy new content so installed users get the update prompt.
-const CACHE = 'bth-v179';
+const CACHE = 'bth-v180';
 
 // Cached for offline. Spoke pages are added here as they're built.
 const ASSETS = [
