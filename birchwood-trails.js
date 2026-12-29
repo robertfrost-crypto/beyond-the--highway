@@ -90,11 +90,11 @@ function add(){
   map.on('click','birch',function(e){if(picking||choosing)return;var p=e.features[0].properties;
     new mapboxgl.Popup({closeButton:true,focusAfterOpen:false}).setLngLat(e.lngLat).setHTML('<b>'+p.name+' Trail</b><br>'+p.km+' km on the city map<br><small>Line is approximate</small>').addTo(map)});
 
-  // Doug Barnes cabin, always marked. It sits just above its spot so it does not hide the pins there.
+  // Doug Barnes cabin, always marked. It sits just below its spot so it does not hide the trails starting there.
   var cab=document.createElement('button');cab.type='button';cab.setAttribute('aria-label','Doug Barnes cabin');
   cab.style.cssText='background:#f5ead2;border:2px solid #16213e;border-radius:14px;padding:5px 10px;font:700 14px Georgia,serif;color:#16213e;box-shadow:0 3px 10px rgba(0,0,0,.35);cursor:pointer;z-index:3';
   cab.textContent='\uD83C\uDFE0 Doug Barnes Cabin';
-  new mapboxgl.Marker({element:cab,anchor:'bottom',offset:[0,-20]}).setLngLat(D.nodes.TH).setPopup(new mapboxgl.Popup({offset:52,maxWidth:'260px',closeButton:true,focusAfterOpen:false}).setHTML(
+  new mapboxgl.Marker({element:cab,anchor:'top',offset:[0,12]}).setLngLat(D.nodes.TH).setPopup(new mapboxgl.Popup({offset:52,maxWidth:'260px',closeButton:true,focusAfterOpen:false}).setHTML(
     '<img src="assets/gems/doug-barnes-cabin.webp" alt="Doug Barnes cabin" style="width:100%;border-radius:8px;display:block;margin-bottom:6px"><b>Doug Barnes Cabin</b><br>190 Tamarack Way. Trailhead, home of the Ptarmigan Nordic Ski Club, with ski rentals on the lower level.<br><a href="trails.html#birchwood-trails-system">Read the story</a> &middot; <a href="https://www.google.com/maps/dir/?api=1&destination=56.733483,-111.438642" target="_blank" rel="noopener">Directions</a>')).addTo(map);
 
   // The walk builder.
