@@ -175,6 +175,9 @@ function add(){
   });
   map.on('click',function(e){if(!choosing)return;var ll=[e.lngLat.lng,e.lngLat.lat],n=nearest(ll);if(metres(D.nodes[n],ll)>300)return;choosing=false;picked=true;start=n;build()});
   if(q.get('paths')!=='1')return;
+  // &area=parsons collects Parsons Creek and the Sparrow Hawk pond instead.
+  var fileName='rosshaven-paths.json';
+  if(q.get('area')==='parsons'){W=-111.490;E=-111.400;S=56.740;N=56.795;fileName='parsons-paths.json';map.jumpTo({center:[-111.445,56.765],zoom:13,pitch:0})}
   var b=document.createElement('button');b.id='rhPaths';b.textContent='Collect path file';
   b.style.cssText='position:absolute;left:12px;right:12px;bottom:90px;z-index:12;font:bold 18px Georgia,serif;padding:14px;border-radius:24px;border:2px solid #16213e;background:#ffe9a8;color:#16213e';
   document.body.appendChild(b);var file=null;
@@ -189,7 +192,7 @@ function add(){
       if(n===spots.length){
         var lines=Object.keys(found);b.disabled=false;
         if(!lines.length){b.textContent='No paths found. Tap to try again';n=0;return}
-        file=new File(['['+lines.join(',')+']'],'rosshaven-paths.json',{type:'application/json'});
+        file=new File(['['+lines.join(',')+']'],fileName,{type:'application/json'});
         b.textContent='Save or share the file ('+lines.length+' pieces)';return;
       }
       b.textContent='Reading the map, '+(n+1)+' of '+spots.length+'\u2026';
