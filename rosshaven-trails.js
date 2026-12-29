@@ -54,7 +54,7 @@ function steep(pts,h){
     if(dir&&cur&&cur.dir===dir&&i-cur.end<=3){cur.end=i;cur.max=Math.max(cur.max,Math.abs(g))}
     else if(dir){cur={dir:dir,start:i,end:i,max:Math.abs(g)};out.push(cur)}
   }
-  return {climb:Math.round(climb),spots:out.filter(function(w){return w.end-w.start>=2}).map(function(w){return {up:w.dir>0,at:pts[w.start],metres:w.start*10,length:(w.end-w.start)*10,grade:Math.round(w.max*100)}})};
+  return {climb:Math.round(climb),spots:out.filter(function(w){return w.end-w.start>=2}).map(function(w){return {up:w.dir>0,at:pts[w.start],metres:w.start*10,length:(w.end-w.start)*10,rise:Math.round(Math.abs(s[w.end]-s[w.start])),grade:Math.round(w.max*100)}})};
 }
 var tiles={};
 function tile(x,y){var k=x+'/'+y;if(!tiles[k])tiles[k]=new Promise(function(ok,no){var im=new Image();im.crossOrigin='anonymous';im.onload=function(){var c=document.createElement('canvas');c.width=im.width;c.height=im.height;var g=c.getContext('2d');g.drawImage(im,0,0);ok({d:g.getImageData(0,0,c.width,c.height).data,w:im.width})};im.onerror=function(){delete tiles[k];no()};im.src='https://api.mapbox.com/v4/mapbox.terrain-rgb/14/'+x+'/'+y+'.pngraw?access_token='+mapboxgl.accessToken});return tiles[k]}
@@ -117,7 +117,7 @@ function add(){
     map.getSource('rosswalk').setData(fc([line(now.coords)]));
     fit(now.coords,Math.round(innerHeight*.48));
     var mine=now,pts=every(now.coords,10);clearMarks();mark(D.nodes[start],STAR,'<b>Start and finish</b>');hills=undefined;show();
-    Promise.all(pts.map(height)).then(function(h){if(mine!==now)return;hills=steep(pts,h);hills.spots.forEach(function(w){mark(w.at,w.up?CLIMB:DROP,'<b>'+(w.up?'Steep climb':'Quick drop')+'</b><br>About '+w.length+' m. Estimate.')})}).catch(function(){if(mine===now)hills=null}).then(function(){if(mine===now)show()});
+    Promise.all(pts.map(height)).then(function(h){if(mine!==now)return;hills=steep(pts,h);hills.spots.forEach(function(w){mark(w.at,w.up?CLIMB:DROP,'<b>'+(w.up?'Steep climb':'Quick drop')+'</b><br>About '+w.length+' m long, about '+w.rise+' m '+(w.up?'up':'down')+'. Estimate.')})}).catch(function(){if(mine===now)hills=null}).then(function(){if(mine===now)show()});
   }
   function spotsOn(e){var pts=every(e[4],10);return Promise.all(pts.map(height)).then(function(h){return steep(pts,h).spots})}
   function grades(){return Promise.all(D.edges.map(function(e){return spotsOn(e).then(function(a){return a.reduce(function(t,w){return t+w.length},0)})})).then(function(a){hard=a})}
@@ -159,7 +159,7 @@ function add(){
     fit([].concat.apply([],D.edges.map(function(e){return e[4]})),110);
     Promise.all(D.edges.map(spotsOn)).then(function(a){
       if(mine!==asked)return;var spots=[].concat.apply([],a);
-      spots.forEach(function(w){mark(w.at,CLIMB,'<b>Steep stretch</b><br>About '+w.length+' m. Estimate.')});
+      spots.forEach(function(w){mark(w.at,CLIMB,'<b>Steep stretch</b><br>About '+w.length+' m long, about '+w.rise+' m change in height. Estimate.')});
       hillBtn.textContent=(spots.length?spots.length+' steep spot'+(spots.length>1?'s':''):'No steep spots showing')+' \u2715';
     }).catch(function(){if(mine===asked){all=false;hillBtn.textContent='Couldn\u2019t check hills'}});
   };
