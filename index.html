@@ -189,7 +189,7 @@
   a:focus-visible,.iconbtn:focus-visible{outline:2px solid var(--blue); outline-offset:3px}
 
   /* update-available banner */
-  #updateBar{position:fixed; left:0; right:0; z-index:60;
+  #updateBar{position:fixed; left:0; right:0; z-index:2147483000;
     bottom:calc(env(safe-area-inset-bottom) + 12px); margin:0 auto; max-width:560px;
     width:calc(100% - 28px); display:none; align-items:center; gap:12px;
     padding:12px 14px; border-radius:14px; border:1px solid var(--line);
@@ -217,7 +217,7 @@
 </head>
 <body>
 <div class="wrap">
-  <div class="ver" id="verTag">v166 &middot; Dec 29</div>
+  <div class="ver" id="verTag">v167 &middot; Dec 29</div>
 
   <header class="topbar">
     <div class="brandmark" aria-hidden="true">
@@ -346,8 +346,8 @@
 </div>
 
 <div id="updateBar">
-  <span>A new version is available.</span>
   <button id="updateBtn">Refresh</button>
+  <span>A new version is available.</span>
 </div>
 
 <script src="hub-links.js"></script>
