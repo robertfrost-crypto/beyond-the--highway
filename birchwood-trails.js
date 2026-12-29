@@ -86,7 +86,6 @@ function add(){
   map.addLayer({id:'birch-name',type:'symbol',source:'birch',minzoom:14,layout:{'symbol-placement':'line','text-field':['get','name'],'text-size':20,'text-font':['DIN Pro Bold','Arial Unicode MS Bold'],'symbol-spacing':250},paint:{'text-color':'#000000','text-halo-color':'#ffffff','text-halo-width':3}});
   map.addLayer({id:'birchway',type:'symbol',source:'birchwalk',layout:{'symbol-placement':'line','text-field':'\u25B6','text-size':13,'symbol-spacing':70,'text-keep-upright':false,'text-allow-overlap':true},paint:{'text-color':'#000000','text-halo-color':'#ffc61a','text-halo-width':2}});
   map.addLayer({id:'birchpost',type:'circle',source:'birchposts',minzoom:14.5,paint:{'circle-radius':11,'circle-color':'#ffffff','circle-stroke-width':1.5,'circle-stroke-color':'#111111'}});
-  map.addLayer({id:'birchpost-n',type:'symbol',source:'birchposts',minzoom:14.5,layout:{'text-field':['get','n'],'text-size':10,'text-font':['DIN Pro Bold','Arial Unicode MS Bold'],'text-allow-overlap':true},paint:{'text-color':'#111111'}});
   map.on('click','birch',function(e){if(picking||choosing)return;var p=e.features[0].properties;
     new mapboxgl.Popup({closeButton:true,focusAfterOpen:false}).setLngLat(e.lngLat).setHTML('<b>'+p.name+' Trail</b><br>'+p.km+' km on the city map<br><small>Line is approximate</small>').addTo(map)});
 
