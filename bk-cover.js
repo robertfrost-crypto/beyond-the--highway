@@ -50,20 +50,34 @@
     x.fillStyle = '#4a3418'; x.textAlign = 'center'; fit(x, caption, wd - 60, 34, 20, 'italic 600', SERIF); x.fillText(caption, 0, hg / 2 - 32);
     x.restore();
   }
-  function print(x, cx, cy, flip, a, sc){
-    x.save(); x.translate(cx, cy); x.rotate(Math.PI / 2); x.scale(flip ? -sc : sc, sc); x.globalAlpha = a; x.fillStyle = '#e6c26a';
-    x.beginPath(); x.ellipse(0, -1, 8.5, 11, 0, 0, 7); x.fill();
-    x.beginPath(); x.ellipse(0, 15, 6, 7.5, 0, 0, 7); x.fill();
-    [[-6.6, -15.5, 2.6], [-3.2, -19, 3], [.4, -20, 3], [3.8, -19, 3], [7, -16, 2.6]].forEach(function(t){ x.beginPath(); x.arc(t[0], t[1], t[2], 0, 7); x.fill(); });
+  // Treasure-map path: compass at the start, a medallion for each stop, a flag at the end.
+  function goldFill(x, cy, r){ var g = x.createLinearGradient(0, cy - r, 0, cy + r); g.addColorStop(0, '#f8e29a'); g.addColorStop(.55, '#d9a93e'); g.addColorStop(1, '#9c7018'); return g; }
+  function disc(x, cx, cy, r, on){
+    x.save(); x.shadowColor = 'rgba(0,0,0,.55)'; x.shadowBlur = 8; x.shadowOffsetY = 4; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fillStyle = on ? goldFill(x, cy, r) : '#2c1a0b'; x.fill(); x.restore();
+    x.beginPath(); x.arc(cx, cy, r, 0, 7); x.lineWidth = 3; x.strokeStyle = on ? '#fbeab0' : '#d3ae72'; x.stroke();
+  }
+  function star(x, cx, cy, n, r, r2, color){
+    x.beginPath(); for(var i = 0; i < n * 2; i++){ var q = i % 2 ? r2 : r, t = -Math.PI / 2 + i * Math.PI / n; x.lineTo(cx + q * Math.cos(t), cy + q * Math.sin(t)); }
+    x.closePath(); x.fillStyle = color; x.fill();
+  }
+  function journey(x, W, y, done, total){
+    var x0 = 205, x1 = W - 215, f = total ? done / total : 0;
+    function at(t){ return [x0 + (x1 - x0) * t, y - 20 * Math.sin(t * Math.PI * 2)]; }
+    function path(to){ x.beginPath(); for(var i = 0; i <= 80; i++){ var p = at(to * i / 80); if(i) x.lineTo(p[0], p[1]); else x.moveTo(p[0], p[1]); } }
+    x.save(); x.lineCap = 'round'; x.lineJoin = 'round';
+    path(1); x.setLineDash([4, 15]); x.lineWidth = 7; x.strokeStyle = 'rgba(232,196,128,.75)'; x.stroke();
+    if(f > 0){ x.setLineDash([]); path(f); x.lineWidth = 11; x.strokeStyle = 'rgba(0,0,0,.45)'; x.stroke(); path(f); x.lineWidth = 6; x.strokeStyle = '#f0c654'; x.stroke(); }
     x.restore();
+    disc(x, x0, y, 27, true); star(x, x0, y, 4, 21, 6, '#3a2208');
+    for(var i = 1; i < total; i++){ var p = at(i / total), r = total > 8 ? 11 : 16, on = i <= done; disc(x, p[0], p[1], r, on); if(on) star(x, p[0], p[1], 5, r * .65, r * .28, '#3a2208'); }
+    var full = total > 0 && done >= total;
+    disc(x, x1, y, 27, full);
+    x.save(); x.lineCap = 'round'; x.lineWidth = 4; x.strokeStyle = full ? '#3a2208' : '#f0c654'; x.beginPath(); x.moveTo(x1 - 8, y + 16); x.lineTo(x1 - 8, y - 16); x.stroke();
+    x.beginPath(); x.moveTo(x1 - 8, y - 16); x.quadraticCurveTo(x1 + 4, y - 21, x1 + 16, y - 11); x.quadraticCurveTo(x1 + 4, y - 7, x1 - 8, y - 3); x.closePath(); x.fillStyle = full ? '#8a2a14' : '#f0c654'; x.fill(); x.restore();
   }
   function trail(x, W, y, done, total, sprite){
     var x0 = 190, x1 = W - 190, px = function(i){ return x0 + (x1 - x0) * (i / total); };
-    x.save(); x.setLineDash([14, 12]); x.lineCap = 'round'; x.lineWidth = 4; x.strokeStyle = 'rgba(211,174,114,.5)'; x.beginPath(); x.moveTo(x0, y); x.lineTo(x1, y); x.stroke(); x.restore();
-    for(var i = 0; !sprite && i <= total; i++){
-      var on = i <= done; x.beginPath(); x.arc(px(i), y, i === 0 ? 14 : 12, 0, 7);
-      if(on){ x.fillStyle = '#d9a93e'; x.fill(); x.lineWidth = 3; x.strokeStyle = '#26140a'; x.stroke(); } else { x.fillStyle = 'rgba(0,0,0,.35)'; x.fill(); x.lineWidth = 3; x.strokeStyle = '#d3ae72'; x.stroke(); }
-    }
+    if(sprite){ x.save(); x.setLineDash([14, 12]); x.lineCap = 'round'; x.lineWidth = 4; x.strokeStyle = 'rgba(211,174,114,.5)'; x.beginPath(); x.moveTo(x0, y); x.lineTo(x1, y); x.stroke(); x.restore(); }
     if(sprite){
       if(done > 0){ x.save(); x.lineCap = 'round'; x.lineWidth = 5; x.strokeStyle = '#d9a93e'; x.beginPath(); x.moveTo(x0, y); x.lineTo(px(done), y); x.stroke(); x.restore(); }
       var fr = (done > 0 && done < total) ? 0 : 3, h = 108, w = h * 0.75, cxn = px(done) + (done > 0 && done < total ? 6 : 0);
@@ -71,9 +85,7 @@
       x.drawImage(sprite, fr * 210, 0, 210, 280, cxn - w / 2, y + 14 - h, w, h);
       return;
     }
-    var stop = px(done) - 26, k = 0;
-    if(done === 0){ print(x, x0 + 50, y, false, 1, 1.8); }
-    else { for(var cx = x0 + 50; cx <= stop; cx += 96, k++){ var last = cx + 96 > stop; print(x, cx, y + (k % 2 ? 8 : -8), k % 2 === 1, last ? 1 : .6, last ? 1.8 : 1.6); } }
+    journey(x, W, y, done, total);
   }
   function draw(o, img){
     var W = 1080, Ht = 1440, c = newCanvas(W, Ht), x = c.getContext('2d');
