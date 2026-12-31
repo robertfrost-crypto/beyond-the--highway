@@ -12,17 +12,7 @@
   // Extra groups a page can switch on with { shops: true, bus: true }.
   var SHOPS = ['Shops', ['Clothing & Boutiques', 'Gifts & Flowers', 'Sporting Goods', 'Pet Stores', 'Furniture & Mattresses'], '#d9669b'], FEW = 3, BUS_MAX = 10;
   NB_ICON['Clothing & Boutiques'] = '\ud83d\udc57'; NB_ICON['Gifts & Flowers'] = '\ud83c\udf81'; NB_ICON['Sporting Goods'] = '\ud83c\udfc5'; NB_ICON['Pet Stores'] = '\ud83d\udc3e'; NB_ICON['Furniture & Mattresses'] = '\ud83d\udecb\ufe0f';
-  // Some shop listings have an address but no pin. These buildings are already pinned for other listings.
-  var BUILDINGS = [[/peter pond (mall|shopping)|9713 hardin/i, 56.7247, -111.3795], [/\b101 signal r/i, 56.7315815, -111.4281172], [/\b112 riverstone/i, 56.75944, -111.43781],
-    [/\b810[246] fraser/i, 56.7160469, -111.3449704], // same lot as Avenue Eatery (Bob)
-    [/stratosphere sports/i, 56.7160469, -111.3449704, '21-8106 Fraser Avenue, Fort McMurray'], // replaces the listing's old address and pin (Bob)
-    [/red wing shoes eagle ridge/i, 56.7529, -111.43015], // near d spot (Bob), 125 Eagle Ridge Blvd
-    [/pet valu eagle ridge/i, 56.7524223, -111.432579], // 165 Eagle Ridge Blvd
-    [/bone & biscuit/i, 56.733043, -111.4306833]]; // 414 Thickwood Blvd, beside The Fish Place
-  function shopItems(a){ return (a || []).filter(function(i){ return i && i.title && !i.tempClosed && SHOPS[1].indexOf(i.category) > -1; }).map(function(i){
-    var b = BUILDINGS.filter(function(x){ return x[0].test(i.title + ' | ' + (i.location || '')); })[0];
-    if(!b || (+i.lat && +i.lng && !b[3])) return i;
-    var o = {}; Object.keys(i).forEach(function(k){ o[k] = i[k]; }); o.lat = b[1]; o.lng = b[2]; if(b[3]) o.location = b[3]; return o; }); }
+  function shopItems(a){ return (a || []).filter(function(i){ return i && i.title && !i.tempClosed && !i.noPin && +i.lat && +i.lng && SHOPS[1].indexOf(i.category) > -1; }); }
   function routeText(rs){ var core = rs.filter(function(x){ return /^\d$/.test(x); }), school = rs.length - core.length, t = core.length ? 'Route ' + core.join(', ') : ''; if(school) t += (t ? ' and ' : '') + 'school ' + (school === 1 ? 'route' : 'routes'); return t ? t.charAt(0).toUpperCase() + t.slice(1) : 'Transit On Demand pickup'; }
   function dist(a, b, c, d){ var R = 6371000, r = Math.PI / 180, x = (c - a) * r, y = (d - b) * r, q = Math.sin(x / 2) * Math.sin(x / 2) + Math.cos(a * r) * Math.cos(c * r) * Math.sin(y / 2) * Math.sin(y / 2); return 2 * R * Math.atan2(Math.sqrt(q), Math.sqrt(1 - q)); }
   function esc(t){ return String(t == null ? '' : t).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
@@ -114,8 +104,8 @@
     ]).then(function(d){
       items = d[0] || []; stops = (d[2] && d[2].stops) || [];
       if(o.shops){
-        // The same shop can be in both lists. Keep one, and prefer the one with its own pin.
-        var seen = {}, shops = shopItems(items).concat(shopItems(d[1])).filter(function(i){ var k = i.title.toLowerCase(); if(!(+i.lat && +i.lng) || seen[k]) return false; return seen[k] = true; });
+        // The same shop can be in both lists. Keep one.
+        var seen = {}, shops = shopItems(items).concat(shopItems(d[1])).filter(function(i){ var k = i.title.toLowerCase(); if(seen[k]) return false; return seen[k] = true; });
         items = items.filter(function(i){ return SHOPS[1].indexOf(i.category) < 0; }).concat(shops);
       }
       render();
