@@ -28,6 +28,7 @@
     function near(){
       var out = [], groups = NB_GROUPS.slice();
       if(o.shops) groups.splice(5, 0, SHOPS);
+      groups = groups.filter(function(g){ return (o.skip || []).indexOf(g[0]) < 0; });
       groups.forEach(function(g){
         var all = items.filter(function(i){ return g[1].indexOf(i.category) > -1 && i.lat && i.lng && !(window.DIR && DIR.listOnly(i)); }).map(function(i){ return { item: i, t: i.title, cat: i.category, ic: NB_ICON[i.category] || '\ud83d\udccd', lat: +i.lat, lng: +i.lng, d: dist(h.lat, h.lng, +i.lat, +i.lng), c: g[2] }; }).sort(function(a, b){ return a.d - b.d; });
         var rows = all.filter(function(r){ return r.d <= R; }), far = false;
