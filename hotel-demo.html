@@ -66,7 +66,7 @@ body #nmBtn{display:none!important}
 (function(){
   var SBU = 'https://ceipylnjdidjqidamkpw.supabase.co', ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNlaXB5bG5qZGlkanFpZGFta3B3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODMyOTQ1MjAsImV4cCI6MjA5ODg3MDUyMH0.TGZYRcjscN3ysRfTT5iHSl2pTOIhvMF6dCd-elm7L7g';
   function esc(t){ return String(t).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
-  var root = document.getElementById('hotel'), id = '', photo = '';
+  var root = document.getElementById('hotel'), id = '', photo = 'assets/demo/hotel.webp';
   function $(i){ return document.getElementById(i); }
   function get(k){ return fetch(SBU + '/rest/v1/bth_content?key=eq.' + k + '&select=data', { headers: { apikey: ANON, Authorization: 'Bearer ' + ANON } }).then(function(r){ return r.ok ? r.json() : []; }).then(function(a){ return a && a[0] ? a[0].data : null; }); }
   function render(h, c){
@@ -134,7 +134,7 @@ body #nmBtn{display:none!important}
     render(h, { phone: phone, photo: photo, stay: { lines: ['Check-in and checkout', 'Front desk', 'Parking', 'Wi-Fi', 'Pets'].map(function(k){ return { k: k, v: later }; }) } });
   }
   function say(t){ $('status').textContent = t; }
-  $('photo').onchange = function(){ photo = this.files[0] ? URL.createObjectURL(this.files[0]) : ''; };
+  $('photo').onchange = function(){ photo = this.files[0] ? URL.createObjectURL(this.files[0]) : 'assets/demo/hotel.webp'; };
   $('form').onsubmit = function(e){
     e.preventDefault();
     var name = $('name').value.trim(), addr = $('addr').value.trim(); if(!name) return;
