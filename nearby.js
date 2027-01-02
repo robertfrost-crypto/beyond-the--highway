@@ -15,7 +15,7 @@
   function webLink(i){ var w = String((i && (i.website || i.web)) || '').trim(); if(!w) return ''; if(!/^https?:\/\//i.test(w)) w = 'https://' + w; if(!/^https?:\/\/[^\s"'<>]+$/i.test(w)) return ''; return '<a target="_blank" rel="noopener" href="' + esc(w) + '">Website</a> &middot; '; }
   function html(h, o){ o = o || {}; return '<div class="hcard nbcard"><h2>' + esc(o.title || 'Around this home') + '</h2><p class="hint">' + esc(h.label || o.fallback || 'Your new neighbourhood') + '. Everything we have listed nearby.</p>' +
     '<div class="nbtop nbseg">' + (o.radii || [500, 1000]).map(function(r){ return '<button type="button" data-r="' + r + '"' + (r === (o.radius || 1000) ? ' class="on"' : '') + '>' + (r < 1000 ? r + ' m' : (r / 1000) + ' km') + '</button>'; }).join('') + '</div>' +
-    '<button type="button" class="nball" id="nbAll">' + esc(o.allLabel || 'Show everything on the map') + '</button><div id="nbMap"></div><div id="nbList"><p class="hint">Loading what is nearby</p></div>' +
+    '<button type="button" class="nball" id="nbAll">' + esc(o.allLabel || 'Show everything on the map') + '</button>' + (o.tiles ? '<div id="nbList"><p class="hint">Loading what is nearby</p></div><div id="nbMap"></div><div id="nbDetail"></div>' : '<div id="nbMap"></div><div id="nbList"><p class="hint">Loading what is nearby</p></div>') +
     '<p class="nbnote">Distances are as the crow flies. Listings come from Beyond the Highway.</p></div>'; }
   function init(h, o){
     o = o || {};
@@ -67,7 +67,7 @@
     }
     function renderTiles(groups, box){
       var imgs = o.tileImgs || {};
-      box.innerHTML = '<div class="nbtiles">' + groups.map(function(g, gi){ var im = imgs[g.name]; return '<button type="button" class="nbtile' + (g.rows.length ? '' : ' empty') + '" data-g="' + gi + '" style="' + (im ? 'background-image:linear-gradient(180deg,rgba(10,18,40,.05) 30%,rgba(10,18,40,.78)),url(' + im + ')' : 'background:linear-gradient(160deg,' + g.c + ',#16214a)') + '"><em>' + g.rows.length + '</em>' + (im ? '' : '<i>' + (g.em || (g.rows[0] && g.rows[0].ic) || '') + '</i>') + '<b>' + esc(g.name) + '</b><small>' + (g.rows.length ? g.rows.length + (g.rows.length === 1 ? ' place' : ' places') : 'Nothing listed yet') + '</small></button>'; }).join('') + '</div><div id="nbDetail"></div>';
+      box.innerHTML = '<div class="nbtiles">' + groups.map(function(g, gi){ var im = imgs[g.name]; return '<button type="button" class="nbtile' + (g.rows.length ? '' : ' empty') + '" data-g="' + gi + '" style="' + (im ? 'background-image:linear-gradient(180deg,rgba(10,18,40,.05) 30%,rgba(10,18,40,.78)),url(' + im + ')' : 'background:linear-gradient(160deg,' + g.c + ',#16214a)') + '"><em>' + g.rows.length + '</em>' + (im ? '' : '<i>' + (g.em || (g.rows[0] && g.rows[0].ic) || '') + '</i>') + '<b>' + esc(g.name) + '</b><small>' + (g.rows.length ? g.rows.length + (g.rows.length === 1 ? ' place' : ' places') : 'Nothing listed yet') + '</small></button>'; }).join('') + '</div>';
       box.querySelectorAll('.nbtile').forEach(function(bt){ bt.onclick = function(){
         var g = groups[+bt.getAttribute('data-g')], on = bt.classList.contains('on'); if(!g.rows.length) return;
         box.querySelectorAll('.nbtile').forEach(function(x){ x.classList.remove('on'); });
