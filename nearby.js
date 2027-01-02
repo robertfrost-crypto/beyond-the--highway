@@ -11,6 +11,7 @@
   var NB_ICON = { 'Schools':'\ud83c\udfeb','Parks & Playgrounds':'\ud83c\udf33','Spray Parks':'\ud83d\udca6','Skate Parks':'\ud83d\udef9','Outdoor Rinks':'\u26f8\ufe0f','Restaurants':'\ud83c\udf5c','Fast Food':'\ud83c\udf54','Pizza & Donair':'\ud83c\udf55','Fine Dining':'\ud83c\udf77','Caf\u00e9s':'\u2615','Grocery Stores':'\ud83d\uded2','Pharmacies':'\ud83d\udc8a','Convenience Stores':'\ud83c\udfea','Gas Stations':'\u26fd','Banks & ATMs':'\ud83c\udfe6','Hospital & Health':'\ud83c\udfe5','Trails':'\ud83e\udd7e','Museums':'\ud83c\udfdb\ufe0f','Family Fun':'\ud83c\udfa0','Art & Galleries':'\ud83c\udfa8' };
   function dist(a, b, c, d){ var R = 6371000, r = Math.PI / 180, x = (c - a) * r, y = (d - b) * r, q = Math.sin(x / 2) * Math.sin(x / 2) + Math.cos(a * r) * Math.cos(c * r) * Math.sin(y / 2) * Math.sin(y / 2); return 2 * R * Math.atan2(Math.sqrt(q), Math.sqrt(1 - q)); }
   function esc(t){ return String(t == null ? '' : t).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  function webLink(i){ var w = String((i && (i.website || i.web)) || '').trim(); if(!w) return ''; if(!/^https?:\/\//i.test(w)) w = 'https://' + w; if(!/^https?:\/\/[^\s"'<>]+$/i.test(w)) return ''; return '<a target="_blank" rel="noopener" href="' + esc(w) + '">Website</a> &middot; '; }
   function html(h, o){ o = o || {}; return '<div class="hcard nbcard"><h2>' + esc(o.title || 'Around this home') + '</h2><p class="hint">' + esc(h.label || o.fallback || 'Your new neighbourhood') + '. Everything we have listed nearby.</p>' +
     '<div class="nbtop nbseg">' + (o.radii || [500, 1000]).map(function(r){ return '<button type="button" data-r="' + r + '"' + (r === (o.radius || 1000) ? ' class="on"' : '') + '>' + (r < 1000 ? r + ' m' : (r / 1000) + ' km') + '</button>'; }).join('') + '</div>' +
     '<button type="button" class="nball" id="nbAll">' + esc(o.allLabel || 'Show everything on the map') + '</button><div id="nbMap"></div><div id="nbList"><p class="hint">Loading what is nearby</p></div>' +
@@ -47,7 +48,7 @@
         spots.forEach(function(s){
           var mine = rows.filter(function(r){ return s.items.indexOf(r.item) > -1; });
           if(s.hub) s.items = items.filter(s.hub.has);
-          if(!s.hub && s.count < 2){ var r = mine[0]; place(r, new mapboxgl.Popup({ offset: 30, maxWidth: '240px' }).setHTML('<div class="nbpop"><b>' + esc(r.t) + '</b><span>' + esc(r.cat) + ' &middot; ' + fmt(r.d) + ' away</span><a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=' + r.lat + ',' + r.lng + '">Directions</a></div>')); return; }
+          if(!s.hub && s.count < 2){ var r = mine[0]; place(r, new mapboxgl.Popup({ offset: 30, maxWidth: '240px' }).setHTML('<div class="nbpop"><b>' + esc(r.t) + '</b><span>' + esc(r.cat) + ' &middot; ' + fmt(r.d) + ' away</span>' + webLink(r.item) + '<a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=' + r.lat + ',' + r.lng + '">Directions</a></div>')); return; }
           var lead = mine[0], el = pin(s.hub ? s.hub.icon : lead.ic, lead ? lead.c : '#35c07a', focus && mine.indexOf(focus) > -1);
           DIR.badge(el.firstChild, DIR.group(s.items)[0].count);
           DIR.featured(el.firstChild, s.items);
