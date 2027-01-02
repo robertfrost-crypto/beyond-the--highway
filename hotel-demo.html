@@ -119,9 +119,10 @@ body #nmBtn{display:none!important}
       ['Family & Fun', ['MacDonald Island Park', 'Family Fun', 'Theatres', 'Museums', 'Festivals', 'Parks & Playgrounds', 'Spray Parks', 'Skate Parks', 'Outdoor Rinks'], '#2fb8a8', '\ud83c\udfa0'],
       ['Adventure & Outdoors', ['Lakes', 'Lakes & Outfitters', 'Trails', 'Winter', 'Golf', 'Provincial Parks', 'Campgrounds'], '#35c07a', '\ud83e\udd7e'],
       ['Shopping', ['Sporting Goods', 'Gifts & Flowers', 'Gift & Novelty', 'Florists', 'Clothing & Boutiques', 'Trophies & Engraving', 'Art & Galleries', 'Handcrafted & Home Based Businesses'], '#b06ad8', '\ud83d\udecd\ufe0f'],
-      ['Services', ['Grocery Stores', 'Gas Stations', 'Convenience Stores', 'Pharmacies', 'Banks & ATMs', 'Hospital & Health'], '#8a7a5c', '\ud83d\udee0\ufe0f'],
+      ['Gas & Convenience', ['Gas Stations', 'Convenience Stores'], '#c9572f', '\u26fd'],
+      ['Services', ['Grocery Stores', 'Pharmacies', 'Banks & ATMs', 'Hospital & Health'], '#8a7a5c', '\ud83d\udee0\ufe0f'],
       ['Travel & Stay', ['Hotels & Stays', 'Air Travel', 'Taxis'], '#6a8bff', '\ud83e\uddf3']
-    ], keepEmpty: true, tiles: true, tileImgs: { 'Food & Drink': 'assets/tiles/restaurants.webp', 'Family & Fun': 'assets/tiles/attractions.webp', 'Adventure & Outdoors': 'assets/tiles/parks.webp', 'Services': 'assets/tiles/gas-banks.webp', 'Travel & Stay': 'assets/tiles/stay.webp'} });
+    ], keepEmpty: true, tiles: true, tileImgs: { 'Food & Drink': 'assets/tiles/restaurants.webp', 'Family & Fun': 'assets/tiles/attractions.webp', 'Adventure & Outdoors': 'assets/tiles/parks.webp', 'Gas & Convenience': 'assets/tiles/gas-banks.webp', 'Services': 'assets/tiles/groceries.webp', 'Travel & Stay': 'assets/tiles/stay.webp'} });
     document.getElementById('hAsk').onclick = function(){ var b = document.getElementById('nmBtn'); if(b) b.click(); };
     $('hBook').onclick = function(){ $('hBookNote').hidden = false; };
     $('hPrint').onclick = function(){ window.print(); };
