@@ -69,7 +69,7 @@
       box.innerHTML = groups.map(function(g, gi){ return '<details class="nbcat"><summary><span><i class="nbdot" style="background:' + g.c + '"></i>' + esc(g.name) + ' (' + g.rows.length + ')</span><button type="button" class="nbshow" data-g="' + gi + '">Show all</button></summary><ul>' + g.rows.map(function(r, ri){ return '<li data-g="' + gi + '" data-r="' + ri + '"><span>' + r.ic + ' ' + esc(r.t) + '</span><small>' + fmt(r.d) + '</small></li>'; }).join('') + '</ul></details>'; }).join('');
       box.querySelectorAll('.nbshow').forEach(function(bt){ bt.onclick = function(ev){ ev.preventDefault(); ev.stopPropagation(); show([groups[+bt.getAttribute('data-g')]]); }; });
       box.querySelectorAll('li').forEach(function(li){ li.onclick = function(){ var g = groups[+li.getAttribute('data-g')]; show([g], g.rows[+li.getAttribute('data-r')]); }; });
-      document.getElementById('nbAll').onclick = function(){ if(o.allSetsRadius){ R = 1000; document.querySelectorAll('.nbseg button').forEach(function(x){ x.classList.toggle('on', x.getAttribute('data-r') === '1000'); }); groups = near(); } show(groups); };
+      document.getElementById('nbAll').onclick = function(){ if(o.allSetsRadius && R < 1000){ R = 1000; document.querySelectorAll('.nbseg button').forEach(function(x){ x.classList.toggle('on', x.getAttribute('data-r') === '1000'); }); groups = near(); } show(groups); };
     }
     document.querySelectorAll('.nbseg button').forEach(function(bt){ bt.onclick = function(){ document.querySelectorAll('.nbseg button').forEach(function(x){ x.classList.remove('on'); }); bt.classList.add('on'); R = +bt.getAttribute('data-r'); render(); }; });
 
